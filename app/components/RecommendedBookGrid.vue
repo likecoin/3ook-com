@@ -58,18 +58,9 @@ const props = withDefaults(defineProps<{
 })
 
 const queryCache = useQueryCache()
-const isAdultContentEnabled = useAdultContentSetting()
-const { getIsRegionRestricted } = useBookRegionGate()
+const { getIsBookVisible } = useBookVisibility()
 
-// The feed's candidate pools carry no `isHidden` flag, so live bookstore info is
-// the only place hidden books can be dropped.
-const visibleNFTClassIds = computed(() => props.nftClassIds.filter((nftClassId) => {
-  const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, nftClassId)
-  if (getIsBookDelistedFromCache(queryCache, nftClassId)) return false
-  if (!isAdultContentEnabled.value && bookstoreInfo?.isAdultOnly) return false
-  if (getIsRegionRestricted(bookstoreInfo?.restrictedTerritories)) return false
-  return true
-}))
+const visibleNFTClassIds = computed(() => props.nftClassIds.filter(getIsBookVisible))
 
 // The cards resolve their listing only on scroll, too late to keep a rejected book out.
 watch(() => props.nftClassIds.join(), () => {
