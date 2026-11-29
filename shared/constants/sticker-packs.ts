@@ -1,8 +1,8 @@
 import type { StickerPack, StickerPackManifest } from '../types/sticker-pack'
 import testManifest from '../sticker-packs/test.json'
 
-// Pack manifests live in shared/sticker-packs/<id>.json and images in
-// public/sticker-packs/<id>/; the manifest route serves the same JSON.
+// Manifests live in shared/sticker-packs/<id>.json, images in public/sticker-packs/<id>/;
+// the manifest route serves the same JSON.
 export const stickerPacks: StickerPack[] = [
   { manifest: testManifest as StickerPackManifest, isListed: false },
 ]
