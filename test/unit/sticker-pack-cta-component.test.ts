@@ -270,7 +270,7 @@ describe('StickerPackCTA in browser', () => {
 
 describe('StickerPackCTA before mount', () => {
   // A parent's mounted hook sees the first render, before the update mounting triggers.
-  async function getFirstRender() {
+  async function mountAndCaptureFirstRender() {
     let html = ''
     const wrapper = await mountSuspended(defineComponent({
       setup() {
@@ -287,11 +287,11 @@ describe('StickerPackCTA before mount', () => {
 
   it('renders the same placeholder whatever the environment', async () => {
     setUserAgent(UA.desktop)
-    const html = await getFirstRender()
+    const html = await mountAndCaptureFirstRender()
     expect(html).not.toBe('')
     expect(html).not.toMatch(/<(a|button|p)[\s>]/)
 
     setNative(['whatsappStickers'])
-    expect(await getFirstRender()).toBe(html)
+    expect(await mountAndCaptureFirstRender()).toBe(html)
   })
 })
