@@ -33,7 +33,10 @@ describe('validateStickerPack', () => {
   it('rejects mixed, oversized and undersized packs', () => {
     expect(validateStickerPack({ ...valid, animated: true }, readStatic)).toContain('01.webp: expected animated')
     expect(validateStickerPack({ ...valid, stickers: valid.stickers.slice(0, 2) }, readStatic)).toContain('stickers: 3-30 required')
-    expect(validateStickerPack(valid, () => new Uint8Array(101 * 1024))).not.toEqual([])
+    const readPadded = (name: string) => (
+      name === '01.webp' ? Buffer.concat([readStatic(name), Buffer.alloc(101 * 1024)]) : readStatic(name)
+    )
+    expect(validateStickerPack(valid, readPadded)).toEqual(['01.webp: over 100 KB'])
     expect(validateStickerPack({ ...valid, identifier: '..' }, readStatic)).toContain('identifier: invalid')
     expect(validateStickerPack({ ...valid, identifier: '.' }, readStatic)).toContain('identifier: invalid')
     expect(validateStickerPack({ ...valid, identifier: 'a b' }, readStatic)).toContain('identifier: invalid')
@@ -56,6 +59,11 @@ describe('validateStickerPack', () => {
 
   it('rejects non-WebP and wrong-size stickers', () => {
     expect(validateStickerPack(valid, name => (name === '02.webp' ? new Uint8Array(100) : readStatic(name)))).toContain('02.webp: not a WebP file')
+
+    const narrow = new Uint8Array(readStatic('02.webp'))
+    // Low byte of the VP8X canvas width, 512 becomes 257.
+    narrow[indexOfAscii(narrow, 'VP8X') + 12] = 0
+    expect(validateStickerPack(valid, name => (name === '02.webp' ? narrow : readStatic(name)))).toEqual(['02.webp: expected 512x512'])
   })
 
   it('accepts an animated pack', () => {
