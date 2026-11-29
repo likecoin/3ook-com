@@ -11,6 +11,7 @@ export const APP_DOWNLOAD_PLACEMENTS = [
   'app_page_hero',
   'app_page_cta',
   'app_download',
+  'sticker_pack',
 ] as const
 export type AppDownloadPlacement = (typeof APP_DOWNLOAD_PLACEMENTS)[number]
 export type AppDownloadStore = 'app_store' | 'google_play'
