@@ -2,9 +2,11 @@
   <div class="relative">
     <!-- Alerts section, don't put them in <main/> -->
     <section
-      v-if="isStoreIntroBannerVisible || isLibraryIntroBannerVisible || isAffiliateCTAVisible || isWelcomeBannerVisible"
+      v-if="isStoreIntroBannerVisible || isLibraryTab || isAffiliateCTAVisible || isWelcomeBannerVisible"
       class="section-container flex flex-col gap-2"
     >
+      <StickerPackBanner v-if="isLibraryTab" />
+
       <StoreIntroBanner v-if="isStoreIntroBannerVisible" />
 
       <LibraryIntroBanner v-if="isLibraryIntroBannerVisible" />
