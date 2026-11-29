@@ -7,6 +7,7 @@ import type { ConfigDefaults } from 'posthog-js'
 
 import { CUSTOMER_SERVICE_EMAIL } from './app/utils/business-info'
 import { SERVER_CACHE_STORAGE } from './shared/constants/server-cache'
+import { getListedStickerPacks } from './shared/constants/sticker-packs'
 import {
   NFT_CLASS_ID_ROUTE_REGEX,
   STORE_PUBLISHER_ROOT_ROUTE_NAME,
@@ -775,6 +776,8 @@ export default defineNuxtConfig({
     },
   },
   sitemap: {
+    // The list page is noindex while nothing is listed.
+    exclude: getListedStickerPacks().length ? [] : ['/stickers', '/en/stickers'],
     sources: [
       '/api/__sitemap__/store',
     ],
