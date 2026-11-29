@@ -1,0 +1,290 @@
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { StickerPack } from '~~/shared/types/sticker-pack'
+import StickerPackCTA from '~/components/StickerPackCTA.vue'
+
+const { mockLogEvent } = vi.hoisted(() => ({ mockLogEvent: vi.fn() }))
+mockNuxtImport('useLogEvent', () => mockLogEvent)
+
+const UA = {
+  ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1',
+  android: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36',
+  desktop: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/130 Safari/537.36',
+}
+const APP_UA = {
+  ios: `${UA.ios} 3ook-com-app/1.3.4 (iOS 18.0) Build/1`,
+  android: `${UA.android} 3ook-com-app/1.3.4 (Android 15) Build/1`,
+}
+
+const PACK: StickerPack = {
+  manifest: {
+    identifier: 'test',
+    name: 'Test',
+    publisher: '3ook.com',
+    trayImage: 'tray.png',
+    animated: false,
+    imageDataVersion: '1',
+    stickers: [],
+  },
+  isListed: false,
+}
+
+const postMessage = vi.fn()
+const mountedWrappers: { unmount: () => void }[] = []
+
+function t(key: string) {
+  return useNuxtApp().$i18n.t(key)
+}
+
+function setUserAgent(userAgent: string, maxTouchPoints = 0) {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent)
+  Object.defineProperty(navigator, 'maxTouchPoints', { value: maxTouchPoints, configurable: true })
+}
+
+function setNative(features: string[], userAgent = APP_UA.ios) {
+  setUserAgent(userAgent)
+  window.ReactNativeWebView = { postMessage }
+  window.__nativeBridge = { features }
+}
+
+async function mountCTA() {
+  const wrapper = await mountSuspended(StickerPackCTA, { props: { pack: PACK }, route: '/?app=1' })
+  mountedWrappers.push(wrapper)
+  await nextTick()
+  return wrapper
+}
+
+function getSent() {
+  return postMessage.mock.calls
+    .map(([message]) => JSON.parse(message as string))
+    .filter(message => message.type === 'addWhatsAppStickerPack')
+}
+
+async function tapAdd(wrapper: Awaited<ReturnType<typeof mountCTA>>) {
+  await wrapper.get('button').trigger('click')
+}
+
+async function sendResult(detail: Record<string, unknown>) {
+  window.dispatchEvent(new CustomEvent('nativeBridgeEvent', {
+    detail: { type: 'whatsappStickerPackResult', requestId: getSent().at(-1)!.requestId, ...detail },
+  }))
+  await flushPromises()
+}
+
+function getLoggedEvents(name: string) {
+  return mockLogEvent.mock.calls.filter(([eventName]) => eventName === name).map(([, params]) => params)
+}
+
+beforeEach(() => {
+  postMessage.mockClear()
+  mockLogEvent.mockClear()
+})
+
+afterEach(() => {
+  mountedWrappers.splice(0).forEach(wrapper => wrapper.unmount())
+  vi.restoreAllMocks()
+  Reflect.deleteProperty(navigator, 'maxTouchPoints')
+  delete window.ReactNativeWebView
+  delete window.__nativeBridge
+})
+
+describe('StickerPackCTA in app', () => {
+  beforeEach(() => setNative(['whatsappStickers']))
+
+  it('asks for the pack only once tapped', async () => {
+    const wrapper = await mountCTA()
+    expect(getSent()).toHaveLength(0)
+
+    await tapAdd(wrapper)
+    expect(getSent()).toHaveLength(1)
+    expect(getSent()[0].manifestUrl).toBe('https://3ook.com/sticker-packs/test/manifest.json')
+    expect(getLoggedEvents('sticker_pack_cta_click')).toEqual([
+      { pack_id: 'test', platform: 'ios', action: 'add' },
+    ])
+  })
+
+  it('ignores taps while a request is pending', async () => {
+    const wrapper = await mountCTA()
+    await tapAdd(wrapper)
+    await tapAdd(wrapper)
+    expect(getSent()).toHaveLength(1)
+    expect(getLoggedEvents('sticker_pack_cta_click')).toHaveLength(1)
+  })
+
+  it('asks to confirm in WhatsApp when handed off, never claiming it was added', async () => {
+    const wrapper = await mountCTA()
+    await tapAdd(wrapper)
+    await sendResult({ status: 'handedOff' })
+
+    expect(wrapper.text()).toContain(t('sticker_pack_status_handed_off'))
+    expect(wrapper.text()).not.toContain(t('sticker_pack_status_added'))
+    expect(getLoggedEvents('sticker_pack_result')).toEqual([
+      { pack_id: 'test', platform: 'ios', status: 'handedOff', code: undefined },
+    ])
+  })
+
+  it('confirms an added pack', async () => {
+    setNative(['whatsappStickers'], APP_UA.android)
+    const wrapper = await mountCTA()
+    await tapAdd(wrapper)
+    await sendResult({ status: 'added' })
+
+    expect(wrapper.text()).toContain(t('sticker_pack_status_added'))
+    expect(wrapper.text()).not.toContain(t('sticker_pack_status_handed_off'))
+    expect(getLoggedEvents('sticker_pack_result')[0]).toMatchObject({ platform: 'android', status: 'added' })
+  })
+
+  it('returns to the tappable state on cancel', async () => {
+    const wrapper = await mountCTA()
+    await tapAdd(wrapper)
+    await sendResult({ status: 'cancelled' })
+
+    expect(wrapper.find('[role="status"]').text()).toBe('')
+    expect(wrapper.get('button').attributes('disabled')).toBeUndefined()
+    await tapAdd(wrapper)
+    expect(getSent()).toHaveLength(2)
+  })
+
+  it('clears the earlier status when tapped again', async () => {
+    const wrapper = await mountCTA()
+    await tapAdd(wrapper)
+    await sendResult({ status: 'error', code: 'download_failed' })
+    await tapAdd(wrapper)
+    expect(wrapper.find('[role="status"]').text()).toBe('')
+  })
+
+  it.each([
+    ['whatsapp_not_installed', 'sticker_pack_error_whatsapp_not_installed'],
+    ['download_failed', 'sticker_pack_error_download_failed'],
+    ['invalid_pack', 'sticker_pack_error_generic'],
+    ['unknown', 'sticker_pack_error_generic'],
+  ])('explains %s', async (code, key) => {
+    const wrapper = await mountCTA()
+    await tapAdd(wrapper)
+    await sendResult({ status: 'error', code })
+
+    expect(wrapper.text()).toContain(t(key))
+    expect(getLoggedEvents('sticker_pack_result')).toEqual([
+      { pack_id: 'test', platform: 'ios', status: 'error', code },
+    ])
+  })
+
+  it('reports no result when the page is left mid-request', async () => {
+    const wrapper = await mountCTA()
+    await tapAdd(wrapper)
+    mountedWrappers.splice(0).forEach(mounted => mounted.unmount())
+    await flushPromises()
+    expect(getLoggedEvents('sticker_pack_result')).toHaveLength(0)
+  })
+})
+
+describe('StickerPackCTA in older app', () => {
+  it.each([
+    ['ios', APP_UA.ios, 'https://apps.apple.com/app/id6757783481?', 'ct=sticker_pack'],
+    ['android', APP_UA.android, 'https://play.google.com/store/apps/details?id=land.liker.book3app&', 'sticker_pack'],
+  ])('links to the %s store', async (platform, userAgent, storeURL, campaign) => {
+    setNative([], userAgent)
+    const wrapper = await mountCTA()
+
+    expect(wrapper.text()).toContain(t('sticker_pack_update_app_hint'))
+    const links = wrapper.findAll('a')
+    expect(links).toHaveLength(1)
+    expect(links[0]!.attributes('href')).toContain(storeURL)
+    expect(links[0]!.attributes('href')).toContain(campaign)
+
+    await links[0]!.trigger('click')
+    expect(getLoggedEvents('sticker_pack_cta_click')).toEqual([
+      { pack_id: 'test', platform, action: 'update_app' },
+    ])
+    expect(getSent()).toHaveLength(0)
+  })
+})
+
+describe('StickerPackCTA in browser', () => {
+  it.each([
+    ['iPhone', UA.ios, 5],
+    ['iPadOS', UA.desktop, 5],
+  ])('offers the app scheme and the App Store on %s', async (_, userAgent, maxTouchPoints) => {
+    setUserAgent(userAgent, maxTouchPoints)
+    const wrapper = await mountCTA()
+
+    const hrefs = wrapper.findAll('a').map(link => link.attributes('href')!)
+    expect(hrefs).toHaveLength(2)
+    expect(hrefs[0]).toBe('com.3ook://stickers/test')
+    expect(hrefs[1]).toMatch(/^https:\/\/apps\.apple\.com\/app\/id6757783481\?.*ct=sticker_pack/)
+    expect(wrapper.text()).toContain('需要 3ook.com app 1.3.5 或以上版本。安裝後打開 app，在書架頁頂可找到貼紙。')
+    expect(wrapper.text()).toContain(t('sticker_pack_ios_older_app_hint'))
+  })
+
+  it('logs the store download of iOS like other download buttons', async () => {
+    setUserAgent(UA.ios)
+    const wrapper = await mountCTA()
+    const [openLink, downloadLink] = wrapper.findAll('a')
+    await openLink!.trigger('click')
+    await downloadLink!.trigger('click')
+
+    expect(getLoggedEvents('sticker_pack_cta_click')).toEqual([
+      { pack_id: 'test', platform: 'web', action: 'open_app' },
+      { pack_id: 'test', platform: 'web', action: 'download_app' },
+    ])
+    expect(getLoggedEvents('app_download_click')).toEqual([
+      expect.objectContaining({ store: 'app_store', placement: 'sticker_pack' }),
+    ])
+  })
+
+  it('opens the app by intent on Android, with Play as fallback', async () => {
+    setUserAgent(UA.android)
+    const wrapper = await mountCTA()
+
+    const links = wrapper.findAll('a')
+    expect(links).toHaveLength(1)
+    const href = links[0]!.attributes('href')!
+    expect(href).toMatch(/^intent:\/\/3ook\.com\/stickers\/test#Intent;scheme=https;package=land\.liker\.book3app;/)
+    const fallbackURL = decodeURIComponent(href.match(/S\.browser_fallback_url=([^;]+);/)![1]!)
+    expect(fallbackURL).toMatch(/^https:\/\/play\.google\.com\/store\/apps\/details\?id=land\.liker\.book3app&referrer=.*sticker_pack/)
+  })
+
+  it('shows the page URL on desktop', async () => {
+    setUserAgent(UA.desktop)
+    const wrapper = await mountCTA()
+
+    expect(wrapper.findAll('a')).toHaveLength(0)
+    expect(wrapper.findAll('button')).toHaveLength(0)
+    expect(wrapper.text()).toContain('https://3ook.com/stickers/test')
+  })
+
+  it('does not ask a browser on ?app=1 to update the app', async () => {
+    setUserAgent(UA.ios)
+    const wrapper = await mountCTA()
+    expect(wrapper.text()).not.toContain(t('sticker_pack_update_app_hint'))
+  })
+})
+
+describe('StickerPackCTA before mount', () => {
+  // A parent's mounted hook sees the first render, before the update mounting triggers.
+  async function getFirstRender() {
+    let html = ''
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        const cta = ref<{ $el: HTMLElement }>()
+        onMounted(() => {
+          html = cta.value!.$el.outerHTML
+        })
+        return () => h(StickerPackCTA, { ref: cta, pack: PACK })
+      },
+    }))
+    mountedWrappers.push(wrapper)
+    return html
+  }
+
+  it('renders the same placeholder whatever the environment', async () => {
+    setUserAgent(UA.desktop)
+    const html = await getFirstRender()
+    expect(html).not.toBe('')
+    expect(html).not.toMatch(/<(a|button|p)[\s>]/)
+
+    setNative(['whatsappStickers'])
+    expect(await getFirstRender()).toBe(html)
+  })
+})

@@ -14,3 +14,7 @@ export function getStickerPack(id: string): StickerPack | undefined {
 export function getListedStickerPacks(): StickerPack[] {
   return stickerPacks.filter(p => p.isListed)
 }
+
+export function getStickerPackAssetPath(pack: StickerPack, fileName: string): string {
+  return `/sticker-packs/${pack.manifest.identifier}/${fileName}`
+}
