@@ -4,8 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createStickerPack } from '../helpers/create-sticker-pack'
 import StickerPackCTA from '~/components/StickerPackCTA.vue'
 
-const { mockLogEvent } = vi.hoisted(() => ({ mockLogEvent: vi.fn() }))
+const { mockLogEvent, mockQuery } = vi.hoisted(() => ({
+  mockLogEvent: vi.fn(),
+  mockQuery: { value: {} as Record<string, string> },
+}))
 mockNuxtImport('useLogEvent', () => mockLogEvent)
+// Not a real route: the query middleware carries `app` into later navigations.
+mockNuxtImport('useRouteQuery', () => () => (key: string) => mockQuery.value[key] || '')
 
 const UA = {
   ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1',
@@ -37,8 +42,8 @@ function setNative(features: string[], userAgent = APP_UA.ios) {
   window.__nativeBridge = { features }
 }
 
-async function mountCTA(route = '/') {
-  const wrapper = await mountSuspended(StickerPackCTA, { props: { pack: PACK }, route })
+async function mountCTA() {
+  const wrapper = await mountSuspended(StickerPackCTA, { props: { pack: PACK } })
   mountedWrappers.push(wrapper)
   await nextTick()
   return wrapper
@@ -68,6 +73,7 @@ function getLoggedEvents(name: string) {
 beforeEach(() => {
   postMessage.mockClear()
   mockLogEvent.mockClear()
+  mockQuery.value = {}
 })
 
 afterEach(() => {
@@ -253,10 +259,11 @@ describe('StickerPackCTA in browser', () => {
     expect(wrapper.findAll('a')[0]!.attributes('href')).toMatch(hrefPattern)
   })
 
-  // Last: the query middleware carries `app` into later navigations.
   it('does not ask a browser on ?app=1 to update the app', async () => {
+    mockQuery.value = { app: '1' }
     setUserAgent(UA.ios)
-    const wrapper = await mountCTA('/?app=1')
+    const wrapper = await mountCTA()
+    expect(wrapper.findAll('a')).toHaveLength(2)
     expect(wrapper.text()).not.toContain(t('sticker_pack_update_app_hint'))
   })
 })
