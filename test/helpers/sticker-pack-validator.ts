@@ -1,4 +1,8 @@
-import type { StickerPackManifest } from '~~/shared/types/sticker-pack'
+import { STICKER_PACK_LIBRARY_PATH_REGEX } from '~~/shared/constants/sticker-packs'
+import type { StickerPack, StickerPackManifest } from '~~/shared/types/sticker-pack'
+
+// At least as strict as the app's parser (services/whatsapp-stickers-core.ts in 3ook-com-app),
+// so that a pack passing CI is never refused on device.
 
 const KB = 1024
 const WEBP_SIZE = 512
@@ -6,9 +10,12 @@ const TRAY_SIZE = 96
 const MAX_STATIC_BYTES = 100 * KB
 const MAX_ANIMATED_BYTES = 500 * KB
 const MAX_TRAY_BYTES = 50 * KB
+const MAX_MANIFEST_BYTES = 64 * KB
 const MAX_ANIMATED_MS = 10_000
 const MIN_FRAME_MS = 8
 const IDENTIFIER_PATTERN = /^[A-Za-z0-9_.-]{1,128}$/
+const DATE_WITH_OFFSET_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/
+const PNG_SIGNATURE = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
 
 type ReadFile = (name: string) => Uint8Array
 
@@ -23,48 +30,100 @@ const ascii = (b: Uint8Array, at: number, len: number) => String.fromCharCode(..
 const u24 = (b: Uint8Array, at: number) => b[at]! | (b[at + 1]! << 8) | (b[at + 2]! << 16)
 const u32 = (b: Uint8Array, at: number) => (u24(b, at) | (b[at + 3]! << 24)) >>> 0
 
-function parseWebP(b: Uint8Array): WebPInfo | undefined {
-  if (b.length < 30 || ascii(b, 0, 4) !== 'RIFF' || ascii(b, 8, 4) !== 'WEBP') return undefined
-  let width = 0
-  let height = 0
-  let animated = false
-  const frameDurations: number[] = []
-  let at = 12
-  while (at + 8 <= b.length) {
-    const tag = ascii(b, at, 4)
+interface Chunk {
+  tag: string
+  at: number
+  size: number
+}
+
+// Undefined when a chunk runs past the end, i.e. the file is truncated.
+function readWebPChunks(b: Uint8Array, start: number, end: number): Chunk[] | undefined {
+  const chunks: Chunk[] = []
+  let at = start
+  while (at < end) {
+    if (at + 8 > end) return undefined
     const size = u32(b, at + 4)
-    const body = at + 8
-    if (tag === 'VP8X') {
-      animated = (b[body]! & 0x02) !== 0
-      width = u24(b, body + 4) + 1
-      height = u24(b, body + 7) + 1
-    }
-    else if (tag === 'VP8 ' && !width) {
-      width = (b[body + 6]! | (b[body + 7]! << 8)) & 0x3FFF
-      height = (b[body + 8]! | (b[body + 9]! << 8)) & 0x3FFF
-    }
-    else if (tag === 'VP8L' && !width) {
-      const bits = u32(b, body + 1)
-      width = (bits & 0x3FFF) + 1
-      height = ((bits >>> 14) & 0x3FFF) + 1
-    }
-    else if (tag === 'ANMF') {
-      frameDurations.push(u24(b, body + 12))
-    }
-    at = body + size + (size & 1)
+    if (at + 8 + size > end) return undefined
+    chunks.push({ tag: ascii(b, at, 4), at: at + 8, size })
+    at += 8 + size + (size & 1)
   }
-  return { width, height, animated, frameDurations }
+  return chunks
+}
+
+function readImageSize(b: Uint8Array, { tag, at, size }: Chunk): { width: number, height: number } | undefined {
+  if (tag === 'VP8 ') {
+    if (size <= 10 || b[at + 3] !== 0x9D || b[at + 4] !== 0x01 || b[at + 5] !== 0x2A) return undefined
+    return {
+      width: (b[at + 6]! | (b[at + 7]! << 8)) & 0x3FFF,
+      height: (b[at + 8]! | (b[at + 9]! << 8)) & 0x3FFF,
+    }
+  }
+  if (size <= 5 || b[at] !== 0x2F) return undefined
+  const bits = u32(b, at + 1)
+  return { width: (bits & 0x3FFF) + 1, height: ((bits >>> 14) & 0x3FFF) + 1 }
+}
+
+const isImageChunk = ({ tag }: Chunk) => tag === 'VP8 ' || tag === 'VP8L'
+
+function hasImage(b: Uint8Array, chunks: Chunk[] | undefined): boolean {
+  const images = chunks?.filter(isImageChunk) ?? []
+  return images.length > 0 && images.every(chunk => readImageSize(b, chunk))
+}
+
+function parseWebP(b: Uint8Array): WebPInfo | undefined {
+  if (b.length < 20 || ascii(b, 0, 4) !== 'RIFF' || ascii(b, 8, 4) !== 'WEBP') return undefined
+  const end = u32(b, 4) + 8
+  if (end > b.length) return undefined
+  const chunks = readWebPChunks(b, 12, end)
+  if (!chunks) return undefined
+
+  const header = chunks.find(chunk => chunk.tag === 'VP8X')
+  if (header && header.size < 10) return undefined
+  const image = chunks.find(isImageChunk)
+  const size = header
+    ? { width: u24(b, header.at + 4) + 1, height: u24(b, header.at + 7) + 1 }
+    : image && readImageSize(b, image)
+  if (!size) return undefined
+
+  const animated = !!header && (b[header.at]! & 0x02) !== 0
+  const frames = chunks.filter(chunk => chunk.tag === 'ANMF')
+  // A frame holds a 16-byte header, then its own chunks.
+  const isComplete = animated
+    ? frames.length > 0 && frames.every(({ at, size }) => (
+      size >= 16 && hasImage(b, readWebPChunks(b, at + 16, at + size))
+    ))
+    : hasImage(b, chunks)
+  if (!isComplete) return undefined
+
+  return { ...size, animated, frameDurations: frames.map(({ at }) => u24(b, at + 12)) }
 }
 
 function isPng96(b: Uint8Array) {
-  return (
-    b.length >= 24
-    && ascii(b, 1, 3) === 'PNG'
-    && b[0] === 0x89
-    && ascii(b, 12, 4) === 'IHDR'
-    && new DataView(b.buffer, b.byteOffset).getUint32(16) === TRAY_SIZE
-    && new DataView(b.buffer, b.byteOffset).getUint32(20) === TRAY_SIZE
-  )
+  if (b.length < 24 || !PNG_SIGNATURE.every((value, i) => b[i] === value) || ascii(b, 12, 4) !== 'IHDR') return false
+  const view = new DataView(b.buffer, b.byteOffset, b.byteLength)
+  if (view.getUint32(16) !== TRAY_SIZE || view.getUint32(20) !== TRAY_SIZE) return false
+  let hasData = false
+  let at = PNG_SIGNATURE.length
+  // Each chunk is a length, a type, the data and a CRC; a whole file ends at IEND.
+  while (at + 12 <= b.length) {
+    const size = view.getUint32(at)
+    const next = at + 12 + size
+    if (next > b.length) return false
+    const tag = ascii(b, at + 4, 4)
+    if (tag === 'IDAT' && size > 0) hasData = true
+    if (tag === 'IEND') return hasData
+    at = next
+  }
+  return false
+}
+
+function isWebURL(value: unknown): boolean {
+  if (typeof value !== 'string' || !URL.canParse(value)) return false
+  return ['https:', 'http:'].includes(new URL(value).protocol)
+}
+
+function isText(value: unknown, min: number, max: number): boolean {
+  return typeof value === 'string' && value.length >= min && value.length <= max
 }
 
 function tryRead(name: string, readFile: ReadFile): Uint8Array | undefined {
@@ -98,11 +157,22 @@ function validateSticker(name: string, animated: boolean, readFile: ReadFile): s
 /** Returns a list of WhatsApp sticker pack violations; empty means valid. */
 export function validateStickerPack(manifest: StickerPackManifest, readFile: ReadFile): string[] {
   const errors: string[] = []
-  const { identifier, name, publisher, animated, stickers } = manifest
-  if (!IDENTIFIER_PATTERN.test(identifier) || identifier === '.' || identifier === '..') errors.push('identifier: invalid')
-  for (const [key, value] of [['name', name], ['publisher', publisher]] as const) {
-    const length = [...value].length
-    if (length < 1 || length > 128) errors.push(`${key}: 1-128 chars required`)
+  const { identifier, animated, stickers } = manifest
+  if (new TextEncoder().encode(JSON.stringify(manifest)).length > MAX_MANIFEST_BYTES) errors.push('manifest: over 64 KB')
+  if (
+    typeof identifier !== 'string'
+    || !IDENTIFIER_PATTERN.test(identifier)
+    || identifier === '.'
+    || identifier === '..'
+  ) {
+    errors.push('identifier: invalid')
+  }
+  for (const key of ['name', 'publisher', 'imageDataVersion'] as const) {
+    if (!isText(manifest[key], 1, 128)) errors.push(`${key}: 1-128 chars required`)
+  }
+  if (typeof animated !== 'boolean') errors.push('animated: boolean required')
+  for (const key of ['publisherWebsite', 'privacyPolicyWebsite', 'licenseAgreementWebsite'] as const) {
+    if (manifest[key] !== undefined && !isWebURL(manifest[key])) errors.push(`${key}: http(s) URL required`)
   }
   if (stickers.length < 3 || stickers.length > 30) errors.push('stickers: 3-30 required')
 
@@ -111,12 +181,34 @@ export function validateStickerPack(manifest: StickerPackManifest, readFile: Rea
   else if (tray.length > MAX_TRAY_BYTES) errors.push(`${manifest.trayImage}: over 50 KB`)
 
   const maxAccessibility = animated ? 255 : 125
-  for (const sticker of stickers) {
-    errors.push(...validateSticker(sticker.image, animated, readFile))
-    if (sticker.emojis.length < 1 || sticker.emojis.length > 3) errors.push(`${sticker.image}: emojis 1-3 required`)
-    if (sticker.accessibilityText && [...sticker.accessibilityText].length > maxAccessibility) {
-      errors.push(`${sticker.image}: accessibilityText too long`)
+  for (const { image, emojis, accessibilityText } of stickers) {
+    errors.push(...validateSticker(image, animated, readFile))
+    if (emojis.length < 1 || emojis.length > 3 || !emojis.every(emoji => isText(emoji, 1, Infinity))) errors.push(`${image}: emojis 1-3 required`)
+    if (accessibilityText !== undefined && !isText(accessibilityText, 0, maxAccessibility)) {
+      errors.push(`${image}: accessibilityText too long`)
     }
   }
   return errors
+}
+
+/** Checks the settings only the website uses. */
+export function validateStickerPackEntry(pack: StickerPack): string[] {
+  const { manifest: { identifier }, libraryPath } = pack
+  const errors: string[] = []
+  if (libraryPath !== undefined && !STICKER_PACK_LIBRARY_PATH_REGEX.test(libraryPath)) {
+    errors.push(`${identifier}: invalid libraryPath`)
+  }
+  for (const key of ['startsAt', 'endsAt'] as const) {
+    const date = pack[key]
+    if (date !== undefined && (!DATE_WITH_OFFSET_PATTERN.test(date) || Number.isNaN(Date.parse(date)))) {
+      errors.push(`${identifier}: invalid ${key}`)
+    }
+  }
+  return errors
+}
+
+export function validateStickerPackList(packs: StickerPack[]): string[] {
+  const ids = packs.map(pack => pack.manifest.identifier)
+  const duplicates = new Set(ids.filter((id, i) => ids.indexOf(id) !== i))
+  return [...duplicates].map(id => `${id}: duplicate identifier`)
 }

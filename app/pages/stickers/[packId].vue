@@ -52,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import { getStickerPack, getStickerPackAssetPath } from '~~/shared/constants/sticker-packs'
+import { STICKER_PACK_LIBRARY_PATH_REGEX, getStickerPack, getStickerPackAssetPath } from '~~/shared/constants/sticker-packs'
 
 const { t: $t } = useI18n()
 const config = useRuntimeConfig()
@@ -67,8 +67,7 @@ if (!stickerPack) {
 const pack = stickerPack
 const { identifier, name } = pack.manifest
 
-// The app sends store links to an external browser, so only library ones are kept.
-const libraryPath = pack.libraryPath && /^\/library(?:[/?#]|$)/.test(pack.libraryPath)
+const libraryPath = pack.libraryPath && STICKER_PACK_LIBRARY_PATH_REGEX.test(pack.libraryPath)
   ? pack.libraryPath
   : undefined
 

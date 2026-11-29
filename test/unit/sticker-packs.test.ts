@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { validateStickerPack } from '../helpers/sticker-pack-validator'
+import { validateStickerPack, validateStickerPackEntry, validateStickerPackList } from '../helpers/sticker-pack-validator'
+import type { StickerPackManifest } from '~~/shared/types/sticker-pack'
 import { getListedStickerPacks, getStickerPack, stickerPacks } from '~~/shared/constants/sticker-packs'
 
 const valid = getStickerPack('test')!.manifest
@@ -17,6 +18,14 @@ const readAnimated = (name: string) => (name === 'tray.png' ? readStatic(name) :
 describe('sticker packs', () => {
   it.each(stickerPacks.map(p => [p.manifest.identifier, p] as const))('%s meets WhatsApp limits', (id, pack) => {
     expect(validateStickerPack(pack.manifest, name => readFileSync(`public/sticker-packs/${id}/${name}`))).toEqual([])
+  })
+
+  it.each(stickerPacks.map(p => [p.manifest.identifier, p] as const))('%s has valid site settings', (_, pack) => {
+    expect(validateStickerPackEntry(pack)).toEqual([])
+  })
+
+  it('has unique identifiers', () => {
+    expect(validateStickerPackList(stickerPacks)).toEqual([])
   })
 
   it('test pack stays unlisted', () => {
@@ -94,6 +103,168 @@ describe('validateStickerPack', () => {
     expect(validateStickerPack(animatedManifest, name => (name === 'tray.png' ? readStatic(name) : bytes))).toContain('01.webp: longer than 10s')
   })
 })
+
+describe('validateStickerPack against app parser', () => {
+  const withManifest = (overrides: Record<string, unknown>) => (
+    validateStickerPack({ ...valid, ...overrides } as StickerPackManifest, readStatic)
+  )
+  const withFirstSticker = (overrides: Record<string, unknown>) => (
+    withManifest({ stickers: [{ ...valid.stickers[0]!, ...overrides }, ...valid.stickers.slice(1)] })
+  )
+  const withSticker = (bytes: Uint8Array) => (
+    validateStickerPack(valid, name => (name === '01.webp' ? bytes : readStatic(name)))
+  )
+  const withAnimated = (bytes: Uint8Array) => (
+    validateStickerPack(animatedManifest, name => (name === 'tray.png' ? readStatic(name) : bytes))
+  )
+  const withTray = (bytes: Uint8Array) => (
+    validateStickerPack(valid, name => (name === 'tray.png' ? bytes : readStatic(name)))
+  )
+
+  it.each([undefined, '', 1, 'x'.repeat(129)])('rejects image data version %o', (imageDataVersion) => {
+    expect(withManifest({ imageDataVersion })).toEqual(['imageDataVersion: 1-128 chars required'])
+  })
+
+  it.each(['publisherWebsite', 'privacyPolicyWebsite', 'licenseAgreementWebsite'])('checks %s', (key) => {
+    for (const value of ['', null, 1, '3ook.com', 'javascript:alert(1)', 'ftp://3ook.com']) {
+      expect(withManifest({ [key]: value })).toEqual([`${key}: http(s) URL required`])
+    }
+    for (const value of [undefined, 'https://3ook.com', 'http://3ook.com']) {
+      expect(withManifest({ [key]: value })).toEqual([])
+    }
+  })
+
+  it('rejects missing identifier', () => {
+    expect(withManifest({ identifier: undefined })).toEqual(['identifier: invalid'])
+  })
+
+  it('rejects an animated field that is not a boolean', () => {
+    expect(withManifest({ animated: undefined })).toContain('animated: boolean required')
+  })
+
+  it('rejects a manifest the app would not download', () => {
+    expect(withManifest({ extra: 'x'.repeat(64 * 1024) })).toEqual(['manifest: over 64 KB'])
+  })
+
+  it('rejects empty emoji and non-string accessibility text', () => {
+    expect(withFirstSticker({ emojis: ['📚', ''] })).toEqual(['01.webp: emojis 1-3 required'])
+    expect(withFirstSticker({ emojis: [1] })).toEqual(['01.webp: emojis 1-3 required'])
+    expect(withFirstSticker({ accessibilityText: null })).toEqual(['01.webp: accessibilityText too long'])
+  })
+
+  it('counts lengths in UTF-16 code units', () => {
+    expect(withManifest({ name: '📚'.repeat(64) })).toEqual([])
+    expect(withManifest({ name: '📚'.repeat(65) })).toEqual(['name: 1-128 chars required'])
+    expect(withManifest({ publisher: '📚'.repeat(65) })).toEqual(['publisher: 1-128 chars required'])
+    expect(withFirstSticker({ accessibilityText: '📚'.repeat(63) })).toEqual(['01.webp: accessibilityText too long'])
+  })
+
+  it('rejects truncated WebP', () => {
+    const bytes = readStatic('01.webp')
+    expect(withSticker(bytes.subarray(0, bytes.length - 2))).toEqual(['01.webp: not a WebP file'])
+
+    // The RIFF size is corrected, so only the last chunk runs past it.
+    const cut = setRIFFSize(Buffer.from(bytes.subarray(0, bytes.length - 2)))
+    expect(withSticker(cut)).toEqual(['01.webp: not a WebP file'])
+
+    const withPartialHeader = setRIFFSize(Buffer.concat([bytes, Buffer.from('EXIF')]))
+    expect(withSticker(withPartialHeader)).toEqual(['01.webp: not a WebP file'])
+  })
+
+  it('rejects static WebP without image data', () => {
+    const vp8x = getTopLevelChunk(readStatic('01.webp'), 'VP8X')
+    expect(withSticker(buildWebP(vp8x))).toEqual(['01.webp: not a WebP file'])
+    expect(withSticker(buildWebP(vp8x, buildChunk('VP8 ', Buffer.alloc(0))))).toEqual(['01.webp: not a WebP file'])
+    expect(withSticker(buildWebP(vp8x, buildChunk('VP8L', Buffer.alloc(0))))).toEqual(['01.webp: not a WebP file'])
+    expect(withSticker(buildWebP(vp8x, buildChunk('VP8 ', Buffer.alloc(20))))).toEqual(['01.webp: not a WebP file'])
+  })
+
+  it('rejects an animated flag without frames', () => {
+    const vp8x = getTopLevelChunk(animatedFixture, 'VP8X')
+    const vp8 = getTopLevelChunk(readStatic('01.webp'), 'VP8 ')
+    expect(withAnimated(buildWebP(vp8x, vp8))).toContain('01.webp: not a WebP file')
+  })
+
+  it('rejects frames without image data', () => {
+    const vp8x = getTopLevelChunk(animatedFixture, 'VP8X')
+    const frame = getTopLevelChunk(animatedFixture, 'ANMF')
+    const frameHeader = frame.subarray(8, 24)
+    const alpha = buildChunk('ALPH', Buffer.alloc(4))
+    const emptyVP8 = buildChunk('VP8 ', Buffer.alloc(0))
+    expect(withAnimated(buildWebP(vp8x, frame))).toEqual([])
+    for (const body of [[], [alpha], [emptyVP8], [Buffer.from('VP8 ')]]) {
+      const emptyFrame = buildChunk('ANMF', Buffer.concat([frameHeader, ...body]))
+      expect(withAnimated(buildWebP(vp8x, frame, emptyFrame))).toContain('01.webp: not a WebP file')
+    }
+    const overrun = Buffer.from(frame)
+    overrun.writeUInt32LE(overrun.length, indexOfAscii(overrun, 'VP8 ') + 4)
+    expect(withAnimated(buildWebP(vp8x, overrun))).toContain('01.webp: not a WebP file')
+  })
+
+  it('rejects PNG without IEND or image data', () => {
+    const tray = readStatic('tray.png')
+    const error = ['tray.png: expected 96x96 PNG']
+    expect(withTray(tray.subarray(0, tray.length - 12))).toEqual(error)
+    expect(withTray(tray.subarray(0, tray.length - 1))).toEqual(error)
+
+    const idat = indexOfAscii(tray, 'IDAT') - 4
+    const beforeIDAT = tray.subarray(0, idat)
+    const iend = tray.subarray(tray.length - 12)
+    expect(withTray(Buffer.concat([beforeIDAT, iend]))).toEqual(error)
+    const emptyIDAT = Buffer.concat([Buffer.alloc(4), Buffer.from('IDAT'), Buffer.alloc(4)])
+    expect(withTray(Buffer.concat([beforeIDAT, emptyIDAT, iend]))).toEqual(error)
+
+    const badSignature = Buffer.from(tray)
+    badSignature[4] = 0
+    expect(withTray(badSignature)).toEqual(error)
+  })
+})
+
+describe('validateStickerPackEntry', () => {
+  const entry = getStickerPack('test')!
+
+  it.each(['/library', '/library/chart-202612', '/library?tag=a', undefined])('accepts library path %s', (libraryPath) => {
+    expect(validateStickerPackEntry({ ...entry, libraryPath })).toEqual([])
+  })
+
+  it.each(['', '/store', '/libraryx', 'library', 'https://3ook.com/library'])('rejects library path %s', (libraryPath) => {
+    expect(validateStickerPackEntry({ ...entry, libraryPath })).toEqual(['test: invalid libraryPath'])
+  })
+
+  it.each(['startsAt', 'endsAt'])('requires a real date with offset for %s', (key) => {
+    for (const value of ['2026-12-31T23:59:59+08:00', '2026-12-31T15:59:59Z', '2026-12-31T15:59:59.000Z', undefined]) {
+      expect(validateStickerPackEntry({ ...entry, [key]: value })).toEqual([])
+    }
+    for (const value of ['', '2026-12-31', '2026-12-31T23:59:59', '2026-13-01T00:00:00+08:00', 'soon']) {
+      expect(validateStickerPackEntry({ ...entry, [key]: value })).toEqual([`test: invalid ${key}`])
+    }
+  })
+
+  it('rejects duplicate identifiers', () => {
+    expect(validateStickerPackList([entry, entry])).toEqual(['test: duplicate identifier'])
+  })
+})
+
+function buildChunk(tag: string, data: Uint8Array) {
+  const size = Buffer.alloc(4)
+  size.writeUInt32LE(data.length)
+  return Buffer.concat([Buffer.from(tag), size, data, Buffer.alloc(data.length & 1)])
+}
+
+function buildWebP(...chunks: Uint8Array[]) {
+  return setRIFFSize(Buffer.concat([Buffer.from('RIFF....WEBP'), ...chunks]))
+}
+
+function setRIFFSize(bytes: Buffer) {
+  bytes.writeUInt32LE(bytes.length - 8, 4)
+  return bytes
+}
+
+function getTopLevelChunk(bytes: Buffer, tag: string) {
+  const at = indexOfAscii(bytes, tag)
+  const size = bytes.readUInt32LE(at + 4)
+  return Buffer.from(bytes.subarray(at, at + 8 + size + (size & 1)))
+}
 
 function indexOfAscii(bytes: Uint8Array, tag: string, from = 0) {
   const codes = [...tag].map(c => c.charCodeAt(0))
