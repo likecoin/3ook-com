@@ -37,6 +37,7 @@ describe('useWhatsAppStickers', () => {
   })
 
   afterEach(() => {
+    vi.restoreAllMocks()
     vi.useRealTimers()
     mountedWrappers.splice(0).forEach(wrapper => wrapper.unmount())
     delete window.ReactNativeWebView
@@ -106,7 +107,7 @@ describe('useWhatsAppStickers', () => {
     await first
   })
 
-  it('times out after 5 minutes with an unknown error', async () => {
+  it('times out after 5 visible minutes with an unknown error', async () => {
     vi.useFakeTimers()
     const { addPack, isPending } = await mountComposable()
     const promise = addPack('test')
@@ -117,6 +118,34 @@ describe('useWhatsAppStickers', () => {
 
     await expect(promise).resolves.toMatchObject({ status: 'error', code: 'unknown' })
     expect(isPending.value).toBe(false)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('does not count time spent in WhatsApp towards the timeout', async () => {
+    vi.useFakeTimers()
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    const { addPack } = await mountComposable()
+    const promise = addPack('test')
+
+    await vi.advanceTimersByTimeAsync(10 * 60 * 1000)
+    visibility.mockReturnValue('visible')
+    await vi.advanceTimersByTimeAsync(1000)
+    sendResult({ requestId: getSent()[0].requestId, status: 'handedOff' })
+
+    await expect(promise).resolves.toEqual({ status: 'handedOff' })
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('does not count a clock jump from suspended timers towards the timeout', async () => {
+    vi.useFakeTimers()
+    const { addPack } = await mountComposable()
+    const promise = addPack('test')
+
+    vi.setSystemTime(Date.now() + 10 * 60 * 1000)
+    await vi.advanceTimersByTimeAsync(1000)
+    sendResult({ requestId: getSent()[0].requestId, status: 'handedOff' })
+
+    await expect(promise).resolves.toEqual({ status: 'handedOff' })
   })
 
   it('answers unsupported without posting when the capability is missing', async () => {

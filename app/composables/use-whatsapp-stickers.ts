@@ -14,7 +14,7 @@ export interface StickerPackResult {
   message?: string
 }
 
-const REQUEST_TIMEOUT_MS = 5 * 60 * 1000
+const REQUEST_TIMEOUT_SECONDS = 5 * 60
 const RESULT_STATUSES = ['handedOff', 'added', 'cancelled', 'error']
 const ERROR_CODES: readonly string[] = [
   'whatsapp_not_installed',
@@ -68,12 +68,16 @@ export function useWhatsAppStickers() {
     pendingRequestId = requestId
     isPending.value = true
     return new Promise((resolve) => {
-      const timer = setTimeout(
-        () => settlePending?.(errorResult('unknown', 'Request timed out')),
-        REQUEST_TIMEOUT_MS,
-      )
+      // The user leaves for WhatsApp, so only foreground time counts.
+      // Ticks rather than a clock: timers may be suspended while time moves on.
+      let remainingSeconds = REQUEST_TIMEOUT_SECONDS
+      const timer = setInterval(() => {
+        if (document.visibilityState !== 'visible') return
+        remainingSeconds -= 1
+        if (remainingSeconds <= 0) settlePending?.(errorResult('unknown', 'Request timed out'))
+      }, 1000)
       settlePending = (result) => {
-        clearTimeout(timer)
+        clearInterval(timer)
         pendingRequestId = null
         settlePending = null
         isPending.value = false
