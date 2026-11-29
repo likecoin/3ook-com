@@ -15,6 +15,16 @@ const animatedManifest = {
 }
 const readAnimated = (name: string) => (name === 'tray.png' ? readStatic(name) : animatedFixture)
 
+const withSticker = (bytes: Uint8Array) => (
+  validateStickerPack(valid, name => (name === '01.webp' ? bytes : readStatic(name)))
+)
+const withAnimated = (bytes: Uint8Array) => (
+  validateStickerPack(animatedManifest, name => (name === 'tray.png' ? readStatic(name) : bytes))
+)
+const withTray = (bytes: Uint8Array) => (
+  validateStickerPack(valid, name => (name === 'tray.png' ? bytes : readStatic(name)))
+)
+
 describe('sticker packs', () => {
   it.each(stickerPacks.map(p => [p.manifest.identifier, p] as const))('%s meets WhatsApp limits', (id, pack) => {
     expect(validateStickerPack(pack.manifest, name => readFileSync(`public/sticker-packs/${id}/${name}`))).toEqual([])
@@ -42,10 +52,7 @@ describe('validateStickerPack', () => {
   it('rejects mixed, oversized and undersized packs', () => {
     expect(validateStickerPack({ ...valid, animated: true }, readStatic)).toContain('01.webp: expected animated')
     expect(validateStickerPack({ ...valid, stickers: valid.stickers.slice(0, 2) }, readStatic)).toContain('stickers: 3-30 required')
-    const readPadded = (name: string) => (
-      name === '01.webp' ? Buffer.concat([readStatic(name), Buffer.alloc(101 * 1024)]) : readStatic(name)
-    )
-    expect(validateStickerPack(valid, readPadded)).toEqual(['01.webp: over 100 KB'])
+    expect(withSticker(Buffer.concat([readStatic('01.webp'), Buffer.alloc(101 * 1024)]))).toEqual(['01.webp: over 100 KB'])
     expect(validateStickerPack({ ...valid, identifier: '..' }, readStatic)).toContain('identifier: invalid')
     expect(validateStickerPack({ ...valid, identifier: '.' }, readStatic)).toContain('identifier: invalid')
     expect(validateStickerPack({ ...valid, identifier: 'a b' }, readStatic)).toContain('identifier: invalid')
@@ -62,8 +69,8 @@ describe('validateStickerPack', () => {
   })
 
   it('checks the tray image', () => {
-    expect(validateStickerPack(valid, name => (name === 'tray.png' ? new Uint8Array(10) : readStatic(name)))).toContain('tray.png: expected 96x96 PNG')
-    expect(validateStickerPack(valid, name => (name === 'tray.png' ? Buffer.concat([readStatic(name), Buffer.alloc(51 * 1024)]) : readStatic(name)))).toContain('tray.png: over 50 KB')
+    expect(withTray(new Uint8Array(10))).toContain('tray.png: expected 96x96 PNG')
+    expect(withTray(Buffer.concat([readStatic('tray.png'), Buffer.alloc(51 * 1024)]))).toContain('tray.png: over 50 KB')
   })
 
   it('rejects non-WebP and wrong-size stickers', () => {
@@ -76,7 +83,7 @@ describe('validateStickerPack', () => {
   })
 
   it('accepts an animated pack', () => {
-    expect(validateStickerPack(animatedManifest, readAnimated)).toEqual([])
+    expect(withAnimated(animatedFixture)).toEqual([])
     expect(validateStickerPack(valid, readAnimated)).toContain('01.webp: expected static')
   })
 
@@ -87,7 +94,7 @@ describe('validateStickerPack', () => {
     bytes[anmf + 8 + 12] = 4
     bytes[anmf + 8 + 13] = 0
     bytes[anmf + 8 + 14] = 0
-    expect(validateStickerPack(animatedManifest, name => (name === 'tray.png' ? readStatic(name) : bytes))).toContain('01.webp: frame under 8ms')
+    expect(withAnimated(bytes)).toContain('01.webp: frame under 8ms')
   })
 
   it('rejects an animated sticker over 10 seconds in total', () => {
@@ -100,7 +107,7 @@ describe('validateStickerPack', () => {
       bytes[d + 1] = 6000 >> 8
       at = indexOfAscii(bytes, 'ANMF', at + 1)
     }
-    expect(validateStickerPack(animatedManifest, name => (name === 'tray.png' ? readStatic(name) : bytes))).toContain('01.webp: longer than 10s')
+    expect(withAnimated(bytes)).toContain('01.webp: longer than 10s')
   })
 })
 
@@ -110,15 +117,6 @@ describe('validateStickerPack against app parser', () => {
   )
   const withFirstSticker = (overrides: Record<string, unknown>) => (
     withManifest({ stickers: [{ ...valid.stickers[0]!, ...overrides }, ...valid.stickers.slice(1)] })
-  )
-  const withSticker = (bytes: Uint8Array) => (
-    validateStickerPack(valid, name => (name === '01.webp' ? bytes : readStatic(name)))
-  )
-  const withAnimated = (bytes: Uint8Array) => (
-    validateStickerPack(animatedManifest, name => (name === 'tray.png' ? readStatic(name) : bytes))
-  )
-  const withTray = (bytes: Uint8Array) => (
-    validateStickerPack(valid, name => (name === 'tray.png' ? bytes : readStatic(name)))
   )
 
   it.each([undefined, '', 1, 'x'.repeat(129)])('rejects image data version %o', (imageDataVersion) => {

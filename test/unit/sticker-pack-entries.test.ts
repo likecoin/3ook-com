@@ -1,5 +1,6 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createStickerPack } from '../helpers/create-sticker-pack'
 import type { StickerPack } from '~~/shared/types/sticker-pack'
 import { stickerPacks } from '~~/shared/constants/sticker-packs'
 import StickerPackBanner from '~/components/StickerPackBanner.vue'
@@ -28,20 +29,8 @@ mockNuxtImport('useCustomVoice', () => () => ({ customVoice: ref(null) }))
 mockNuxtImport('useNativeIAP', () => () => ({ canStartSubscribeFlow: ref(false) }))
 mockNuxtImport('useSubscriptionModal', () => () => ({}))
 
-function createPack(id: string, overrides: Partial<StickerPack> = {}): StickerPack {
-  return {
-    manifest: {
-      identifier: id,
-      name: `<b>${id}</b>`,
-      publisher: '3ook.com',
-      trayImage: 'tray.png',
-      animated: false,
-      imageDataVersion: '1',
-      stickers: [],
-    },
-    isListed: true,
-    ...overrides,
-  }
+function createPack(id: string, overrides: Parameters<typeof createStickerPack>[1] = {}) {
+  return createStickerPack({ identifier: id, name: `<b>${id}</b>` }, overrides)
 }
 
 const originalPacks = [...stickerPacks]

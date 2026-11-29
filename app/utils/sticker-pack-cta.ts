@@ -3,19 +3,19 @@ import { ANDROID_PACKAGE_NAME } from '~/utils/app-store'
 export type StickerPackCTAMode = 'native' | 'update-app' | 'ios' | 'android' | 'desktop'
 
 interface StickerPackCTAInput {
-  isNativeWebView: boolean
+  isNativeBridge: boolean
   isSupported: boolean
   userAgent: string
   maxTouchPoints: number
 }
 
 export function getStickerPackCTAMode({
-  isNativeWebView,
+  isNativeBridge,
   isSupported,
   userAgent,
   maxTouchPoints,
 }: StickerPackCTAInput): StickerPackCTAMode {
-  if (isNativeWebView) return isSupported ? 'native' : 'update-app'
+  if (isNativeBridge) return isSupported ? 'native' : 'update-app'
   // iPadOS Safari reports a Macintosh UA, so touch support tells it from a Mac.
   const isIOS = (
     /iPhone|iPad|iPod/i.test(userAgent)

@@ -126,7 +126,7 @@ const isMounted = useMounted()
 const mode = computed(() => {
   if (!isMounted.value) return undefined
   return getStickerPackCTAMode({
-    isNativeWebView: isNativeBridge.value,
+    isNativeBridge: isNativeBridge.value,
     isSupported: isSupported.value,
     userAgent: navigator.userAgent,
     maxTouchPoints: navigator.maxTouchPoints,

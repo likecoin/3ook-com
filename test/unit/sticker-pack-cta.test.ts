@@ -14,7 +14,7 @@ const WINDOWS_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
 
 function mode(overrides: Partial<Parameters<typeof getStickerPackCTAMode>[0]>) {
   return getStickerPackCTAMode({
-    isNativeWebView: false,
+    isNativeBridge: false,
     isSupported: false,
     userAgent: WINDOWS_UA,
     maxTouchPoints: 0,
@@ -23,15 +23,15 @@ function mode(overrides: Partial<Parameters<typeof getStickerPackCTAMode>[0]>) {
 }
 
 describe('getStickerPackCTAMode', () => {
-  it('returns native in the WebView when supported', () => {
-    expect(mode({ isNativeWebView: true, isSupported: true })).toBe('native')
+  it('returns native in the app when supported', () => {
+    expect(mode({ isNativeBridge: true, isSupported: true })).toBe('native')
   })
 
-  it('returns update-app in the WebView when unsupported', () => {
-    expect(mode({ isNativeWebView: true, isSupported: false })).toBe('update-app')
+  it('returns update-app in the app when unsupported', () => {
+    expect(mode({ isNativeBridge: true, isSupported: false })).toBe('update-app')
   })
 
-  it('never returns update-app outside the WebView', () => {
+  it('never returns update-app outside the app', () => {
     for (const userAgent of [IPHONE_UA, ANDROID_UA, MAC_UA, WINDOWS_UA]) {
       expect(mode({ userAgent, isSupported: false })).not.toBe('update-app')
     }

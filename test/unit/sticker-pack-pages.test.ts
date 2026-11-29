@@ -1,5 +1,6 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createStickerPack } from '../helpers/create-sticker-pack'
 import type { StickerPack } from '~~/shared/types/sticker-pack'
 import StickersPage from '~/pages/stickers/index.vue'
 import StickerPackPage from '~/pages/stickers/[packId].vue'
@@ -27,24 +28,17 @@ mockNuxtImport('createError', original => (error: Parameters<typeof original>[0]
 })
 mockNuxtImport('useRouteParam', () => () => () => mockState.packId)
 
-function createPack(overrides: Partial<StickerPack> = {}): StickerPack {
-  return {
-    manifest: {
-      identifier: 'demo',
-      name: '<b>Demo</b> 📚',
-      publisher: '<i>3ook.com</i>',
-      trayImage: 'tray.png',
-      animated: false,
-      imageDataVersion: '1',
-      stickers: [
-        { image: '01.webp', emojis: ['📚'], accessibilityText: '<u>One</u>' },
-        { image: '02.webp', emojis: ['📖'] },
-        { image: '03.webp', emojis: ['🎧', '📚'] },
-      ],
-    },
-    isListed: true,
-    ...overrides,
-  }
+function createPack(overrides: Parameters<typeof createStickerPack>[1] = {}) {
+  return createStickerPack({
+    identifier: 'demo',
+    name: '<b>Demo</b> 📚',
+    publisher: '<i>3ook.com</i>',
+    stickers: [
+      { image: '01.webp', emojis: ['📚'], accessibilityText: '<u>One</u>' },
+      { image: '02.webp', emojis: ['📖'] },
+      { image: '03.webp', emojis: ['🎧', '📚'] },
+    ],
+  }, overrides)
 }
 
 function getHead() {

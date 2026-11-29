@@ -2,6 +2,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
+import { createStickerPack } from '../helpers/create-sticker-pack'
 import type { StickerPack } from '~~/shared/types/sticker-pack'
 import { getActiveStickerPack, useStickerPackBanner } from '~/composables/use-sticker-pack-banner'
 
@@ -22,20 +23,8 @@ mockNuxtImport('useAppDetection', () => () => ({
   isNativeBridge: computed(() => mockState.isNativeBridge),
 }))
 
-function createPack(id: string, overrides: Partial<StickerPack> = {}): StickerPack {
-  return {
-    manifest: {
-      identifier: id,
-      name: id,
-      publisher: '3ook.com',
-      trayImage: 'tray.png',
-      animated: false,
-      imageDataVersion: '1',
-      stickers: [],
-    },
-    isListed: true,
-    ...overrides,
-  }
+function createPack(id: string, overrides: Parameters<typeof createStickerPack>[1] = {}) {
+  return createStickerPack({ identifier: id }, overrides)
 }
 
 const NOW = new Date('2026-12-01T00:00:00Z')

@@ -1,7 +1,7 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { StickerPack } from '~~/shared/types/sticker-pack'
+import { createStickerPack } from '../helpers/create-sticker-pack'
 import StickerPackCTA from '~/components/StickerPackCTA.vue'
 
 const { mockLogEvent } = vi.hoisted(() => ({ mockLogEvent: vi.fn() }))
@@ -17,18 +17,7 @@ const APP_UA = {
   android: `${UA.android} 3ook-com-app/1.3.4 (Android 15) Build/1`,
 }
 
-const PACK: StickerPack = {
-  manifest: {
-    identifier: 'test',
-    name: 'Test',
-    publisher: '3ook.com',
-    trayImage: 'tray.png',
-    animated: false,
-    imageDataVersion: '1',
-    stickers: [],
-  },
-  isListed: false,
-}
+const PACK = createStickerPack({ identifier: 'test' })
 
 const postMessage = vi.fn()
 const mountedWrappers: { unmount: () => void }[] = []
