@@ -51,6 +51,8 @@ function parseResult(detail: Record<string, unknown>): StickerPackResult {
 
 export function useWhatsAppStickers() {
   const baseURL = useRuntimeConfig().public.baseURL
+  // Other apps built on React Native expose the same WebView object.
+  const { isNativeBridge } = useAppDetection()
   // Resolved on mount, not in setup: the server can't see `window`.
   const isSupported = ref(false)
   const isPending = ref(false)
@@ -58,7 +60,7 @@ export function useWhatsAppStickers() {
   let settlePending: ((result: StickerPackResult) => void) | null = null
 
   onMounted(() => {
-    isSupported.value = isNativeWebView() && isNativeFeatureSupported('whatsappStickers')
+    isSupported.value = isNativeBridge.value && isNativeFeatureSupported('whatsappStickers')
   })
 
   function addPack(packId: string): Promise<StickerPackResult> {

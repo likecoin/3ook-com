@@ -111,7 +111,7 @@ const props = defineProps<{ pack: StickerPack }>()
 const { t: $t } = useI18n()
 const config = useRuntimeConfig()
 const localePath = useLocalePath()
-const { isAndroid, appPlatform } = useAppDetection()
+const { isAndroid, isNativeBridge, appPlatform } = useAppDetection()
 const { isSupported, isPending, addPack } = useWhatsAppStickers()
 const { appStoreUrl, googlePlayUrl, params: downloadParams } = useAppDownloadUrls('sticker_pack')
 
@@ -126,7 +126,7 @@ const isMounted = useMounted()
 const mode = computed(() => {
   if (!isMounted.value) return undefined
   return getStickerPackCTAMode({
-    isNativeWebView: isNativeWebView(),
+    isNativeWebView: isNativeBridge.value,
     isSupported: isSupported.value,
     userAgent: navigator.userAgent,
     maxTouchPoints: navigator.maxTouchPoints,

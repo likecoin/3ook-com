@@ -48,8 +48,8 @@ function setNative(features: string[], userAgent = APP_UA.ios) {
   window.__nativeBridge = { features }
 }
 
-async function mountCTA() {
-  const wrapper = await mountSuspended(StickerPackCTA, { props: { pack: PACK }, route: '/?app=1' })
+async function mountCTA(route = '/') {
+  const wrapper = await mountSuspended(StickerPackCTA, { props: { pack: PACK }, route })
   mountedWrappers.push(wrapper)
   await nextTick()
   return wrapper
@@ -254,9 +254,20 @@ describe('StickerPackCTA in browser', () => {
     expect(wrapper.text()).toContain('https://3ook.com/stickers/test')
   })
 
+  it.each([
+    ['iOS', UA.ios, /^com\.3ook:/],
+    ['Android', UA.android, /^intent:/],
+  ])('treats third-party React Native WebView on %s as a browser', async (_, userAgent, hrefPattern) => {
+    setNative(['whatsappStickers'], userAgent)
+    const wrapper = await mountCTA()
+    expect(wrapper.findAll('button')).toHaveLength(0)
+    expect(wrapper.findAll('a')[0]!.attributes('href')).toMatch(hrefPattern)
+  })
+
+  // Last: the query middleware carries `app` into later navigations.
   it('does not ask a browser on ?app=1 to update the app', async () => {
     setUserAgent(UA.ios)
-    const wrapper = await mountCTA()
+    const wrapper = await mountCTA('/?app=1')
     expect(wrapper.text()).not.toContain(t('sticker_pack_update_app_hint'))
   })
 })

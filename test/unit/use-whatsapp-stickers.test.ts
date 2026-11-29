@@ -32,6 +32,7 @@ async function mountComposable() {
 describe('useWhatsAppStickers', () => {
   beforeEach(() => {
     postMessage.mockClear()
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('3ook-com-app/1.3.5 (iOS 18.0) Build/1')
     window.ReactNativeWebView = { postMessage }
     window.__nativeBridge = { features: ['whatsappStickers'] }
   })
@@ -162,6 +163,15 @@ describe('useWhatsAppStickers', () => {
 
   it('answers unsupported without posting when the capability is missing', async () => {
     window.__nativeBridge = { features: [] }
+    const { addPack, isSupported } = await mountComposable()
+
+    expect(isSupported.value).toBe(false)
+    await expect(addPack('test')).resolves.toMatchObject({ status: 'error', code: 'unsupported' })
+    expect(postMessage).not.toHaveBeenCalled()
+  })
+
+  it('answers unsupported in third-party WebView', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')
     const { addPack, isSupported } = await mountComposable()
 
     expect(isSupported.value).toBe(false)
