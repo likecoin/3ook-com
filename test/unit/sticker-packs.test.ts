@@ -69,9 +69,9 @@ describe('validateStickerPack', () => {
   it('rejects non-WebP and wrong-size stickers', () => {
     expect(validateStickerPack(valid, name => (name === '02.webp' ? new Uint8Array(100) : readStatic(name)))).toContain('02.webp: not a WebP file')
 
-    const narrow = new Uint8Array(readStatic('02.webp'))
-    // Low byte of the VP8X canvas width, 512 becomes 257.
-    narrow[indexOfAscii(narrow, 'VP8X') + 12] = 0
+    const narrow = Buffer.from(readStatic('02.webp'))
+    setCanvasSize(narrow, 256, 512)
+    setEncodedSize(narrow, 256, 512)
     expect(validateStickerPack(valid, name => (name === '02.webp' ? narrow : readStatic(name)))).toEqual(['02.webp: expected 512x512'])
   })
 
@@ -201,6 +201,39 @@ describe('validateStickerPack against app parser', () => {
     expect(withAnimated(buildWebP(vp8x, overrun))).toContain('01.webp: not a WebP file')
   })
 
+  it('rejects static WebP with a canvas other than its image', () => {
+    for (const [width, height] of [[256, 512], [512, 256]] as const) {
+      const bytes = Buffer.from(readStatic('01.webp'))
+      setEncodedSize(bytes, width, height)
+      expect(withSticker(bytes)).toEqual(['01.webp: not a WebP file'])
+    }
+  })
+
+  it.each([
+    ['width', 6],
+    ['height', 9],
+  ])('rejects frames whose declared %s differs from the image', (_, offset) => {
+    const bytes = Buffer.from(animatedFixture)
+    bytes.writeUIntLE(255, indexOfAscii(bytes, 'ANMF') + 8 + offset, 3)
+    expect(withAnimated(bytes)).toContain('01.webp: not a WebP file')
+  })
+
+  it.each([
+    ['x', 0],
+    ['y', 3],
+  ])('requires frames to fit the canvas in %s', (_, offset) => {
+    const bytes = Buffer.from(animatedFixture)
+    const frame = indexOfAscii(bytes, 'ANMF') + 8
+    bytes.writeUIntLE(255, frame + 6, 3)
+    bytes.writeUIntLE(255, frame + 9, 3)
+    setEncodedSize(bytes, 256, 256)
+    // Offsets are stored halved, so 128 puts a 256 px frame at the far edge.
+    bytes.writeUIntLE(128, frame + offset, 3)
+    expect(withAnimated(bytes)).toEqual([])
+    bytes.writeUIntLE(129, frame + offset, 3)
+    expect(withAnimated(bytes)).toContain('01.webp: not a WebP file')
+  })
+
   it('rejects PNG without IEND or image data', () => {
     const tray = readStatic('tray.png')
     const error = ['tray.png: expected 96x96 PNG']
@@ -258,6 +291,18 @@ function buildWebP(...chunks: Uint8Array[]) {
 function setRIFFSize(bytes: Buffer) {
   bytes.writeUInt32LE(bytes.length - 8, 4)
   return bytes
+}
+
+function setCanvasSize(bytes: Buffer, width: number, height: number) {
+  const canvas = indexOfAscii(bytes, 'VP8X') + 8 + 4
+  bytes.writeUIntLE(width - 1, canvas, 3)
+  bytes.writeUIntLE(height - 1, canvas + 3, 3)
+}
+
+function setEncodedSize(bytes: Buffer, width: number, height: number) {
+  const size = indexOfAscii(bytes, 'VP8 ') + 8 + 6
+  bytes.writeUInt16LE(width, size)
+  bytes.writeUInt16LE(height, size + 2)
 }
 
 function getTopLevelChunk(bytes: Buffer, tag: string) {

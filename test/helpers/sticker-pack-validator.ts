@@ -19,9 +19,12 @@ const PNG_SIGNATURE = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
 
 type ReadFile = (name: string) => Uint8Array
 
-interface WebPInfo {
+interface ImageSize {
   width: number
   height: number
+}
+
+interface WebPInfo extends ImageSize {
   animated: boolean
   frameDurations: number[]
 }
@@ -50,24 +53,42 @@ function readWebPChunks(b: Uint8Array, start: number, end: number): Chunk[] | un
   return chunks
 }
 
-function readImageSize(b: Uint8Array, { tag, at, size }: Chunk): { width: number, height: number } | undefined {
-  if (tag === 'VP8 ') {
-    if (size <= 10 || b[at + 3] !== 0x9D || b[at + 4] !== 0x01 || b[at + 5] !== 0x2A) return undefined
-    return {
-      width: (b[at + 6]! | (b[at + 7]! << 8)) & 0x3FFF,
-      height: (b[at + 8]! | (b[at + 9]! << 8)) & 0x3FFF,
-    }
+// Size of the first encoded image, or undefined when there is none or it holds no data.
+function readImageSize(b: Uint8Array, chunks: Chunk[] | undefined): ImageSize | undefined {
+  const image = chunks?.find(({ tag }) => tag === 'VP8 ' || tag === 'VP8L')
+  if (!image) return undefined
+  const { tag, at, size } = image
+  if (tag === 'VP8L') {
+    if (size <= 5 || b[at] !== 0x2F) return undefined
+    const bits = u32(b, at + 1)
+    return { width: (bits & 0x3FFF) + 1, height: ((bits >>> 14) & 0x3FFF) + 1 }
   }
-  if (size <= 5 || b[at] !== 0x2F) return undefined
-  const bits = u32(b, at + 1)
-  return { width: (bits & 0x3FFF) + 1, height: ((bits >>> 14) & 0x3FFF) + 1 }
+  if (size <= 10 || b[at + 3] !== 0x9D || b[at + 4] !== 0x01 || b[at + 5] !== 0x2A) return undefined
+  return {
+    width: (b[at + 6]! | (b[at + 7]! << 8)) & 0x3FFF,
+    height: (b[at + 8]! | (b[at + 9]! << 8)) & 0x3FFF,
+  }
 }
 
-const isImageChunk = ({ tag }: Chunk) => tag === 'VP8 ' || tag === 'VP8L'
+const readDeclaredSize = (b: Uint8Array, at: number): ImageSize => ({
+  width: u24(b, at) + 1,
+  height: u24(b, at + 3) + 1,
+})
 
-function hasImage(b: Uint8Array, chunks: Chunk[] | undefined): boolean {
-  const images = chunks?.filter(isImageChunk) ?? []
-  return images.length > 0 && images.every(chunk => readImageSize(b, chunk))
+const isSameSize = (a: ImageSize, b: ImageSize) => a.width === b.width && a.height === b.height
+
+// A frame is a 16-byte header, then its own chunks; it may cover only part of the canvas.
+function isValidFrame(b: Uint8Array, { at, size }: Chunk, canvas: ImageSize): boolean {
+  if (size < 16) return false
+  const image = readImageSize(b, readWebPChunks(b, at + 16, at + size))
+  const declared = readDeclaredSize(b, at + 6)
+  // Offsets are stored halved.
+  return (
+    !!image
+    && isSameSize(image, declared)
+    && u24(b, at) * 2 + declared.width <= canvas.width
+    && u24(b, at + 3) * 2 + declared.height <= canvas.height
+  )
 }
 
 function parseWebP(b: Uint8Array): WebPInfo | undefined {
@@ -79,23 +100,17 @@ function parseWebP(b: Uint8Array): WebPInfo | undefined {
 
   const header = chunks.find(chunk => chunk.tag === 'VP8X')
   if (header && header.size < 10) return undefined
-  const image = chunks.find(isImageChunk)
-  const size = header
-    ? { width: u24(b, header.at + 4) + 1, height: u24(b, header.at + 7) + 1 }
-    : image && readImageSize(b, image)
-  if (!size) return undefined
+  const canvas = header && readDeclaredSize(b, header.at + 4)
 
-  const animated = !!header && (b[header.at]! & 0x02) !== 0
-  const frames = chunks.filter(chunk => chunk.tag === 'ANMF')
-  // A frame holds a 16-byte header, then its own chunks.
-  const isComplete = animated
-    ? frames.length > 0 && frames.every(({ at, size }) => (
-      size >= 16 && hasImage(b, readWebPChunks(b, at + 16, at + size))
-    ))
-    : hasImage(b, chunks)
-  if (!isComplete) return undefined
+  if (header && canvas && (b[header.at]! & 0x02) !== 0) {
+    const frames = chunks.filter(chunk => chunk.tag === 'ANMF')
+    if (!frames.length || !frames.every(frame => isValidFrame(b, frame, canvas))) return undefined
+    return { ...canvas, animated: true, frameDurations: frames.map(({ at }) => u24(b, at + 12)) }
+  }
 
-  return { ...size, animated, frameDurations: frames.map(({ at }) => u24(b, at + 12)) }
+  const image = readImageSize(b, chunks)
+  if (!image || (canvas && !isSameSize(image, canvas))) return undefined
+  return { ...image, animated: false, frameDurations: [] }
 }
 
 function isPng96(b: Uint8Array) {
