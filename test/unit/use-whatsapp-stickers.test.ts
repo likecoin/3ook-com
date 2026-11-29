@@ -148,6 +148,18 @@ describe('useWhatsAppStickers', () => {
     await expect(promise).resolves.toEqual({ status: 'handedOff' })
   })
 
+  it('settles as unknown when posting to native throws', async () => {
+    vi.useFakeTimers()
+    postMessage.mockImplementationOnce(() => {
+      throw new Error('bridge is gone')
+    })
+    const { addPack, isPending } = await mountComposable()
+
+    await expect(addPack('test')).resolves.toEqual({ status: 'error', code: 'unknown', message: 'bridge is gone' })
+    expect(isPending.value).toBe(false)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('answers unsupported without posting when the capability is missing', async () => {
     window.__nativeBridge = { features: [] }
     const { addPack, isSupported } = await mountComposable()

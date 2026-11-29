@@ -83,11 +83,16 @@ export function useWhatsAppStickers() {
         isPending.value = false
         resolve(result)
       }
-      postToNative({
-        type: 'addWhatsAppStickerPack',
-        requestId,
-        manifestUrl: `${baseURL}/sticker-packs/${encodeURIComponent(packId)}/manifest.json`,
-      })
+      try {
+        postToNative({
+          type: 'addWhatsAppStickerPack',
+          requestId,
+          manifestUrl: `${baseURL}/sticker-packs/${encodeURIComponent(packId)}/manifest.json`,
+        })
+      }
+      catch (error) {
+        settlePending(errorResult('unknown', error instanceof Error ? error.message : String(error)))
+      }
     })
   }
 
