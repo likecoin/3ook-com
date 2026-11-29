@@ -14,6 +14,9 @@ const MAX_MANIFEST_BYTES = 64 * KB
 const MAX_ANIMATED_MS = 10_000
 const MIN_FRAME_MS = 8
 const IDENTIFIER_PATTERN = /^[A-Za-z0-9_.-]{1,128}$/
+// Plain names only, so that URL resolution in the app gives the file checked here.
+const STICKER_FILE_NAME_PATTERN = /^[\w-][\w.-]*\.webp$/
+const TRAY_FILE_NAME_PATTERN = /^[\w-][\w.-]*\.png$/
 const DATE_WITH_OFFSET_PATTERN = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(?:Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/
 const PNG_SIGNATURE = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
 
@@ -159,7 +162,12 @@ function tryRead(name: string, readFile: ReadFile): Uint8Array | undefined {
   }
 }
 
+function isFileName(value: unknown, pattern: RegExp): boolean {
+  return typeof value === 'string' && pattern.test(value)
+}
+
 function validateSticker(name: string, animated: boolean, readFile: ReadFile): string[] {
+  if (!isFileName(name, STICKER_FILE_NAME_PATTERN)) return [`${name}: invalid file name`]
   const bytes = tryRead(name, readFile)
   if (!bytes) return [`${name}: unreadable`]
   const errors: string[] = []
@@ -176,6 +184,13 @@ function validateSticker(name: string, animated: boolean, readFile: ReadFile): s
     if (info.frameDurations.reduce((a, b) => a + b, 0) > MAX_ANIMATED_MS) errors.push(`${name}: longer than 10s`)
   }
   return errors
+}
+
+function validateTray(name: string, readFile: ReadFile): string[] {
+  if (!isFileName(name, TRAY_FILE_NAME_PATTERN)) return [`${name}: invalid file name`]
+  const bytes = tryRead(name, readFile)
+  if (!bytes || !isPng96(bytes)) return [`${name}: expected ${TRAY_SIZE}x${TRAY_SIZE} PNG`]
+  return bytes.length > MAX_TRAY_BYTES ? [`${name}: over 50 KB`] : []
 }
 
 /** Returns a list of WhatsApp sticker pack violations; empty means valid. */
@@ -200,9 +215,7 @@ export function validateStickerPack(manifest: StickerPackManifest, readFile: Rea
   }
   if (stickers.length < 3 || stickers.length > 30) errors.push('stickers: 3-30 required')
 
-  const tray = tryRead(manifest.trayImage, readFile)
-  if (!tray || !isPng96(tray)) errors.push(`${manifest.trayImage}: expected ${TRAY_SIZE}x${TRAY_SIZE} PNG`)
-  else if (tray.length > MAX_TRAY_BYTES) errors.push(`${manifest.trayImage}: over 50 KB`)
+  errors.push(...validateTray(manifest.trayImage, readFile))
 
   const maxAccessibility = animated ? 255 : 125
   for (const { image, emojis, accessibilityText } of stickers) {

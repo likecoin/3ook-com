@@ -132,6 +132,47 @@ describe('validateStickerPack against app parser', () => {
     }
   })
 
+  // Each would resolve to another URL in the app than the file read here.
+  it.each([
+    undefined,
+    '',
+    '.webp',
+    '../test/01.webp',
+    'sub/01.webp',
+    '/01.webp',
+    'https://3ook.com/01.webp',
+    'sub\\01.webp',
+    '01.webp?v=2',
+    '01.webp#a',
+    '%30.webp',
+    '0 1.webp',
+    '01.webp ',
+    '01.png',
+    '01',
+  ])('rejects sticker file name %o', (image) => {
+    const stickers = [{ ...valid.stickers[0]!, image }, ...valid.stickers.slice(1)]
+    const errors = validateStickerPack({ ...valid, stickers } as StickerPackManifest, name => (
+      name === 'tray.png' ? readStatic(name) : readStatic('01.webp')
+    ))
+    expect(errors).toEqual([`${image}: invalid file name`])
+  })
+
+  it.each([
+    undefined,
+    '',
+    '.png',
+    '../test/tray.png',
+    'tray.png?v=2',
+    'tray.png#a',
+    '%74ray.png',
+    'tray.webp',
+  ])('rejects tray file name %o', (trayImage) => {
+    const errors = validateStickerPack({ ...valid, trayImage } as StickerPackManifest, name => (
+      valid.stickers.some(({ image }) => image === name) ? readStatic(name) : readStatic('tray.png')
+    ))
+    expect(errors).toEqual([`${trayImage}: invalid file name`])
+  })
+
   it('rejects missing identifier', () => {
     expect(withManifest({ identifier: undefined })).toEqual(['identifier: invalid'])
   })
