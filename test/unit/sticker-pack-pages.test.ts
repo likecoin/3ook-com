@@ -77,7 +77,11 @@ describe('sticker pack page', () => {
   it.each([
     ['/library', '/library'],
     ['/library/chart-202611', '/library/chart-202611'],
+    ['/library?x=1#y', '/library?x=1#y'],
     ['/store', undefined],
+    ['/library/../store', undefined],
+    ['/library/%2e%2e/store', undefined],
+    ['//evil.com/library', undefined],
     ['/library-of-others', undefined],
     ['https://example.com/library', undefined],
     [undefined, undefined],

@@ -335,11 +335,36 @@ describe('validateStickerPack against app parser', () => {
 describe('validateStickerPackEntry', () => {
   const entry = getStickerPack('test')!
 
-  it.each(['/library', '/library/chart-202612', '/library?tag=a', undefined])('accepts library path %s', (libraryPath) => {
+  it.each([
+    '/library',
+    '/library/chart-202611',
+    '/library?x=1#y',
+    '/library#y',
+    '/library/閱讀',
+    '/library/a/../b',
+    undefined,
+  ])('accepts library path %s', (libraryPath) => {
     expect(validateStickerPackEntry({ ...entry, libraryPath })).toEqual([])
   })
 
-  it.each(['', '/store', '/libraryx', 'library', 'https://3ook.com/library'])('rejects library path %s', (libraryPath) => {
+  it.each([
+    '',
+    '/store',
+    '/libraryx',
+    'library',
+    'https://3ook.com/library',
+    '//evil.com/library',
+    '//3ook.com/library',
+    '//',
+    '/\\evil.com/library',
+    '/library/../store',
+    '/library/..',
+    '/library/%2e%2e/store',
+    '/library/.%2E/store',
+    '/library/../library-of-others',
+    '/library\\..\\store',
+    '/library\\chart',
+  ])('rejects library path %s', (libraryPath) => {
     expect(validateStickerPackEntry({ ...entry, libraryPath })).toEqual(['test: invalid libraryPath'])
   })
 
