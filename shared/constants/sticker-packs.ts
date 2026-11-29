@@ -1,16 +1,20 @@
 import type { StickerPack, StickerPackManifest } from '../types/sticker-pack'
 import testManifest from '../sticker-packs/test.json'
 
-// Reserved host, so no absolute URL can share its origin.
 const LIBRARY_PATH_BASE = 'https://path.invalid'
 
 // The app sends store links to an external browser, so packs link only to the library.
 // Checked after URL normalisation, which resolves plain and encoded dot segments.
 export function isStickerPackLibraryPath(path: string): boolean {
-  if (!path.startsWith('/') || path.includes('\\')) return false
+  if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) return false
   try {
     const { origin, pathname } = new URL(path, LIBRARY_PATH_BASE)
-    return origin === LIBRARY_PATH_BASE && (pathname === '/library' || pathname.startsWith('/library/'))
+    return (
+      origin === LIBRARY_PATH_BASE
+      && (pathname === '/library' || pathname.startsWith('/library/'))
+      // Normalisation leaves encoded separators alone, but a later decode would not.
+      && !/%2f|%5c/i.test(pathname)
+    )
   }
   catch {
     return false
