@@ -53,9 +53,11 @@ function readWebPChunks(b: Uint8Array, start: number, end: number): Chunk[] | un
   return chunks
 }
 
+const isEncodedImage = ({ tag }: Chunk) => tag === 'VP8 ' || tag === 'VP8L'
+
 // Size of the first encoded image, or undefined when there is none or it holds no data.
 function readImageSize(b: Uint8Array, chunks: Chunk[] | undefined): ImageSize | undefined {
-  const image = chunks?.find(({ tag }) => tag === 'VP8 ' || tag === 'VP8L')
+  const image = chunks?.find(isEncodedImage)
   if (!image) return undefined
   const { tag, at, size } = image
   if (tag === 'VP8L') {
@@ -98,13 +100,20 @@ function parseWebP(b: Uint8Array): WebPInfo | undefined {
   const chunks = readWebPChunks(b, 12, end)
   if (!chunks) return undefined
 
-  const header = chunks.find(chunk => chunk.tag === 'VP8X')
-  if (header && header.size < 10) return undefined
+  // VP8X comes first in an extended file; a simple file starts with its only image.
+  const [first, ...rest] = chunks
+  if (!first || rest.some(({ tag }) => tag === 'VP8X')) return undefined
+  const header = first.tag === 'VP8X' ? first : undefined
+  if (header ? header.size < 10 : !isEncodedImage(first)) return undefined
   const canvas = header && readDeclaredSize(b, header.at + 4)
 
   if (header && canvas && (b[header.at]! & 0x02) !== 0) {
-    const frames = chunks.filter(chunk => chunk.tag === 'ANMF')
-    if (!frames.length || !frames.every(frame => isValidFrame(b, frame, canvas))) return undefined
+    // An animation keeps every image inside its frames, and declares ANIM before the first one.
+    if (rest.some(isEncodedImage)) return undefined
+    const firstFrame = rest.findIndex(({ tag }) => tag === 'ANMF')
+    if (!rest.some(({ tag, size }, i) => tag === 'ANIM' && size >= 6 && i < firstFrame)) return undefined
+    const frames = rest.filter(({ tag }) => tag === 'ANMF')
+    if (!frames.every(frame => isValidFrame(b, frame, canvas))) return undefined
     return { ...canvas, animated: true, frameDurations: frames.map(({ at }) => u24(b, at + 12)) }
   }
 

@@ -179,24 +179,64 @@ describe('validateStickerPack against app parser', () => {
 
   it('rejects an animated flag without frames', () => {
     const vp8x = getTopLevelChunk(animatedFixture, 'VP8X')
-    const vp8 = getTopLevelChunk(readStatic('01.webp'), 'VP8 ')
-    expect(withAnimated(buildWebP(vp8x, vp8))).toContain('01.webp: not a WebP file')
+    const anim = getTopLevelChunk(animatedFixture, 'ANIM')
+    expect(withAnimated(buildWebP(vp8x, anim))).toContain('01.webp: not a WebP file')
   })
 
   it('rejects frames without image data', () => {
     const vp8x = getTopLevelChunk(animatedFixture, 'VP8X')
+    const anim = getTopLevelChunk(animatedFixture, 'ANIM')
     const frame = getTopLevelChunk(animatedFixture, 'ANMF')
     const frameHeader = frame.subarray(8, 24)
     const alpha = buildChunk('ALPH', Buffer.alloc(4))
     const emptyVP8 = buildChunk('VP8 ', Buffer.alloc(0))
-    expect(withAnimated(buildWebP(vp8x, frame))).toEqual([])
+    expect(withAnimated(buildWebP(vp8x, anim, frame))).toEqual([])
     for (const body of [[], [alpha], [emptyVP8], [Buffer.from('VP8 ')]]) {
       const emptyFrame = buildChunk('ANMF', Buffer.concat([frameHeader, ...body]))
-      expect(withAnimated(buildWebP(vp8x, frame, emptyFrame))).toContain('01.webp: not a WebP file')
+      expect(withAnimated(buildWebP(vp8x, anim, frame, emptyFrame))).toContain('01.webp: not a WebP file')
     }
     const overrun = Buffer.from(frame)
     overrun.writeUInt32LE(overrun.length, indexOfAscii(overrun, 'VP8 ') + 4)
-    expect(withAnimated(buildWebP(vp8x, overrun))).toContain('01.webp: not a WebP file')
+    expect(withAnimated(buildWebP(vp8x, anim, overrun))).toContain('01.webp: not a WebP file')
+  })
+
+  it('requires VP8X first and once', () => {
+    const vp8x = getTopLevelChunk(readStatic('01.webp'), 'VP8X')
+    const vp8 = getTopLevelChunk(readStatic('01.webp'), 'VP8 ')
+    expect(withSticker(buildWebP(vp8x, vp8))).toEqual([])
+    expect(withSticker(buildWebP(vp8, vp8x))).toEqual(['01.webp: not a WebP file'])
+    expect(withSticker(buildWebP(vp8x, vp8x, vp8))).toEqual(['01.webp: not a WebP file'])
+    expect(withSticker(buildWebP(vp8x, vp8, vp8x))).toEqual(['01.webp: not a WebP file'])
+  })
+
+  it('requires an image first without VP8X', () => {
+    const vp8 = getTopLevelChunk(readStatic('01.webp'), 'VP8 ')
+    const alpha = buildChunk('ALPH', Buffer.alloc(4))
+    expect(withSticker(buildWebP(vp8))).toEqual([])
+    expect(withSticker(buildWebP(alpha, vp8))).toEqual(['01.webp: not a WebP file'])
+    expect(withSticker(buildWebP(Buffer.alloc(0)))).toEqual(['01.webp: not a WebP file'])
+  })
+
+  it('rejects an image outside frames of animation', () => {
+    const vp8x = getTopLevelChunk(animatedFixture, 'VP8X')
+    const anim = getTopLevelChunk(animatedFixture, 'ANIM')
+    const frame = getTopLevelChunk(animatedFixture, 'ANMF')
+    const vp8 = getTopLevelChunk(readStatic('01.webp'), 'VP8 ')
+    const vp8l = buildChunk('VP8L', Buffer.from([0x2F, 0, 0, 0, 0, 0]))
+    for (const image of [vp8, vp8l]) {
+      expect(withAnimated(buildWebP(vp8x, anim, frame, image))).toContain('01.webp: not a WebP file')
+      expect(withAnimated(buildWebP(vp8x, image, anim, frame))).toContain('01.webp: not a WebP file')
+    }
+  })
+
+  it('requires a whole ANIM chunk before the first frame', () => {
+    const vp8x = getTopLevelChunk(animatedFixture, 'VP8X')
+    const anim = getTopLevelChunk(animatedFixture, 'ANIM')
+    const frame = getTopLevelChunk(animatedFixture, 'ANMF')
+    const shortAnim = buildChunk('ANIM', Buffer.alloc(5))
+    expect(withAnimated(buildWebP(vp8x, frame))).toContain('01.webp: not a WebP file')
+    expect(withAnimated(buildWebP(vp8x, frame, anim, frame))).toContain('01.webp: not a WebP file')
+    expect(withAnimated(buildWebP(vp8x, shortAnim, frame))).toContain('01.webp: not a WebP file')
   })
 
   it('rejects static WebP with a canvas other than its image', () => {
