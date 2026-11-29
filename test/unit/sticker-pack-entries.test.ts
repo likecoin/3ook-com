@@ -1,22 +1,15 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StickerPack } from '~~/shared/types/sticker-pack'
+import { stickerPacks } from '~~/shared/constants/sticker-packs'
 import StickerPackBanner from '~/components/StickerPackBanner.vue'
 import AccountPage from '~/pages/account/index.vue'
 
 const { mockState, mockLogEvent } = vi.hoisted(() => ({
-  mockState: { packs: [] as StickerPack[], isNativeBridge: true },
+  mockState: { isNativeBridge: true },
   mockLogEvent: vi.fn(),
 }))
 
-vi.mock('~~/shared/constants/sticker-packs', async (importOriginal) => {
-  const original = await importOriginal<typeof import('~~/shared/constants/sticker-packs')>()
-  return {
-    ...original,
-    get stickerPacks() { return mockState.packs },
-    getListedStickerPacks: () => mockState.packs.filter(p => p.isListed),
-  }
-})
 mockNuxtImport('useLogEvent', () => mockLogEvent)
 mockNuxtImport('useAppDetection', () => () => ({
   isApp: computed(() => mockState.isNativeBridge),
@@ -51,6 +44,13 @@ function createPack(id: string, overrides: Partial<StickerPack> = {}): StickerPa
   }
 }
 
+const originalPacks = [...stickerPacks]
+
+// Edits the real list, so the page's own isListed filter is what runs.
+function setPacks(packs: StickerPack[]) {
+  stickerPacks.splice(0, stickerPacks.length, ...packs)
+}
+
 const wrappers: { unmount: () => void }[] = []
 
 async function mountEntry(component: typeof StickerPackBanner | typeof AccountPage) {
@@ -76,12 +76,16 @@ async function mountEntry(component: typeof StickerPackBanner | typeof AccountPa
 beforeEach(() => {
   localStorage.clear()
   mockLogEvent.mockClear()
-  mockState.packs = [createPack('a'), createPack('b')]
+  setPacks([createPack('a'), createPack('b')])
   mockState.isNativeBridge = true
 })
 
 afterEach(() => {
   wrappers.splice(0).forEach(wrapper => wrapper.unmount())
+})
+
+afterAll(() => {
+  setPacks(originalPacks)
 })
 
 describe('sticker pack banner', () => {
@@ -109,7 +113,7 @@ describe('sticker pack banner', () => {
 
   it.each([
     ['outside the app', () => { mockState.isNativeBridge = false }],
-    ['with no listed pack', () => { mockState.packs = [createPack('a', { isListed: false })] }],
+    ['with no listed pack', () => { setPacks([createPack('a', { isListed: false })]) }],
   ])('renders nothing %s', async (_, arrange) => {
     arrange()
     const wrapper = await mountEntry(StickerPackBanner)
@@ -132,7 +136,7 @@ describe('account page item', () => {
   })
 
   it('is hidden with no listed pack', async () => {
-    mockState.packs = [createPack('a', { isListed: false })]
+    setPacks([createPack('a', { isListed: false })])
     expect(await hasItem()).toBe(false)
   })
 

@@ -2,14 +2,14 @@
   <div class="relative">
     <!-- Alerts section, don't put them in <main/> -->
     <section
-      v-if="isStoreIntroBannerVisible || isLibraryTab || isAffiliateCTAVisible || isWelcomeBannerVisible"
+      v-if="isStoreIntroBannerVisible || shouldShowLibraryBanners || isAffiliateCTAVisible || isWelcomeBannerVisible"
       class="section-container flex flex-col gap-2"
     >
-      <StickerPackBanner v-if="isLibraryTab" />
+      <StickerPackBanner v-if="shouldShowLibraryBanners" />
 
       <StoreIntroBanner v-if="isStoreIntroBannerVisible" />
 
-      <LibraryIntroBanner v-if="isLibraryIntroBannerVisible" />
+      <LibraryIntroBanner v-if="shouldShowLibraryBanners" />
 
       <StoreAffiliateCTABanner
         v-if="isAffiliateCTAVisible"
@@ -491,8 +491,8 @@ const isOwnerWalletPlusCTAVisible = computed(() =>
 )
 
 // The chart is its own landing page with its own heading,
-// so the library's standing intro banner would just push it below the fold.
-const isLibraryIntroBannerVisible = computed(() => isLibraryTab.value && !isSearchMode.value && !entity.value && !isLibraryChartTag.value)
+// so the library's standing banners would just push it below the fold.
+const shouldShowLibraryBanners = computed(() => isLibraryTab.value && !isSearchMode.value && !entity.value && !isLibraryChartTag.value)
 
 const {
   STAKING_TAG_DEFAULT,

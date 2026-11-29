@@ -100,6 +100,19 @@ describe('useStickerPackBanner', () => {
     return wrapper
   }
 
+  async function mountAtLastMinute() {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: new Date('2026-12-31T23:59:00+08:00') })
+    mockState.packs = [createPack('a', { endsAt: '2027-01-01T00:00:00+08:00' })]
+    const wrapper = await mountHost()
+    expect(wrapper.text()).toBe('a')
+    return wrapper
+  }
+
+  function setVisibility(state: DocumentVisibilityState) {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+
   beforeEach(() => {
     localStorage.clear()
     mockState.packs = [createPack('a'), createPack('b')]
@@ -108,6 +121,8 @@ describe('useStickerPackBanner', () => {
 
   afterEach(() => {
     wrappers.splice(0).forEach(wrapper => wrapper.unmount())
+    vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   it('offers the first pack in the app', async () => {
@@ -122,6 +137,22 @@ describe('useStickerPackBanner', () => {
   it('is empty before mount', async () => {
     const app = createSSRApp(Host)
     expect(await renderToString(app)).toContain('none')
+  })
+
+  it('drops a pack that ends while the page stays open', async () => {
+    const wrapper = await mountAtLastMinute()
+    vi.advanceTimersByTime(2 * 60_000)
+    await nextTick()
+    expect(wrapper.text()).toBe('none')
+  })
+
+  it('drops a pack that ended while the app was in the background', async () => {
+    const wrapper = await mountAtLastMinute()
+    setVisibility('hidden')
+    vi.setSystemTime(new Date('2027-01-02T00:00:00+08:00'))
+    setVisibility('visible')
+    await nextTick()
+    expect(wrapper.text()).toBe('none')
   })
 
   it('moves to the next pack on dismissal and remembers it per pack', async () => {
