@@ -196,23 +196,24 @@ function handleClearSearchInputButton() {
 }
 
 async function handleSearchSubmit() {
-  if (!searchInputValue.value) return
+  const searchTerm = searchInputValue.value.trim()
+  if (!searchTerm) return
 
   isSearchInputOpen.value = false
   let query = 'q'
-  if (checkIsEVMAddress(searchInputValue.value)) {
+  if (checkIsEVMAddress(searchTerm)) {
     query = 'owner_wallet'
   }
   // Omit search_term for wallet-address searches so we don't forward a persistent
   // on-chain identifier to GA4/Meta; still fire the event to keep the search count.
-  useLogEvent(props.isLibraryTab ? 'library_search_submit' : 'store_search_submit', query === 'owner_wallet' ? {} : { search_term: searchInputValue.value })
+  useLogEvent(props.isLibraryTab ? 'library_search_submit' : 'store_search_submit', query === 'owner_wallet' ? {} : { search_term: searchTerm })
   await navigateTo(localeRoute({
     name: props.isLibraryTab ? 'library' : 'store',
     params: {
       // Clear the inherited tagId, so searching from a tag listing lands on clean results.
       tagId: '',
     },
-    query: { [query]: searchInputValue.value },
+    query: { [query]: searchTerm },
   }))
 }
 </script>
