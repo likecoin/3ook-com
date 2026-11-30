@@ -283,6 +283,7 @@ onMounted(async () => {
     // Offline cold launch fails these network fetches expectedly;
     // the cached shell still renders, so don't surface a blocking error modal.
     if (!isOnline.value) return
+    if (getIsCancelledFetchError(error)) return
     // Product pages degrade to a shorter pill row instead of blocking the book.
     if (!isListingRoute.value) {
       console.warn('[store] Failed to fetch CMS tags for header:', error)
