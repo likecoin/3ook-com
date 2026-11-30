@@ -1,4 +1,5 @@
 import type { StickerPack, StickerPackManifest } from '../types/sticker-pack'
+import qAgentManifest from '../sticker-packs/q-agent.json'
 import testManifest from '../sticker-packs/test.json'
 
 const LIBRARY_PATH_BASE = 'https://path.invalid'
@@ -29,6 +30,12 @@ export const STICKER_PACK_CACHE_CONTROL = 'public, max-age=300, no-transform'
 // the manifest route serves the same JSON.
 export const stickerPacks: StickerPack[] = [
   { manifest: testManifest as StickerPackManifest, isListed: false },
+  {
+    manifest: qAgentManifest as StickerPackManifest,
+    isListed: false,
+    libraryPath: '/library?q=Q版特工',
+    endsAt: '2026-12-31T23:59:59+08:00',
+  },
 ]
 
 export function getStickerPack(id: string): StickerPack | undefined {

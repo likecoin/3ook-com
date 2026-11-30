@@ -46,6 +46,20 @@ describe('sticker packs', () => {
   it('returns undefined for unknown ids', () => {
     expect(getStickerPack('nope')).toBeUndefined()
   })
+
+  it('q-agent pack stays unlisted with its campaign settings', () => {
+    const pack = getStickerPack('q-agent')!
+    expect(pack).toMatchObject({
+      isListed: false,
+      libraryPath: '/library?q=Q版特工',
+      endsAt: '2026-12-31T23:59:59+08:00',
+      manifest: { name: 'Q版特工', publisher: '突破出版社', animated: true },
+    })
+    expect(pack.manifest.stickers).toHaveLength(18)
+    expect(pack.manifest.stickers[0]).toEqual({ image: '01.webp', emojis: ['😔'], accessibilityText: '冇心機' })
+    expect(pack.manifest.stickers.at(-1)).toEqual({ image: '18.webp', emojis: ['👍'], accessibilityText: '讚' })
+    expect(getListedStickerPacks()).not.toContain(pack)
+  })
 })
 
 describe('validateStickerPack', () => {
