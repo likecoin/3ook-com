@@ -1,13 +1,22 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { SIGNAL_PACK_URL } from '../helpers/create-sticker-pack'
+import { SIGNAL_PACK_URL, createStickerPack } from '../helpers/create-sticker-pack'
 import { validateStickerPack, validateStickerPackEntry, validateStickerPackList } from '../helpers/sticker-pack-validator'
 import type { StickerPackManifest } from '~~/shared/types/sticker-pack'
 import { getListedStickerPacks, getStickerPack, stickerPacks } from '~~/shared/constants/sticker-packs'
 
-const valid = getStickerPack('test')!.manifest
-const readStatic = (name: string) => readFileSync(`public/sticker-packs/test/${name}`)
+const entry = createStickerPack({
+  identifier: 'demo',
+  publisherWebsite: 'https://3ook.com',
+  stickers: [
+    { image: '01.webp', emojis: ['📚'], accessibilityText: 'Number 1' },
+    { image: '02.webp', emojis: ['📖'], accessibilityText: 'Number 2' },
+    { image: '03.webp', emojis: ['🎧'], accessibilityText: 'Number 3' },
+  ],
+})
+const valid = entry.manifest
+const readStatic = (name: string) => readFileSync(`test/fixtures/${name === 'tray.png' ? name : 'static.webp'}`)
 const animatedFixture = readFileSync('test/fixtures/animated.webp')
 const animatedManifest = {
   ...valid,
@@ -39,14 +48,8 @@ describe('sticker packs', () => {
     expect(validateStickerPackList(stickerPacks)).toEqual([])
   })
 
-  it('test pack stays unlisted and without Signal', () => {
-    expect(getStickerPack('test')?.isListed).toBe(false)
-    expect(getStickerPack('test')?.signal).toBeUndefined()
-    expect(getListedStickerPacks().some(p => p.manifest.identifier === 'test')).toBe(false)
-  })
-
-  it('returns undefined for unknown ids', () => {
-    expect(getStickerPack('nope')).toBeUndefined()
+  it.each(['nope', 'test'])('returns undefined for unknown id %s', (id) => {
+    expect(getStickerPack(id)).toBeUndefined()
   })
 
   it('q-agent pack stays unlisted with its campaign settings', () => {
@@ -66,6 +69,10 @@ describe('sticker packs', () => {
 })
 
 describe('validateStickerPack', () => {
+  it('accepts a static pack', () => {
+    expect(validateStickerPack(valid, readStatic)).toEqual([])
+  })
+
   it('rejects mixed, oversized and undersized packs', () => {
     expect(validateStickerPack({ ...valid, animated: true }, readStatic)).toContain('01.webp: expected animated')
     expect(validateStickerPack({ ...valid, stickers: valid.stickers.slice(0, 2) }, readStatic)).toContain('stickers: 3-30 required')
@@ -154,7 +161,7 @@ describe('validateStickerPack against app parser', () => {
     undefined,
     '',
     '.webp',
-    '../test/01.webp',
+    '../demo/01.webp',
     'sub/01.webp',
     '/01.webp',
     'https://3ook.com/01.webp',
@@ -178,7 +185,7 @@ describe('validateStickerPack against app parser', () => {
     undefined,
     '',
     '.png',
-    '../test/tray.png',
+    '../demo/tray.png',
     'tray.png?v=2',
     'tray.png#a',
     '%74ray.png',
@@ -350,8 +357,6 @@ describe('validateStickerPack against app parser', () => {
 })
 
 describe('validateStickerPackEntry', () => {
-  const entry = getStickerPack('test')!
-
   it.each([
     '/library',
     '/library/chart-202611',
@@ -388,7 +393,7 @@ describe('validateStickerPackEntry', () => {
     '/library\\..\\store',
     '/library\\chart',
   ])('rejects library path %s', (libraryPath) => {
-    expect(validateStickerPackEntry({ ...entry, libraryPath })).toEqual(['test: invalid libraryPath'])
+    expect(validateStickerPackEntry({ ...entry, libraryPath })).toEqual(['demo: invalid libraryPath'])
   })
 
   it.each([
@@ -418,7 +423,7 @@ describe('validateStickerPackEntry', () => {
     ` ${SIGNAL_PACK_URL}`,
     `javascript:alert(1)//${SIGNAL_PACK_URL}`,
   ])('rejects Signal pack URL %j', (packURL) => {
-    expect(validateStickerPackEntry({ ...entry, signal: { packURL } })).toEqual(['test: invalid signal.packURL'])
+    expect(validateStickerPackEntry({ ...entry, signal: { packURL } })).toEqual(['demo: invalid signal.packURL'])
   })
 
   it.each(['startsAt', 'endsAt'])('requires a real date with offset for %s', (key) => {
@@ -435,7 +440,7 @@ describe('validateStickerPackEntry', () => {
     }
     const invalidDates = ['', '2026-12-31', '2026-12-31T23:59:59', '2026-13-01T00:00:00+08:00', 'soon']
     for (const value of invalidDates) {
-      expect(validateStickerPackEntry({ ...entry, [key]: value }), value).toEqual([`test: invalid ${key}`])
+      expect(validateStickerPackEntry({ ...entry, [key]: value }), value).toEqual([`demo: invalid ${key}`])
     }
   })
 
@@ -456,12 +461,12 @@ describe('validateStickerPackEntry', () => {
       '2026-12-31T23:59:59+0800',
     ]
     for (const value of dates) {
-      expect(validateStickerPackEntry({ ...entry, [key]: value }), value).toEqual([`test: invalid ${key}`])
+      expect(validateStickerPackEntry({ ...entry, [key]: value }), value).toEqual([`demo: invalid ${key}`])
     }
   })
 
   it('rejects duplicate identifiers', () => {
-    expect(validateStickerPackList([entry, entry])).toEqual(['test: duplicate identifier'])
+    expect(validateStickerPackList([entry, entry])).toEqual(['demo: duplicate identifier'])
   })
 })
 

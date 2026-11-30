@@ -1,7 +1,7 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createStickerPack } from '../helpers/create-sticker-pack'
-import { getStickerPack } from '~~/shared/constants/sticker-packs'
+import { getStickerPack, stickerPacks } from '~~/shared/constants/sticker-packs'
 import { getStickerPackTheme } from '~~/shared/constants/sticker-pack-themes'
 import StickerPackPage from '~/pages/stickers/[packId].vue'
 import StickerPackThemedPage from '~/components/StickerPackThemedPage.vue'
@@ -21,6 +21,7 @@ mockNuxtImport('useWhatsAppStickers', () => () => ({
   addPack: mockUseWhatsAppStickers.addPack,
 }))
 
+const originalPacks = [...stickerPacks]
 const theme = getStickerPackTheme('q-agent')!
 const BEFORE_END = new Date('2026-12-31T23:59:59.999+08:00')
 const AT_END = new Date('2027-01-01T00:00:00+08:00')
@@ -56,6 +57,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  stickerPacks.splice(0, stickerPacks.length, ...originalPacks)
   wrappers.splice(0).forEach(wrapper => wrapper.unmount())
   vi.useRealTimers()
   vi.restoreAllMocks()
@@ -63,10 +65,11 @@ afterEach(() => {
 
 describe('themed sticker pack page', () => {
   it('keeps the plain layout for other packs', async () => {
-    mockState.packId = 'test'
+    stickerPacks.push(createStickerPack({ identifier: 'demo', name: 'Demo' }))
+    mockState.packId = 'demo'
     const wrapper = await mountPage()
     expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
-    expect(wrapper.get('h1').text()).toBe('3ook.com Test')
+    expect(wrapper.get('h1').text()).toBe('Demo')
     expect(wrapper.html()).not.toMatch(/signal/i)
   })
 

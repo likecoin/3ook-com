@@ -1,6 +1,5 @@
 import type { StickerPack, StickerPackManifest } from '../types/sticker-pack'
 import qAgentManifest from '../sticker-packs/q-agent.json'
-import testManifest from '../sticker-packs/test.json'
 
 const LIBRARY_PATH_BASE = 'https://path.invalid'
 
@@ -33,7 +32,6 @@ export const STICKER_PACK_CACHE_CONTROL = 'public, max-age=300, no-transform'
 // Manifests live in shared/sticker-packs/<id>.json, images in public/sticker-packs/<id>/;
 // the manifest route serves the same JSON.
 export const stickerPacks: StickerPack[] = [
-  { manifest: testManifest as StickerPackManifest, isListed: false },
   {
     manifest: qAgentManifest as StickerPackManifest,
     isListed: false,
