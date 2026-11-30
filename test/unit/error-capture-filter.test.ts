@@ -69,6 +69,22 @@ describe('getIsIgnoredCapturedException', () => {
     })).toBe(true)
   })
 
+  it('drops Coinbase Wallet SDK failing its own COOP header check', () => {
+    expect(getIsIgnoredCapturedException({
+      value: 'Error checking Cross-Origin-Opener-Policy: Failed to fetch',
+      mechanism: { synthetic: true },
+    })).toBe(true)
+  })
+
+  // Logged when the check finds same-origin,
+  // which would break the Smart Wallet popup, so it must still reach us.
+  it('keeps Coinbase Wallet SDK reporting a same-origin COOP header', () => {
+    expect(getIsIgnoredCapturedException({
+      value: 'Coinbase Wallet SDK requires the Cross-Origin-Opener-Policy header to not be set to \'same-origin\'.',
+      mechanism: { synthetic: true },
+    })).toBe(false)
+  })
+
   it('keeps ordinary application errors', () => {
     expect(getIsIgnoredCapturedException({
       value: 'TypeError: Cannot read properties of undefined (reading \'packaging\')',
