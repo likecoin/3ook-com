@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/nuxt'
 import {
   EPUB_RANGE_LOG_PREFIX,
+  METAMASK_REVOKE_PERMISSIONS_LOG,
   WALLET_CONNECT_IDB_TEARDOWN,
   WALLET_CONNECT_PROPOSAL_EXPIRED,
 } from './app/utils/error-capture-filter'
@@ -27,6 +28,7 @@ if (sentryDsn) {
       '["@context"].toLowerCase',
       WALLET_CONNECT_IDB_TEARDOWN,
       WALLET_CONNECT_PROPOSAL_EXPIRED,
+      METAMASK_REVOKE_PERMISSIONS_LOG,
       EPUB_RANGE_LOG_PREFIX,
     ],
 
