@@ -242,15 +242,19 @@ export async function fetchAirtableCMSPublicationsBySearchTerm(
   const config = useRuntimeConfig()
   const fetch = getAirtableCMSFetch()
   const filterByFormula = getScopedSearchFormula(getFormulaForSearchTerm(searchTerm), { isLibrary, isLibraryExcluded })
+  // A long search formula can pass Airtable's 16k URL limit, so send it in a POST body;
+  // ofetch skips retries for POST by default, but this read is as safe to retry as a GET.
   const results = await fetch<FetchAirtableCMSProductsByTagIdResponseData>(
-    `/${config.public.airtableCMSPublicationsTableId}`,
+    `/${config.public.airtableCMSPublicationsTableId}/listRecords`,
     {
-      params: {
+      method: 'POST',
+      body: {
         view: 'search',
         pageSize,
         filterByFormula,
         offset,
       },
+      retry: 1,
     },
   )
 
