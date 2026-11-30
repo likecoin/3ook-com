@@ -33,6 +33,11 @@
 
     <StickerPackCTA :pack="pack" />
 
+    <StickerPackSignal
+      v-if="pack.signal"
+      :pack="pack"
+    />
+
     <ul class="grid grid-cols-3 tablet:grid-cols-4 gap-4">
       <li
         v-for="sticker in pack.manifest.stickers"

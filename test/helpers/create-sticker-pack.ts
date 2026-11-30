@@ -1,5 +1,7 @@
 import type { StickerPack, StickerPackManifest } from '~~/shared/types/sticker-pack'
 
+export const SIGNAL_PACK_URL = `https://signal.art/addstickers/#pack_id=${'a'.repeat(32)}&pack_key=${'b'.repeat(64)}`
+
 export function createStickerPack(
   manifest: Partial<StickerPackManifest> & Pick<StickerPackManifest, 'identifier'>,
   overrides: Partial<Omit<StickerPack, 'manifest'>> = {},

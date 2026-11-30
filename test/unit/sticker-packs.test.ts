@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { SIGNAL_PACK_URL } from '../helpers/create-sticker-pack'
 import { validateStickerPack, validateStickerPackEntry, validateStickerPackList } from '../helpers/sticker-pack-validator'
 import type { StickerPackManifest } from '~~/shared/types/sticker-pack'
 import { getListedStickerPacks, getStickerPack, stickerPacks } from '~~/shared/constants/sticker-packs'
@@ -38,8 +39,9 @@ describe('sticker packs', () => {
     expect(validateStickerPackList(stickerPacks)).toEqual([])
   })
 
-  it('test pack stays unlisted', () => {
+  it('test pack stays unlisted and without Signal', () => {
     expect(getStickerPack('test')?.isListed).toBe(false)
+    expect(getStickerPack('test')?.signal).toBeUndefined()
     expect(getListedStickerPacks().some(p => p.manifest.identifier === 'test')).toBe(false)
   })
 
@@ -53,6 +55,7 @@ describe('sticker packs', () => {
       isListed: false,
       libraryPath: '/library?q=Q版特工',
       endsAt: '2026-12-31T23:59:59+08:00',
+      signal: {},
       manifest: { name: 'Q版特工', publisher: '突破出版社', animated: true },
     })
     expect(pack.manifest.stickers).toHaveLength(18)
@@ -386,6 +389,36 @@ describe('validateStickerPackEntry', () => {
     '/library\\chart',
   ])('rejects library path %s', (libraryPath) => {
     expect(validateStickerPackEntry({ ...entry, libraryPath })).toEqual(['test: invalid libraryPath'])
+  })
+
+  it.each([
+    undefined,
+    {},
+    { packURL: SIGNAL_PACK_URL },
+    { packURL: SIGNAL_PACK_URL.replace(/a{32}/, 'A'.repeat(32)) },
+  ])('accepts Signal settings %j', (signal) => {
+    expect(validateStickerPackEntry({ ...entry, signal })).toEqual([])
+  })
+
+  it.each([
+    '',
+    'https://signal.art/addstickers/',
+    SIGNAL_PACK_URL.replace('https:', 'http:'),
+    SIGNAL_PACK_URL.replace('signal.art', 'evil.com'),
+    SIGNAL_PACK_URL.replace('signal.art', 'signal.art.evil.com'),
+    SIGNAL_PACK_URL.replace('signal.art', 'signal.art@evil.com'),
+    SIGNAL_PACK_URL.replace('signal.art/', 'signalxart/'),
+    SIGNAL_PACK_URL.replace('#', '?'),
+    SIGNAL_PACK_URL.replace('pack_id=a', 'pack_id='),
+    SIGNAL_PACK_URL.replace('pack_id=a', 'pack_id=g'),
+    SIGNAL_PACK_URL.replace(/b$/, ''),
+    `${SIGNAL_PACK_URL}b`,
+    `${SIGNAL_PACK_URL}&x=1`,
+    `${SIGNAL_PACK_URL}\n`,
+    ` ${SIGNAL_PACK_URL}`,
+    `javascript:alert(1)//${SIGNAL_PACK_URL}`,
+  ])('rejects Signal pack URL %j', (packURL) => {
+    expect(validateStickerPackEntry({ ...entry, signal: { packURL } })).toEqual(['test: invalid signal.packURL'])
   })
 
   it.each(['startsAt', 'endsAt'])('requires a real date with offset for %s', (key) => {

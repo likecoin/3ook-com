@@ -25,4 +25,6 @@ export interface StickerPack {
   startsAt?: string
   /** ISO 8601 with timezone offset. */
   endsAt?: string
+  /** Shown as coming soon until packURL is set. */
+  signal?: { packURL?: string }
 }

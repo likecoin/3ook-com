@@ -1,4 +1,4 @@
-import { isStickerPackLibraryPath } from '~~/shared/constants/sticker-packs'
+import { isSignalPackURL, isStickerPackLibraryPath } from '~~/shared/constants/sticker-packs'
 import type { StickerPack, StickerPackManifest } from '~~/shared/types/sticker-pack'
 
 // At least as strict as the app's parser (services/whatsapp-stickers-core.ts in 3ook-com-app),
@@ -238,10 +238,13 @@ function isDateWithOffset(value: string): boolean {
 
 /** Checks the settings only the website uses. */
 export function validateStickerPackEntry(pack: StickerPack): string[] {
-  const { manifest: { identifier }, libraryPath } = pack
+  const { manifest: { identifier }, libraryPath, signal } = pack
   const errors: string[] = []
   if (libraryPath !== undefined && !isStickerPackLibraryPath(libraryPath)) {
     errors.push(`${identifier}: invalid libraryPath`)
+  }
+  if (signal?.packURL !== undefined && !isSignalPackURL(signal.packURL)) {
+    errors.push(`${identifier}: invalid signal.packURL`)
   }
   for (const key of ['startsAt', 'endsAt'] as const) {
     const date = pack[key]

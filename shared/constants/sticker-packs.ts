@@ -22,6 +22,10 @@ export function isStickerPackLibraryPath(path: string): boolean {
   }
 }
 
+export function isSignalPackURL(url: string): boolean {
+  return /^https:\/\/signal\.art\/addstickers\/#pack_id=[\da-fA-F]{32}&pack_key=[\da-fA-F]{64}$/.test(url)
+}
+
 // no-transform keeps Cloudflare Polish from re-encoding images,
 // which WhatsApp would then refuse.
 export const STICKER_PACK_CACHE_CONTROL = 'public, max-age=300, no-transform'
@@ -35,6 +39,7 @@ export const stickerPacks: StickerPack[] = [
     isListed: false,
     libraryPath: '/library?q=Q版特工',
     endsAt: '2026-12-31T23:59:59+08:00',
+    signal: {},
   },
 ]
 

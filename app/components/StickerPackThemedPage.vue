@@ -87,6 +87,11 @@
           class="w-full max-w-2xl mx-auto mt-2"
           :pack="pack"
         />
+        <StickerPackSignal
+          v-if="pack.signal"
+          class="w-full max-w-2xl mx-auto mt-3"
+          :pack="pack"
+        />
 
         <div class="flex items-baseline justify-between gap-3 mt-6 mb-3">
           <h2

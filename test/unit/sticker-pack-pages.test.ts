@@ -92,6 +92,14 @@ describe('sticker pack page', () => {
     expect(link?.attributes('href')).toBe(href)
   })
 
+  it('shows Signal only for packs that plan it', async () => {
+    const label = useNuxtApp().$i18n.t('sticker_pack_cta_signal_coming_soon')
+    mockState.packs = [createPack({ signal: {} })]
+    expect((await mountSuspended(StickerPackPage)).text()).toContain(label)
+    mockState.packs = [createPack()]
+    expect((await mountSuspended(StickerPackPage)).html()).not.toMatch(/signal/i)
+  })
+
   it('is indexable with canonical and OG once listed', async () => {
     mockState.packs = [createPack()]
     await mountSuspended(StickerPackPage)

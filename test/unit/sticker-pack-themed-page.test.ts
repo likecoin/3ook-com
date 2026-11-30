@@ -67,6 +67,7 @@ describe('themed sticker pack page', () => {
     const wrapper = await mountPage()
     expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
     expect(wrapper.get('h1').text()).toBe('3ook.com Test')
+    expect(wrapper.html()).not.toMatch(/signal/i)
   })
 
   it('renders all three tabs with stickers first', async () => {
@@ -88,8 +89,10 @@ describe('themed sticker pack page', () => {
     const panel = wrapper.findAll('[role="tabpanel"]')[0]!
     const html = panel.html()
     const ctaAt = html.indexOf($t('sticker_pack_desktop_hint'))
+    const signalAt = html.indexOf($t('sticker_pack_cta_signal_coming_soon'))
     expect(ctaAt).toBeGreaterThan(-1)
-    expect(ctaAt).toBeLessThan(html.indexOf('/sticker-packs/q-agent/01.webp'))
+    expect(signalAt).toBeGreaterThan(ctaAt)
+    expect(signalAt).toBeLessThan(html.indexOf('/sticker-packs/q-agent/01.webp'))
     expect(panel.findAll('img[src^="/sticker-packs/q-agent/"]').map(img => [
       img.attributes('src'), img.attributes('alt'), img.attributes('loading'),
     ])).toEqual(getStickerPack('q-agent')!.manifest.stickers.map(sticker => [
@@ -147,7 +150,7 @@ describe('themed sticker pack page', () => {
       .toEqual(books.map(book => `/library/${book.classId}`))
     expect(hrefs.filter(href => /^\/library\/0x[\da-f]{40}$/.test(href))).toHaveLength(37)
     for (const href of hrefs) {
-      expect(href).not.toMatch(/utm_|\/store|signal/i)
+      expect(href).not.toMatch(/utm_|\/store/i)
     }
   })
 
@@ -185,7 +188,7 @@ describe('themed sticker pack page', () => {
 
   it('drops the old campaign copy', async () => {
     const wrapper = await mountPage()
-    expect(wrapper.text()).not.toMatch(/入館|頻道|截止|Signal/)
+    expect(wrapper.text()).not.toMatch(/入館|頻道|截止/)
   })
 
   it('renders theme strings as text', async () => {
