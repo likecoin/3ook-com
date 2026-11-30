@@ -42,8 +42,8 @@ function setNative(features: string[], userAgent = APP_UA.ios) {
   window.__nativeBridge = { features }
 }
 
-async function mountCTA() {
-  const wrapper = await mountSuspended(StickerPackCTA, { props: { pack: PACK } })
+async function mountCTA(pack = PACK) {
+  const wrapper = await mountSuspended(StickerPackCTA, { props: { pack } })
   mountedWrappers.push(wrapper)
   await nextTick()
   return wrapper
@@ -210,6 +210,14 @@ describe('StickerPackCTA in browser', () => {
     expect(hrefs[1]).toMatch(/^https:\/\/apps\.apple\.com\/app\/id6757783481\?.*ct=sticker_pack/)
     expect(wrapper.text()).toContain('需要 3ook.com app 1.3.5 或以上版本。安裝後打開 app，在書架頁頂可找到貼紙。')
     expect(wrapper.text()).toContain(t('sticker_pack_ios_older_app_hint'))
+  })
+
+  it('sends iOS users back to this page for a pack that is not on Shelf', async () => {
+    setUserAgent(UA.ios)
+    const wrapper = await mountCTA({ ...PACK, isListed: false })
+
+    expect(wrapper.text()).toContain('需要 3ook.com app 1.3.5 或以上版本。安裝後返回此頁，按「在 app 開啟」。')
+    expect(wrapper.text()).not.toContain('書架')
   })
 
   it('logs the store download of iOS like other download buttons', async () => {

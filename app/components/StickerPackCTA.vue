@@ -65,7 +65,7 @@
       </div>
       <p
         class="text-sm text-muted"
-        v-text="$t('sticker_pack_ios_hint')"
+        v-text="$t(pack.isListed ? 'sticker_pack_ios_hint' : 'sticker_pack_ios_unlisted_hint')"
       />
       <p
         class="text-sm text-muted"
