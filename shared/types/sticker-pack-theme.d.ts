@@ -41,5 +41,5 @@ export interface StickerPackTheme {
     ending: { lines: string[], classId: string }
   }
   booksTitle: string
-  bookGroups: { title: string, note: string, books: StickerPackThemeBook[] }[]
+  bookGroups: { title: string, note: string, isOmnibus?: boolean, books: StickerPackThemeBook[] }[]
 }

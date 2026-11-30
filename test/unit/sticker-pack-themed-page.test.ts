@@ -162,6 +162,13 @@ describe('themed sticker pack page', () => {
     expect(covers.every(img => img.attributes('loading') === 'lazy')).toBe(true)
   })
 
+  it('gives omnibus titles wider columns on phones', async () => {
+    const wrapper = await mountPage()
+    const grids = wrapper.findAll('[role="tabpanel"]')[2]!.findAll('ul')
+    expect(grids.map(grid => grid.classes('grid-cols-2'))).toEqual([true, false])
+    expect(grids.map(grid => grid.classes('grid-cols-3'))).toEqual([false, true])
+  })
+
   it('marks book content as Hong Kong Chinese', async () => {
     const wrapper = await mountPage()
     for (const text of ['全套 44 集', '阿Wing 是誰？', '鴉殺', '冇心機']) {

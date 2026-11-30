@@ -60,6 +60,7 @@ export const qAgentTheme: StickerPackTheme = {
     {
       title: '合冊',
       note: '第 1–12 集・4 本',
+      isOmnibus: true,
       books: [
         { classId: '0xe40ac4d7cb2f71c4efe4322681be19cffe21249c', volume: '1-3', title: '極度任務、挪亞方舟、百慕達三角' },
         { classId: '0x86c2ba7c972abc3dbe6b3e29c0b0378696fcd36b', volume: '4-6', title: '複製殺手、從陰間來的E-mail、太空殺人真菌' },

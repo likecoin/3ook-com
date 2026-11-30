@@ -258,7 +258,12 @@
               v-text="group.note"
             />
           </div>
-          <ul class="grid grid-cols-3 tablet:grid-cols-4 laptop:grid-cols-6 gap-x-3 gap-y-5 tablet:gap-x-4">
+          <ul
+            :class="[
+              'grid tablet:grid-cols-4 laptop:grid-cols-6 gap-x-3 gap-y-5 tablet:gap-x-4',
+              group.isOmnibus ? 'grid-cols-2' : 'grid-cols-3',
+            ]"
+          >
             <li
               v-for="book in group.books"
               :key="book.classId"
