@@ -4,6 +4,10 @@ import { parseURL } from 'ufo'
 // every console.error into an $exception, including diagnostics third-party
 // libraries write from inside their own try/catch.
 
+// Coinbase Wallet SDK fetches our page on init to read the COOP header,
+// and logs when that fetch fails, e.g. a WebView dropping it; nothing breaks.
+export const COINBASE_COOP_CHECK_LOG = 'Error checking Cross-Origin-Opener-Policy'
+
 // Wallet session state lives in IndexedDB; the browser tears the connection
 // down on unload or WebView suspension, which is normal, not a failed connect.
 export const WALLET_CONNECT_IDB_TEARDOWN = 'The database connection is closing'
@@ -65,6 +69,7 @@ export interface CapturedException {
 
 export function getIsIgnoredCapturedException(exception: CapturedException) {
   const value = exception.value || ''
+  if (value.includes(COINBASE_COOP_CHECK_LOG)) return true
   if (value.includes(WALLET_CONNECT_IDB_TEARDOWN)) return true
   if (value.includes(WALLET_CONNECT_PROPOSAL_EXPIRED)) return true
   if (METAMASK_REVOKE_PERMISSIONS_LOG.test(value)) return true
