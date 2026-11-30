@@ -158,10 +158,16 @@ const SEARCH_FIELDS = [
   'Genre',
 ]
 
-function getFormulaForSearchTerm(searchTerm: string) {
-  const formattedQueryString = searchTerm.replaceAll('"', '').toLowerCase()
+// Backslash escapes the next character in a formula string, so a trailing one
+// would swallow the closing quote and make Airtable reject the formula.
+function escapeFormulaString(value: string) {
+  return value.replace(/[\\"]/g, '\\$&')
+}
+
+export function getFormulaForSearchTerm(searchTerm: string) {
+  const formattedQueryString = escapeFormulaString(searchTerm.toLowerCase())
   const formulas = SEARCH_FIELDS.map(
-    field => `IF(SEARCH(LOWER("${formattedQueryString}"), LOWER({${field}})), 1)`,
+    field => `IF(SEARCH("${formattedQueryString}", LOWER({${field}})), 1)`,
   )
   const formula = `OR(${formulas.join(', ')})`
   return formula
