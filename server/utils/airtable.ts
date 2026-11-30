@@ -164,11 +164,32 @@ function escapeFormulaString(value: string) {
   return value.replace(/[\\"]/g, '\\$&')
 }
 
+// Shared by JS and Airtable's RE2; \p{Z} catches the full-width space that RE2's \s misses.
+const SEARCH_IGNORED_CHARS_PATTERN = '[\\p{P}\\p{Z}\\s]+'
+const SEARCH_IGNORED_CHARS_REGEX = new RegExp(SEARCH_IGNORED_CHARS_PATTERN, 'gu')
+const SEARCH_IGNORED_CHARS_FORMULA_PATTERN = escapeFormulaString(SEARCH_IGNORED_CHARS_PATTERN)
+
+function stripSearchIgnoredChars(value: string) {
+  return value.toLowerCase().replace(SEARCH_IGNORED_CHARS_REGEX, '')
+}
+
+// NFKC folds full-width letters and digits to half-width.
+export function normalizeSearchTerm(searchTerm: string) {
+  return stripSearchIgnoredChars(searchTerm.normalize('NFKC'))
+}
+
 export function getFormulaForSearchTerm(searchTerm: string) {
-  const formattedQueryString = escapeFormulaString(searchTerm.toLowerCase())
-  const formulas = SEARCH_FIELDS.map(
-    field => `IF(SEARCH("${formattedQueryString}", LOWER({${field}})), 1)`,
-  )
+  // Fields are not NFKC-folded, so also try the unfolded term to keep matching full-width text stored as-is.
+  const normalizedTerms = [...new Set([normalizeSearchTerm(searchTerm), stripSearchIgnoredChars(searchTerm)])]
+    .filter(Boolean)
+  // A punctuation-only term normalizes to empty, which SEARCH would match against every record.
+  const formulas = normalizedTerms.length
+    ? normalizedTerms.flatMap(term => SEARCH_FIELDS.map(
+        field => `IF(SEARCH("${escapeFormulaString(term)}", REGEX_REPLACE(LOWER({${field}}), "${SEARCH_IGNORED_CHARS_FORMULA_PATTERN}", "")), 1)`,
+      ))
+    : SEARCH_FIELDS.map(
+        field => `IF(SEARCH("${escapeFormulaString(searchTerm.toLowerCase())}", LOWER({${field}})), 1)`,
+      )
   const formula = `OR(${formulas.join(', ')})`
   return formula
 }
