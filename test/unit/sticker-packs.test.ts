@@ -232,6 +232,10 @@ describe('validateStickerPack against app parser', () => {
 
     const withPartialHeader = setRIFFSize(Buffer.concat([bytes, Buffer.from('EXIF')]))
     expect(withSticker(withPartialHeader)).toEqual(['01.webp: not a WebP file'])
+
+    const unpadded = Buffer.concat([Buffer.from('EXIF'), Buffer.from([1, 0, 0, 0]), Buffer.alloc(1)])
+    expect(withSticker(setRIFFSize(Buffer.concat([bytes, unpadded])))).toEqual(['01.webp: not a WebP file'])
+    expect(withSticker(setRIFFSize(Buffer.concat([bytes, unpadded, Buffer.alloc(1)])))).toEqual([])
   })
 
   it('rejects static WebP without image data', () => {

@@ -49,9 +49,11 @@ function readWebPChunks(b: Uint8Array, start: number, end: number): Chunk[] | un
   while (at < end) {
     if (at + 8 > end) return undefined
     const size = u32(b, at + 4)
-    if (at + 8 + size > end) return undefined
+    // Odd-sized chunks are padded to an even length.
+    const next = at + 8 + size + (size & 1)
+    if (next > end) return undefined
     chunks.push({ tag: ascii(b, at, 4), at: at + 8, size })
-    at += 8 + size + (size & 1)
+    at = next
   }
   return chunks
 }
