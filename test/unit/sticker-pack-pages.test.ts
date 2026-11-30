@@ -28,6 +28,8 @@ mockNuxtImport('createError', original => (error: Parameters<typeof original>[0]
 })
 mockNuxtImport('useRouteParam', () => () => () => mockState.packId)
 
+const LIBRARY_LINK_TAGS = 'll_medium=sticker-library&ll_source=stickers'
+
 function createPack(overrides: Parameters<typeof createStickerPack>[1] = {}) {
   return createStickerPack({
     identifier: 'demo',
@@ -75,9 +77,10 @@ describe('sticker pack page', () => {
   })
 
   it.each([
-    ['/library', '/library'],
-    ['/library/chart-202611', '/library/chart-202611'],
-    ['/library?x=1#y', '/library?x=1#y'],
+    ['/library', `/library?${LIBRARY_LINK_TAGS}`],
+    ['/library/chart-202611', `/library/chart-202611?${LIBRARY_LINK_TAGS}`],
+    ['/library?x=1#y', `/library?x=1&${LIBRARY_LINK_TAGS}#y`],
+    ['/library?q=a%26b', `/library?q=a%26b&${LIBRARY_LINK_TAGS}`],
     ['/store', undefined],
     ['/library/../store', undefined],
     ['/library/%2e%2e/store', undefined],

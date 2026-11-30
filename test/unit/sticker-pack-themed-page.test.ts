@@ -39,6 +39,10 @@ function getHrefs(wrapper: Awaited<ReturnType<typeof mountPage>>) {
   return wrapper.findAll('a').map(a => a.attributes('href') ?? '')
 }
 
+function getLinkTags(llMedium: string) {
+  return `ll_medium=${llMedium}&ll_source=stickers`
+}
+
 function $t(key: string, params: Record<string, unknown> = {}) {
   return useNuxtApp().$i18n.t(key, params)
 }
@@ -113,7 +117,7 @@ describe('themed sticker pack page', () => {
     expect(wrapper.get('h1').text()).toContain('限時暢讀')
     expect(wrapper.text()).toContain($t('sticker_pack_theme_deadline', { month: 1, day: 1 }))
     const cta = wrapper.findAll('a').find(a => a.text() === $t('sticker_pack_theme_cta_member'))
-    expect(cta?.attributes('href')).toBe('/member')
+    expect(cta?.attributes('href')).toBe(`/member?${getLinkTags('sticker-hero')}`)
     expect(wrapper.text()).not.toContain($t('sticker_pack_theme_cta_read', { name: 'Q版特工' }))
   })
 
@@ -122,9 +126,9 @@ describe('themed sticker pack page', () => {
     const wrapper = await mountPage()
     expect(wrapper.text()).not.toContain('限時')
     expect(wrapper.text()).not.toContain('下架')
-    expect(getHrefs(wrapper)).not.toContain('/member')
+    expect(getHrefs(wrapper).some(href => href.startsWith('/member'))).toBe(false)
     const cta = wrapper.findAll('a').find(a => a.text() === $t('sticker_pack_theme_cta_read', { name: 'Q版特工' }))
-    expect(decodeURI(cta!.attributes('href')!)).toBe('/library?q=Q版特工')
+    expect(decodeURI(cta!.attributes('href')!)).toBe(`/library?q=Q版特工&${getLinkTags('sticker-hero')}`)
   })
 
   it('starts from the server time and catches up after mount', async () => {
@@ -150,10 +154,32 @@ describe('themed sticker pack page', () => {
     const hrefs = getHrefs(wrapper)
     const books = theme.bookGroups.flatMap(group => group.books)
     expect(wrapper.findAll('[role="tabpanel"]')[2]!.findAll('a').map(a => a.attributes('href')))
-      .toEqual(books.map(book => `/library/${book.classId}`))
-    expect(hrefs.filter(href => /^\/library\/0x[\da-f]{40}$/.test(href))).toHaveLength(37)
+      .toEqual(books.map(book => `/library/${book.classId}?${getLinkTags('sticker-books')}`))
+    expect(hrefs.filter(href => /^\/library\/0x[\da-f]{40}\?ll_medium=sticker-(?:intro|books)&ll_source=stickers$/.test(href))).toHaveLength(37)
+    expect(wrapper.findAll('[role="tabpanel"]')[1]!.findAll('a').map(a => a.attributes('href')))
+      .toEqual([`/library/${theme.intro.ending.classId}?${getLinkTags('sticker-intro')}`])
+    expect(hrefs).toHaveLength(38)
     for (const href of hrefs) {
       expect(href).not.toMatch(/utm_|\/store/i)
+    }
+  })
+
+  it('keeps the locale prefix and link tags in English', async () => {
+    const { $i18n } = useNuxtApp()
+    const originalLocale = $i18n.locale.value
+    await $i18n.setLocale('en')
+    try {
+      const hrefs = getHrefs(await mountPage())
+      expect(hrefs).toContain(`/en/member?${getLinkTags('sticker-hero')}`)
+      expect(hrefs).toContain(`/en/library/${theme.intro.ending.classId}?${getLinkTags('sticker-intro')}`)
+      expect(hrefs.filter(href => /^\/en\/library\/0x[\da-f]{40}\?ll_medium=sticker-books&ll_source=stickers$/.test(href))).toHaveLength(36)
+
+      vi.setSystemTime(AT_END)
+      clearNuxtState('sticker-pack-now')
+      expect(getHrefs(await mountPage()).map(decodeURI)).toContain(`/en/library?q=Q版特工&${getLinkTags('sticker-hero')}`)
+    }
+    finally {
+      await $i18n.setLocale(originalLocale)
     }
   })
 

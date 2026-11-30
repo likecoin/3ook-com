@@ -109,6 +109,7 @@ export const INTERNAL_LL_SOURCES = [
   'plus-modal',
   'pricing_page',
   'reader',
+  'stickers',
   'store',
   'store-empty',
   'store-intro',

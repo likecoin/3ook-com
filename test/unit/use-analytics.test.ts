@@ -209,6 +209,10 @@ describe('getIsInternalLLSource', () => {
     }
   })
 
+  it('covers the sticker pages', () => {
+    expect(getIsInternalLLSource('stickers')).toBe(true)
+  })
+
   it('lets a genuine external source through', () => {
     expect(getIsInternalLLSource('facebookads')).toBe(false)
     expect(getIsInternalLLSource('ig?fbclid=abc')).toBe(false)

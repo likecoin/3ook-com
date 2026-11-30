@@ -57,7 +57,7 @@
       v-if="libraryPath"
       class="self-start"
       :label="$t('sticker_pack_library_link')"
-      :to="localePath(libraryPath)"
+      :to="getStickerPackRoute(libraryPath, 'sticker-library')"
       color="neutral"
       variant="outline"
       size="xl"
@@ -72,6 +72,7 @@ import { getStickerPack, getStickerPackAssetPath, isStickerPackLibraryPath } fro
 const { t: $t } = useI18n()
 const config = useRuntimeConfig()
 const localePath = useLocalePath()
+const getStickerPackRoute = useStickerPackRoute()
 const getRouteParam = useRouteParam()
 const { appPlatform } = useAppDetection()
 

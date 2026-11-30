@@ -225,7 +225,7 @@
           <UButton
             class="text-theme-cyan bg-theme-black hover:bg-theme-black/90 active:bg-theme-black/90"
             :label="$t('sticker_pack_theme_start_reading')"
-            :to="getBookPath(theme.intro.ending.classId)"
+            :to="getStickerPackRoute(`/library/${theme.intro.ending.classId}`, 'sticker-intro')"
             trailing-icon="i-material-symbols-arrow-forward-rounded"
             color="neutral"
             size="xl"
@@ -275,7 +275,7 @@
             >
               <NuxtLink
                 class="block"
-                :to="getBookPath(book.classId)"
+                :to="getStickerPackRoute(`/library/${book.classId}`, 'sticker-books')"
               >
                 <div class="relative">
                   <img
@@ -317,7 +317,7 @@ const props = defineProps<{
 }>()
 
 const { t: $t } = useI18n()
-const localePath = useLocalePath()
+const getStickerPackRoute = useStickerPackRoute()
 
 // Carried in the payload, so hydration starts from the time the server rendered.
 const now = useState('sticker-pack-now', () => new Date())
@@ -332,10 +332,10 @@ const deadlineLabel = computed(() => {
 
 const heroCTA = computed(() => (
   isInLibrary.value
-    ? { label: $t('sticker_pack_theme_cta_member'), to: localePath({ name: 'member' }) }
+    ? { label: $t('sticker_pack_theme_cta_member'), to: getStickerPackRoute({ name: 'member' }, 'sticker-hero') }
     : {
         label: $t('sticker_pack_theme_cta_read', { name: props.pack.manifest.name }),
-        to: localePath(props.libraryPath || '/library'),
+        to: getStickerPackRoute(props.libraryPath || '/library', 'sticker-hero'),
       }
 ))
 
@@ -351,10 +351,6 @@ const colorStyle = computed(() => Object.fromEntries(
 
 function getAssetURL(fileName: string) {
   return `${props.theme.assetPath}/${fileName}`
-}
-
-function getBookPath(classId: string) {
-  return localePath(`/library/${classId}`)
 }
 </script>
 
