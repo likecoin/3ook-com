@@ -21,6 +21,22 @@ describe('getIsIgnoredCapturedException', () => {
     })).toBe(true)
   })
 
+  // posthog-js joins the console.error arguments, so MetaMask's error object
+  // trails the message as [object Object].
+  it('drops MetaMask logging the wallet_revokePermissions failure on disconnect', () => {
+    expect(getIsIgnoredCapturedException({
+      value: 'MetaMask - RPC Error: The method "wallet_revokePermissions" does not exist / is not available. [object Object]',
+      mechanism: { synthetic: true },
+    })).toBe(true)
+  })
+
+  it.each([
+    'MetaMask - RPC Error: User rejected the request. [object Object]',
+    'Error: wallet_revokePermissions failed',
+  ])('keeps other MetaMask RPC errors and unprefixed mentions: %s', (value) => {
+    expect(getIsIgnoredCapturedException({ value, mechanism: { synthetic: true } })).toBe(false)
+  })
+
   // The four shapes WalletConnect's pino logger produced in production; all
   // reported synthetic: true, none carried a message worth triaging.
   it.each([
