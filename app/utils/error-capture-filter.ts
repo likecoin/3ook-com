@@ -12,6 +12,10 @@ export const COINBASE_COOP_CHECK_LOG = 'Error checking Cross-Origin-Opener-Polic
 // down on unload or WebView suspension, which is normal, not a failed connect.
 export const WALLET_CONNECT_IDB_TEARDOWN = 'The database connection is closing'
 
+// viem's -32002 wrapper for an injected wallet refusing connect from a background
+// tab: the user only has to switch back, so it is not a failure to triage.
+export const WALLET_TAB_INACTIVE_PATTERN = /Requested resource not available\..*The tab is not active/s
+
 // posthog-js synthesizes this when console.error gets a plain object instead of
 // an Error. WalletConnect's pino logger does exactly that.
 export const OBJECT_CAPTURED_MARKER = 'captured as exception with keys'
@@ -71,6 +75,7 @@ export function getIsIgnoredCapturedException(exception: CapturedException) {
   const value = exception.value || ''
   if (value.includes(COINBASE_COOP_CHECK_LOG)) return true
   if (value.includes(WALLET_CONNECT_IDB_TEARDOWN)) return true
+  if (WALLET_TAB_INACTIVE_PATTERN.test(value)) return true
   if (value.includes(WALLET_CONNECT_PROPOSAL_EXPIRED)) return true
   if (METAMASK_REVOKE_PERMISSIONS_LOG.test(value)) return true
   // Only the synthetic ones: posthog sets that when the thrown value carried no

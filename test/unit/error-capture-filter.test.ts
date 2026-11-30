@@ -1,3 +1,4 @@
+import { ResourceUnavailableRpcError } from 'viem'
 import { describe, expect, it } from 'vitest'
 import {
   getIsIgnoredCapturedException,
@@ -35,6 +36,16 @@ describe('getIsIgnoredCapturedException', () => {
     'Error: wallet_revokePermissions failed',
   ])('keeps other MetaMask RPC errors and unprefixed mentions: %s', (value) => {
     expect(getIsIgnoredCapturedException({ value, mechanism: { synthetic: true } })).toBe(false)
+  })
+
+  it('drops the injected wallet refusing connect from an inactive tab', () => {
+    const error = new ResourceUnavailableRpcError(new Error('The tab is not active'))
+    expect(getIsIgnoredCapturedException({ value: error.message, mechanism: { synthetic: false } })).toBe(true)
+  })
+
+  it('keeps other unavailable-resource errors', () => {
+    const error = new ResourceUnavailableRpcError(new Error('Request of type \'wallet_requestPermissions\' already pending'))
+    expect(getIsIgnoredCapturedException({ value: error.message, mechanism: { synthetic: false } })).toBe(false)
   })
 
   // The four shapes WalletConnect's pino logger produced in production; all

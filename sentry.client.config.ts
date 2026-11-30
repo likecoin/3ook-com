@@ -5,6 +5,7 @@ import {
   METAMASK_REVOKE_PERMISSIONS_LOG,
   WALLET_CONNECT_IDB_TEARDOWN,
   WALLET_CONNECT_PROPOSAL_EXPIRED,
+  WALLET_TAB_INACTIVE_PATTERN,
 } from './app/utils/error-capture-filter'
 
 const sentryDsn = useRuntimeConfig().public.sentryDsn
@@ -28,6 +29,7 @@ if (sentryDsn) {
     ignoreErrors: [
       '["@context"].toLowerCase',
       WALLET_CONNECT_IDB_TEARDOWN,
+      WALLET_TAB_INACTIVE_PATTERN,
       WALLET_CONNECT_PROPOSAL_EXPIRED,
       METAMASK_REVOKE_PERMISSIONS_LOG,
       EPUB_RANGE_LOG_PREFIX,
