@@ -1,5 +1,14 @@
 <template>
-  <main class="gap-6 w-full max-w-3xl mx-auto px-4 pt-6 tablet:pt-10 pb-28">
+  <StickerPackThemedPage
+    v-if="theme"
+    :pack="pack"
+    :theme="theme"
+    :library-path="libraryPath"
+  />
+  <main
+    v-else
+    class="gap-6 w-full max-w-3xl mx-auto px-4 pt-6 tablet:pt-10 pb-28"
+  >
     <header class="flex items-center gap-4">
       <img
         class="size-20 shrink-0 rounded-2xl"
@@ -52,6 +61,7 @@
 </template>
 
 <script setup lang="ts">
+import { getStickerPackTheme } from '~~/shared/constants/sticker-pack-themes'
 import { getStickerPack, getStickerPackAssetPath, isStickerPackLibraryPath } from '~~/shared/constants/sticker-packs'
 
 const { t: $t } = useI18n()
@@ -66,6 +76,7 @@ if (!stickerPack) {
 }
 const pack = stickerPack
 const { identifier, name } = pack.manifest
+const theme = getStickerPackTheme(identifier)
 
 const libraryPath = pack.libraryPath && isStickerPackLibraryPath(pack.libraryPath)
   ? pack.libraryPath
