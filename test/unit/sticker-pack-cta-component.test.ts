@@ -4,12 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createStickerPack } from '../helpers/create-sticker-pack'
 import StickerPackCTA from '~/components/StickerPackCTA.vue'
 
-const { mockLogEvent, mockQuery, mockToast } = vi.hoisted(() => ({
+const { mockCopy, mockLogEvent, mockQuery, mockToast } = vi.hoisted(() => ({
+  mockCopy: vi.fn(),
   mockToast: { add: vi.fn(), remove: vi.fn() },
   mockLogEvent: vi.fn(),
   mockQuery: { value: {} as Record<string, string> },
 }))
 mockNuxtImport('useLogEvent', () => mockLogEvent)
+mockNuxtImport('copyTextToClipboard', () => mockCopy)
 mockNuxtImport('useToast', () => () => mockToast)
 // Not a real route: the query middleware carries `app` into later navigations.
 mockNuxtImport('useRouteQuery', () => () => (key: string) => mockQuery.value[key] || '')
@@ -74,6 +76,7 @@ function getLoggedEvents(name: string) {
 
 beforeEach(() => {
   postMessage.mockClear()
+  mockCopy.mockReset()
   mockLogEvent.mockClear()
   mockToast.add.mockReset().mockReturnValue({ id: 'toast' })
   mockToast.remove.mockClear()
@@ -245,13 +248,26 @@ describe('StickerPackCTA in browser', () => {
     expect(fallbackURL).toMatch(/^https:\/\/play\.google\.com\/store\/apps\/details\?id=land\.liker\.book3app&referrer=.*sticker_pack/)
   })
 
-  it('shows the page URL on desktop', async () => {
+  it.each([
+    [true, 'copy_link_success', 'success'],
+    [false, 'copy_link_failed', 'error'],
+  ])('offers the page URL to copy on desktop, copied %s', async (isCopied, key, color) => {
     setUserAgent(UA.desktop)
+    mockCopy.mockResolvedValue(isCopied)
     const wrapper = await mountCTA()
 
     expect(wrapper.findAll('a')).toHaveLength(0)
-    expect(wrapper.findAll('button')).toHaveLength(0)
-    expect(wrapper.text()).toContain('https://3ook.com/stickers/test')
+    const input = wrapper.get('input')
+    expect(input.element.value).toBe('https://3ook.com/stickers/test')
+    expect(input.attributes('readonly')).toBeDefined()
+
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(mockCopy).toHaveBeenCalledExactlyOnceWith('https://3ook.com/stickers/test')
+    expect(mockToast.add).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: t(key), color }))
+    expect(getLoggedEvents('sticker_pack_cta_click')).toEqual([
+      { pack_id: 'test', platform: 'web', action: 'copy_link' },
+    ])
   })
 
   it.each([

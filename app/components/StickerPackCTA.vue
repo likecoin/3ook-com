@@ -70,10 +70,24 @@
         class="text-sm text-muted"
         v-text="$t('sticker_pack_desktop_hint')"
       />
-      <p
-        class="px-3 py-2 text-sm font-medium text-highlighted bg-elevated rounded-md break-all select-all"
-        v-text="pageURL"
-      />
+      <UFieldGroup class="w-full">
+        <UInput
+          class="w-full"
+          :model-value="pageURL"
+          :aria-label="$t('sticker_pack_desktop_hint')"
+          size="xl"
+          readonly
+          @focus="($event.target as HTMLInputElement).select()"
+        />
+        <UButton
+          :aria-label="$t('share_button_hint_copy_link')"
+          icon="i-material-symbols-content-copy-outline-rounded"
+          color="neutral"
+          variant="outline"
+          size="xl"
+          @click="handleCopy"
+        />
+      </UFieldGroup>
     </template>
   </div>
 </template>
@@ -137,13 +151,24 @@ function getEventParams() {
   return { pack_id: packId.value, platform: appPlatform.value }
 }
 
-function logClick(action: 'add' | 'open_app' | 'download_app') {
+function logClick(action: 'add' | 'open_app' | 'download_app' | 'copy_link') {
   useLogEvent('sticker_pack_cta_click', { ...getEventParams(), action })
 }
 
 function handleDownload() {
   logClick('download_app')
   useLogEvent('app_download_click', { store: 'app_store', placement: 'sticker_pack', ...downloadParams })
+}
+
+async function handleCopy() {
+  logClick('copy_link')
+  const isCopied = await copyTextToClipboard(pageURL.value)
+  toast.add({
+    title: $t(isCopied ? 'copy_link_success' : 'copy_link_failed'),
+    duration: 3000,
+    icon: isCopied ? 'i-material-symbols-link-rounded' : 'i-material-symbols-error-circle-rounded',
+    color: isCopied ? 'success' : 'error',
+  })
 }
 
 let isUnmounted = false
