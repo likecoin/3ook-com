@@ -986,7 +986,7 @@
   "reader_back_to_store_button": "Book page",
   "reader_book_end_back_button": "Back to Reading",
   "reader_book_end_book_name": "“{name}”",
-  "reader_book_end_borrowed_description": "Buy it to keep it forever, regardless of membership.",
+  "reader_book_end_borrowed_description": "Buy it to keep it forever, even if it leaves the library.",
   "reader_book_end_borrowed_title": "This book is borrowed from the library",
   "reader_book_end_collect_button": "Buy",
   "reader_book_end_congrats": "You finished it!",

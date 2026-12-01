@@ -986,7 +986,7 @@
   "reader_back_to_store_button": "書籍頁面",
   "reader_book_end_back_button": "返回閱讀",
   "reader_book_end_book_name": "《{name}》",
-  "reader_book_end_borrowed_description": "購買後永久擁有，不受會籍影響",
+  "reader_book_end_borrowed_description": "購買後永久擁有，不會因圖書館下架而消失",
   "reader_book_end_borrowed_title": "這本書借自圖書館",
   "reader_book_end_collect_button": "購買",
   "reader_book_end_congrats": "恭喜讀完！",
