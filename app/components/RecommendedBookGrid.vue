@@ -71,6 +71,11 @@ const visibleNFTClassIds = computed(() => props.nftClassIds.filter((nftClassId) 
   return true
 }))
 
+// The cards resolve their listing only on scroll, too late to keep a rejected book out.
+watch(() => props.nftClassIds.join(), () => {
+  prefetchBookstoreInfo(queryCache, props.nftClassIds)
+}, { immediate: true })
+
 const { gridClasses, getGridItemClassesByIndex, getVisibleCount, hasRowTrimming } = usePaginatedGrid({
   itemsCount: computed(() => visibleNFTClassIds.value.length),
   hasMore: false,

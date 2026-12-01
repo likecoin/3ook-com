@@ -865,8 +865,9 @@ const baseProducts = computed<BookstoreItemList>(() => {
   // feed's Airtable-sourced pools carry neither — hence the cache fallback here.
   if (isForYouTagId.value) {
     items = filterKeepingIdentity(items, (item) => {
-      const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, item.classId || item.id || '')
-      return !bookstoreInfo?.isHidden
+      const nftClassId = item.classId || item.id || ''
+      const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, nftClassId)
+      return !getIsBookDelistedFromCache(queryCache, nftClassId)
         && !getIsRegionRestricted(bookstoreInfo?.restrictedTerritories)
     })
   }

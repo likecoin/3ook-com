@@ -6,6 +6,7 @@ export function getEmptyBookRecommendations(): BookRecommendations {
 // failure, so callers can simply hide the surface.
 export function useBookRecommendations() {
   const { loggedIn: hasLoggedIn } = useUserSession()
+  const queryCache = useQueryCache()
 
   async function fetchBookRecommendations({
     seed,
@@ -19,8 +20,11 @@ export function useBookRecommendations() {
     if (!hasLoggedIn.value) return getEmptyBookRecommendations()
     try {
       const result = await fetchBookstoreForYouProducts({ seed, limit, isLibrary })
+      const nftClassIds = result.records.map(getCandidateClassId).filter(Boolean)
+      await prefetchBookstoreInfo(queryCache, nftClassIds)
       return {
-        nftClassIds: result.records.map(getCandidateClassId).filter(Boolean),
+        // Dropped here too: a surface may open on the count alone, before its grid can filter.
+        nftClassIds: nftClassIds.filter(nftClassId => !getIsBookDelistedFromCache(queryCache, nftClassId)),
         isPersonalized: result.isPersonalized,
         feedId: result.feedId,
         feedServeId: result.feedServeId,
