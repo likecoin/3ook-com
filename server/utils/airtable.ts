@@ -1,3 +1,5 @@
+import { FetchError } from 'ofetch'
+
 import {
   AIRTABLE_OFFSET_STORAGE_BASE,
   AIRTABLE_STORAGE_BASE,
@@ -84,6 +86,30 @@ export function getAirtableCMSFetch() {
     headers: {
       Authorization: `Bearer ${config.airtableAPISecret}`,
     },
+  })
+}
+
+export function createAirtableListingError(error: unknown) {
+  if (error instanceof FetchError) {
+    const { statusCode: code, data } = error
+    const type = data?.error?.type
+    if (code === 401 && type === 'AUTHENTICATION_REQUIRED') {
+      return createError({
+        status: 401,
+        message: 'INVALID_API_SECRET',
+      })
+    }
+    if (code === 422) {
+      return createError({
+        status: 422,
+        message: 'OFFSET_EXPIRED',
+      })
+    }
+  }
+  console.error(error)
+  return createError({
+    statusCode: 500,
+    statusMessage: 'UNEXPECTED_ERROR',
   })
 }
 
@@ -224,18 +250,12 @@ interface FetchAirtableCMSPublicationsOptions {
   isLibrary?: boolean
 }
 
-export async function fetchAirtableCMSPublicationsBySearchTerm(
-  searchTerm: string,
-  {
-    pageSize = 100,
-    offset,
-    isLibrary = false,
-    isLibraryExcluded = false,
-  }: FetchAirtableCMSPublicationsOptions & { isLibraryExcluded?: boolean } = {},
+async function fetchAirtableCMSPublicationsByFormula(
+  filterByFormula: string,
+  { pageSize, offset }: { pageSize: number, offset?: string },
 ): Promise<FetchBookstoreCMSProductsResponseData> {
   const config = useRuntimeConfig()
   const fetch = getAirtableCMSFetch()
-  const filterByFormula = getScopedSearchFormula(getFormulaForSearchTerm(searchTerm), { isLibrary, isLibraryExcluded })
   const results = await fetch<FetchAirtableCMSProductsByTagIdResponseData>(
     `/${config.public.airtableCMSPublicationsTableId}`,
     {
@@ -248,12 +268,23 @@ export async function fetchAirtableCMSPublicationsBySearchTerm(
     },
   )
 
-  const normalizedRecords = results.records.map(normalizeProductRecord)
-
   return {
-    records: normalizedRecords,
+    records: results.records.map(normalizeProductRecord),
     offset: results.offset,
   }
+}
+
+export async function fetchAirtableCMSPublicationsBySearchTerm(
+  searchTerm: string,
+  {
+    pageSize = 100,
+    offset,
+    isLibrary = false,
+    isLibraryExcluded = false,
+  }: FetchAirtableCMSPublicationsOptions & { isLibraryExcluded?: boolean } = {},
+): Promise<FetchBookstoreCMSProductsResponseData> {
+  const filterByFormula = getScopedSearchFormula(getFormulaForSearchTerm(searchTerm), { isLibrary, isLibraryExcluded })
+  return fetchAirtableCMSPublicationsByFormula(filterByFormula, { pageSize, offset })
 }
 
 // Marks an offset as belonging to the store pass, so one opaque cursor
@@ -307,25 +338,6 @@ export async function fetchAirtableCMSPublicationsByGenre(
     isLibrary = false,
   }: FetchAirtableCMSPublicationsOptions = {},
 ): Promise<FetchBookstoreCMSProductsResponseData> {
-  const config = useRuntimeConfig()
-  const fetch = getAirtableCMSFetch()
   const filterByFormula = getScopedSearchFormula(`{Genre}="${sanitizeAirtableGenre(genre)}"`, { isLibrary })
-  const results = await fetch<FetchAirtableCMSProductsByTagIdResponseData>(
-    `/${config.public.airtableCMSPublicationsTableId}`,
-    {
-      params: {
-        view: 'search',
-        pageSize,
-        filterByFormula,
-        offset,
-      },
-    },
-  )
-
-  const normalizedRecords = results.records.map(normalizeProductRecord)
-
-  return {
-    records: normalizedRecords,
-    offset: results.offset,
-  }
+  return fetchAirtableCMSPublicationsByFormula(filterByFormula, { pageSize, offset })
 }
