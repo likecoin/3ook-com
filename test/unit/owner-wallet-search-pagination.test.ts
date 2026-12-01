@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { createPinia, setActivePinia } from 'pinia'
+import { useQueryCache } from '@pinia/colada'
 
+import {
+  getBookstoreInfoByNFTClassIdFromCache,
+  setBookstoreInfo,
+  setBookstorePendingReview,
+} from '~/composables/use-nft-book-metadata'
 import { useBookstoreStore } from '~/stores/bookstore'
 
 const { mockFetchAll, mockFetchListings, mockPrefetch } = vi.hoisted(() => ({
@@ -11,7 +17,7 @@ const { mockFetchAll, mockFetchListings, mockPrefetch } = vi.hoisted(() => ({
 }))
 
 mockNuxtImport('fetchAllNFTClassesByOwnerWalletAddress', () => mockFetchAll)
-mockNuxtImport('fetchLatestBookstoreListingsByOwnerWalletAddress', () => mockFetchListings)
+mockNuxtImport('fetchAllBookstoreListingsByOwnerWalletAddress', () => mockFetchListings)
 mockNuxtImport('prefetchBookstoreInfo', () => mockPrefetch)
 
 const WALLET = '0x089519f336825608EaBbdb2d81138E8A0d1613F2'
@@ -49,9 +55,8 @@ describe('owner_wallet search local pagination', () => {
     setActivePinia(createPinia())
     store = useBookstoreStore()
     mockFetchAll.mockReset()
-    mockFetchListings.mockReset().mockResolvedValue([])
+    mockFetchListings.mockReset()
     mockPrefetch.mockReset()
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
   })
 
   it('pages the sorted catalogue out locally, newest publication first', async () => {
@@ -88,111 +93,85 @@ describe('owner_wallet search local pagination', () => {
     expect(getState()?.nextKey).toBe('100')
   })
 
-  describe('merging the bookstore API with the indexer', () => {
-    function getClassIds() {
-      return getState()?.items.map(item => item.classId)
+  it('lists what the wallet owns on chain, without the bookstore API', async () => {
+    mockFetchAll.mockResolvedValue([makeClass('0xOLD', '2024-01-01'), makeClass('0xnew', '2025-01-01')])
+
+    await store.fetchSearchResults('owner_wallet', WALLET, { isRefresh: true })
+
+    expect(getState()?.items.map(item => item.classId)).toEqual(['0xnew', '0xold'])
+    expect(mockFetchListings).not.toHaveBeenCalled()
+  })
+
+  describe('publisher_wallet', () => {
+    function getPublisherState() {
+      return store.bookstoreSearchResultsByQueryMap[`publisher_wallet:${WALLET}`]
     }
 
-    it('lists books found on either source, deduped by normalized class id', async () => {
-      mockFetchListings.mockResolvedValue([makeListing('0xNEW', '2026-12-01'), makeListing('0xboth', '2025-01-01')])
-      mockFetchAll.mockResolvedValue([makeClass('0xBOTH', '2025-01-01'), makeClass('0xunlisted', '2024-01-01')])
-
-      await store.fetchSearchResults('owner_wallet', WALLET, { isRefresh: true })
-
-      expect(getState()?.items).toMatchObject([
-        { classId: '0xnew', title: 'Listing 0xNEW', imageUrl: 'https://files/0xNEW' },
-        { classId: '0xboth', title: 'Class 0xBOTH', imageUrl: 'ar://0xBOTH' },
-        { classId: '0xunlisted', title: 'Class 0xunlisted' },
+    it('lists the bookstore API books, newest publication first, without the indexer', async () => {
+      mockFetchListings.mockResolvedValue([
+        makeListing('0xundated'),
+        makeListing('0xOLD', '2024-01-01'),
+        makeListing('0xnew', '2025-01-01'),
       ])
-      expect(getState()?.isPartial).toBe(false)
+
+      await store.fetchSearchResults('publisher_wallet', WALLET, { isRefresh: true })
+
+      expect(getPublisherState()?.items).toMatchObject([
+        { classId: '0xnew', title: 'Listing 0xnew', imageUrl: 'https://files/0xnew' },
+        { classId: '0xold', title: 'Listing 0xOLD' },
+        { classId: '0xundated' },
+      ])
+      expect(mockFetchAll).not.toHaveBeenCalled()
     })
 
-    it('sorts both sources together, undated last and new books ahead of ties', async () => {
-      mockFetchListings.mockResolvedValue([
-        makeListing('0xnew-undated'),
-        makeListing('0xnew-mid', '2025-01-01'),
-        makeListing('0xindexed-mid', '2025-01-01'),
-      ])
-      mockFetchAll.mockResolvedValue([
-        makeClass('0xindexed-undated'),
-        makeClass('0xindexed-old', '2020-01-01'),
-        makeClass('0xindexed-mid', '2025-01-01'),
-        makeClass('0xindexed-late', '2026-01-01'),
-      ])
+    it('keeps its listing apart from the owner_wallet one', async () => {
+      mockFetchListings.mockResolvedValue([makeListing('0xlisted')])
+      mockFetchAll.mockResolvedValue([makeClass('0xonchain')])
 
+      await store.fetchSearchResults('publisher_wallet', WALLET, { isRefresh: true })
       await store.fetchSearchResults('owner_wallet', WALLET, { isRefresh: true })
 
-      expect(getClassIds()).toEqual([
-        '0xindexed-late',
-        '0xnew-mid',
-        '0xindexed-mid',
-        '0xindexed-old',
-        '0xnew-undated',
-        '0xindexed-undated',
+      expect(getPublisherState()?.items.map(item => item.classId)).toEqual(['0xlisted'])
+      expect(getState()?.items.map(item => item.classId)).toEqual(['0xonchain'])
+    })
+
+    it('seeds book info from the listings, keeping what is already cached', async () => {
+      const queryCache = useQueryCache()
+      const cached = makeListing('0xcached-book', '2020-01-01') as unknown as BookstoreInfo
+      setBookstoreInfo(queryCache, '0xcached-book', cached)
+      setBookstoreInfo(queryCache, '0xnewly-listed', null)
+      setBookstoreInfo(queryCache, '0xpending-review', null)
+      setBookstorePendingReview(queryCache, '0xpending-review', true)
+      mockFetchListings.mockResolvedValue([
+        makeListing('0xseeded-book'),
+        makeListing('0xcached-book'),
+        makeListing('0xnewly-listed'),
+        makeListing('0xpending-review'),
       ])
+
+      await store.fetchSearchResults('publisher_wallet', WALLET, { isRefresh: true })
+
+      expect(getBookstoreInfoByNFTClassIdFromCache(queryCache, '0xseeded-book')).toMatchObject({ name: 'Listing 0xseeded-book' })
+      expect(getBookstoreInfoByNFTClassIdFromCache(queryCache, '0xcached-book')).toEqual(cached)
+      expect(getBookstoreInfoByNFTClassIdFromCache(queryCache, '0xnewly-listed')).toBeTruthy()
+      expect(getBookstoreInfoByNFTClassIdFromCache(queryCache, '0xpending-review')).toBeNull()
     })
 
     it('queries the API with a timestamp rounded to the minute', async () => {
-      mockFetchAll.mockResolvedValue([])
-      await store.fetchSearchResults('owner_wallet', WALLET, { isRefresh: true })
+      mockFetchListings.mockResolvedValue([])
+      await store.fetchSearchResults('publisher_wallet', WALLET, { isRefresh: true })
 
       const [wallet, { ts }] = mockFetchListings.mock.calls[0]!
       expect(wallet).toBe(WALLET)
       expect(ts % 60).toBe(0)
     })
 
-    it('lists the indexer catalogue as partial when the API fails', async () => {
+    it('rejects when the API fails, without falling back to the indexer', async () => {
       mockFetchListings.mockRejectedValue(new Error('API down'))
-      mockFetchAll.mockResolvedValue([makeClass('0xindexed', '2024-01-01')])
 
-      await store.fetchSearchResults('owner_wallet', WALLET, { isRefresh: true })
-
-      expect(getClassIds()).toEqual(['0xindexed'])
-      expect(getState()?.isPartial).toBe(true)
-    })
-
-    it('lists the API books as partial when the indexer fails, until a refresh completes them', async () => {
-      mockFetchListings.mockResolvedValue([makeListing('0xnew', '2026-12-01')])
-      mockFetchAll.mockRejectedValue(new Error('Indexer down'))
-      await store.fetchSearchResults('owner_wallet', WALLET, { isRefresh: true })
-      expect(getClassIds()).toEqual(['0xnew'])
-      expect(store.getBookstoreSearchResultsByQuery(`owner_wallet:${WALLET}`).isPartial).toBe(true)
-
-      mockFetchAll.mockResolvedValue([makeClass('0xindexed', '2024-01-01')])
-      await store.fetchSearchResults('owner_wallet', WALLET, { isRefresh: true })
-      expect(getClassIds()).toEqual(['0xnew', '0xindexed'])
-      expect(getState()?.isPartial).toBe(false)
-    })
-
-    it('rejects when both sources fail', async () => {
-      mockFetchListings.mockRejectedValue(new Error('API down'))
-      mockFetchAll.mockRejectedValue(new Error('Indexer down'))
-
-      await expect(store.fetchSearchResults('owner_wallet', WALLET, { isRefresh: true })).rejects.toThrow('Indexer down')
-      expect(getState()?.isFetching).toBe(false)
-    })
-
-    it('keeps a partial listing visible, and partial, while a retry runs and if it fails', async () => {
-      mockFetchListings.mockRejectedValue(new Error('API down'))
-      mockFetchAll.mockResolvedValue(makeCatalogue(150))
-      await store.fetchSearchResults('owner_wallet', WALLET, { isRefresh: true })
-
-      mockFetchAll.mockRejectedValue(new Error('Indexer down'))
-      const retry = store.fetchSearchResults('owner_wallet', WALLET, { isRefresh: true })
-      expect(getState()?.isFetching).toBe(true)
-      expect(getClassIds()).toHaveLength(PAGE_SIZE)
-
-      await expect(retry).rejects.toThrow('Indexer down')
-      expect(getState()?.isPartial).toBe(true)
-
-      await store.fetchSearchResults('owner_wallet', WALLET)
-      expect(getClassIds()).toEqual(getExpectedClassIds(150))
-    })
-
-    it('rejects when the indexer fails and the API has no books to show', async () => {
-      mockFetchAll.mockRejectedValue(new Error('Indexer down'))
-
-      await expect(store.fetchSearchResults('owner_wallet', WALLET, { isRefresh: true })).rejects.toThrow('Indexer down')
+      await expect(store.fetchSearchResults('publisher_wallet', WALLET, { isRefresh: true })).rejects.toThrow('API down')
+      expect(getPublisherState()?.isFetching).toBe(false)
+      expect(mockFetchAll).not.toHaveBeenCalled()
     })
   })
 })

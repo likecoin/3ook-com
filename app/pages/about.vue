@@ -997,10 +997,10 @@ function getAvatarSrc(likerId: string) {
   return likerInfoById.value[likerId]?.avatarSrc
 }
 
+const { getPublisherStoreRoute } = usePublisherStoreRoute()
 function getEntityStoreRoute(name: string, fallbackType: 'author' | 'publisher', likerId?: string) {
   if (likerId) {
-    const wallet = likerInfoById.value[likerId]?.evmWallet
-    if (wallet) return localeRoute({ name: 'store', query: { owner_wallet: wallet } })
+    return getPublisherStoreRoute({ likerId: likerInfoById.value[likerId]?.handle || likerId })
   }
   return localeRoute({ name: 'store', query: { [fallbackType]: name } })
 }
