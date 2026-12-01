@@ -114,7 +114,6 @@ declare global {
     hasFetchedItems: boolean
     nextItemsKey: number | string | undefined
     mayHaveMore?: boolean
-    isPartial?: boolean
   }
 
   // Per-currency price overrides from the API, in that currency's minor units
