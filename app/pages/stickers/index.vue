@@ -39,6 +39,7 @@
               <StickerPackAvatar
                 class="size-16"
                 :pack="pack"
+                loading="lazy"
               />
               <div class="min-w-0">
                 <h2

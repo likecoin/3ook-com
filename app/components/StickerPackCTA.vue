@@ -103,36 +103,35 @@ const ERROR_MESSAGE_KEYS: Partial<Record<StickerPackErrorCode, string>> = {
   download_failed: 'sticker_pack_error_download_failed',
 }
 
-let toastId: string | number | undefined
-
-function showResult({ status, code }: StickerPackResult) {
+function getToastOptions({ status, code }: StickerPackResult) {
   switch (status) {
     case 'handedOff':
-      toastId = toast.add({
+      return {
         title: $t('sticker_pack_status_handed_off'),
         duration: 8000,
         icon: 'i-material-symbols-info-rounded',
-        color: 'info',
-      }).id
-      break
+        color: 'info' as const,
+      }
     case 'added':
-      toastId = toast.add({
+      return {
         title: $t('sticker_pack_status_added'),
         duration: 3000,
         icon: 'i-material-symbols-check-circle',
-        color: 'success',
-      }).id
-      break
+        color: 'success' as const,
+      }
     case 'error':
-      toastId = toast.add({
+      return {
         title: $t(ERROR_MESSAGE_KEYS[code || 'unknown'] || 'sticker_pack_error_generic'),
         duration: 8000,
         icon: 'i-material-symbols-error-circle-rounded',
-        color: 'error',
-      }).id
-      break
+        color: 'error' as const,
+      }
+    default:
+      return undefined
   }
 }
+
+let toastId: string | number | undefined
 
 function getEventParams() {
   return { pack_id: packId.value, platform: appPlatform.value }
@@ -159,7 +158,8 @@ async function handleAdd() {
   const packResult = await addPack(packId.value)
   // Leaving the page settles the request too, which says nothing about the pack.
   if (isUnmounted) return
-  showResult(packResult)
+  const toastOptions = getToastOptions(packResult)
+  toastId = toastOptions && toast.add(toastOptions).id
   useLogEvent('sticker_pack_result', {
     ...getEventParams(),
     status: packResult.status,

@@ -46,9 +46,7 @@ describe('useWhatsAppStickers', () => {
   })
 
   it('posts the request with type, requestId and manifest URL', async () => {
-    const { addPack, isSupported } = await mountComposable()
-    expect(isSupported.value).toBe(true)
-
+    const { addPack } = await mountComposable()
     const promise = addPack('test')
     const [message] = getSent()
     expect(message.type).toBe('addWhatsAppStickerPack')
@@ -163,18 +161,14 @@ describe('useWhatsAppStickers', () => {
 
   it('answers unsupported without posting when the capability is missing', async () => {
     window.__nativeBridge = { features: [] }
-    const { addPack, isSupported } = await mountComposable()
-
-    expect(isSupported.value).toBe(false)
+    const { addPack } = await mountComposable()
     await expect(addPack('test')).resolves.toMatchObject({ status: 'error', code: 'unsupported' })
     expect(postMessage).not.toHaveBeenCalled()
   })
 
   it('answers unsupported in third-party WebView', async () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')
-    const { addPack, isSupported } = await mountComposable()
-
-    expect(isSupported.value).toBe(false)
+    const { addPack } = await mountComposable()
     await expect(addPack('test')).resolves.toMatchObject({ status: 'error', code: 'unsupported' })
     expect(postMessage).not.toHaveBeenCalled()
   })

@@ -3,6 +3,7 @@
     <img
       class="size-4/5 object-contain"
       :src="getStickerPackAssetPath(pack, pack.manifest.trayImage)"
+      :loading="loading"
       alt=""
     >
   </div>
@@ -12,5 +13,5 @@
 import { getStickerPackAssetPath } from '~~/shared/constants/sticker-packs'
 import type { StickerPack } from '~~/shared/types/sticker-pack'
 
-defineProps<{ pack: StickerPack }>()
+defineProps<{ pack: StickerPack, loading?: 'lazy' }>()
 </script>

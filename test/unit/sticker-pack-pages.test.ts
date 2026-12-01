@@ -146,7 +146,7 @@ describe('sticker pack list page', () => {
     const wrapper = await mountSuspended(StickersPage)
 
     expect(wrapper.text()).toContain('<i>3ook.com</i>・3 張貼紙')
-    expect(wrapper.findAll('img[loading="lazy"]')).toHaveLength(3)
+    expect(wrapper.findAll('img[src$=".webp"]')).toHaveLength(3)
     expect(wrapper.findAll('a[href^="/stickers/"]').map(a => a.attributes('href'))).toEqual(['/stickers/demo'])
     expect(wrapper.text()).toContain('<b>Demo</b> 📚')
     expect(getRobots()).toBeUndefined()
