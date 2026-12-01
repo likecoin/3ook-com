@@ -1,3 +1,5 @@
+import { FetchError } from 'ofetch'
+
 import {
   AIRTABLE_OFFSET_STORAGE_BASE,
   AIRTABLE_STORAGE_BASE,
@@ -84,6 +86,30 @@ export function getAirtableCMSFetch() {
     headers: {
       Authorization: `Bearer ${config.airtableAPISecret}`,
     },
+  })
+}
+
+export function createAirtableListingError(error: unknown) {
+  if (error instanceof FetchError) {
+    const { statusCode: code, data } = error
+    const type = data?.error?.type
+    if (code === 401 && type === 'AUTHENTICATION_REQUIRED') {
+      return createError({
+        status: 401,
+        message: 'INVALID_API_SECRET',
+      })
+    }
+    if (code === 422) {
+      return createError({
+        status: 422,
+        message: 'OFFSET_EXPIRED',
+      })
+    }
+  }
+  console.error(error)
+  return createError({
+    statusCode: 500,
+    statusMessage: 'UNEXPECTED_ERROR',
   })
 }
 
@@ -251,6 +277,35 @@ interface FetchAirtableCMSPublicationsOptions {
   isLibrary?: boolean
 }
 
+async function fetchAirtableCMSPublicationsByFormula(
+  filterByFormula: string,
+  { pageSize, offset, sort }: {
+    pageSize: number
+    offset?: string
+    sort?: { field: string, direction: 'asc' | 'desc' }
+  },
+): Promise<FetchBookstoreCMSProductsResponseData> {
+  const config = useRuntimeConfig()
+  const fetch = getAirtableCMSFetch()
+  const results = await fetch<FetchAirtableCMSProductsByTagIdResponseData>(
+    `/${config.public.airtableCMSPublicationsTableId}`,
+    {
+      params: {
+        view: 'search',
+        pageSize,
+        filterByFormula,
+        offset,
+        ...(sort && { 'sort[0][field]': sort.field, 'sort[0][direction]': sort.direction }),
+      },
+    },
+  )
+
+  return {
+    records: results.records.map(normalizeProductRecord),
+    offset: results.offset,
+  }
+}
+
 export async function fetchAirtableCMSPublicationsBySearchTerm(
   searchTerm: string,
   {
@@ -338,25 +393,22 @@ export async function fetchAirtableCMSPublicationsByGenre(
     isLibrary = false,
   }: FetchAirtableCMSPublicationsOptions = {},
 ): Promise<FetchBookstoreCMSProductsResponseData> {
-  const config = useRuntimeConfig()
-  const fetch = getAirtableCMSFetch()
   const filterByFormula = getScopedSearchFormula(`{Genre}="${sanitizeAirtableGenre(genre)}"`, { isLibrary })
-  const results = await fetch<FetchAirtableCMSProductsByTagIdResponseData>(
-    `/${config.public.airtableCMSPublicationsTableId}`,
-    {
-      params: {
-        view: 'search',
-        pageSize,
-        filterByFormula,
-        offset,
-      },
-    },
-  )
+  return fetchAirtableCMSPublicationsByFormula(filterByFormula, { pageSize, offset })
+}
 
-  const normalizedRecords = results.records.map(normalizeProductRecord)
-
-  return {
-    records: normalizedRecords,
-    offset: results.offset,
-  }
+export async function fetchAirtableCMSPublicationsByYear(
+  year: string,
+  {
+    pageSize = 100,
+    offset,
+    isLibrary = false,
+  }: FetchAirtableCMSPublicationsOptions = {},
+): Promise<FetchBookstoreCMSProductsResponseData> {
+  const filterByFormula = getScopedSearchFormula(`AND({Published Date}, YEAR({Published Date})=${Number(year)})`, { isLibrary })
+  return fetchAirtableCMSPublicationsByFormula(filterByFormula, {
+    pageSize,
+    offset,
+    sort: { field: 'Published Date', direction: 'desc' },
+  })
 }

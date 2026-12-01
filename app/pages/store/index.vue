@@ -386,6 +386,7 @@ const {
   queryOwnerWallet,
   queryGenre,
   queryKeyword,
+  queryYear,
   queryAffiliate,
   routeUserId,
   profileDisplayName,
@@ -705,6 +706,9 @@ const canonicalURL = computed(() => {
   }
   if (queryKeyword.value) {
     canonicalParams.set('keyword', queryKeyword.value)
+  }
+  if (queryYear.value) {
+    canonicalParams.set('year', queryYear.value)
   }
   if (queryAffiliate.value) {
     canonicalParams.set('affiliate', queryAffiliate.value)

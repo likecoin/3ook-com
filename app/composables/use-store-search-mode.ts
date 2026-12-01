@@ -1,7 +1,7 @@
 import { FetchError } from 'ofetch'
 
 import { getGenreI18nKey } from '~~/shared/constants/book-categories'
-import { normalizeBookKeyword } from '~~/shared/utils/bookstore'
+import { normalizeBookKeyword, normalizePublishedYear } from '~~/shared/utils/bookstore'
 import { normalizeLikerId } from '~~/shared/utils/liker-id'
 
 // Search-mode state shared by the store.vue header and the listing body.
@@ -21,6 +21,7 @@ export async function useStoreSearchMode() {
   const queryOwnerWallet = computed(() => getRouteQuery('owner_wallet', ''))
   const queryGenre = computed(() => getRouteQuery('genre', ''))
   const queryKeyword = computed(() => normalizeBookKeyword(getRouteQuery('keyword', '')))
+  const queryYear = computed(() => normalizePublishedYear(getRouteQuery('year', '')))
   // Normalize a stray leading `@` so it resolves the same as a bare Liker ID.
   const queryAffiliate = computed(() => normalizeLikerId(getRouteQuery('affiliate', '')))
   // `/store/@<likerId>`: the `@` is literal in the route path, so the param
@@ -161,6 +162,7 @@ export async function useStoreSearchMode() {
     if (ownerWallet.value) return `${queryOwnerWallet.value ? 'owner_wallet' : 'publisher_wallet'}:${ownerWallet.value}`
     if (queryGenre.value) return `genre:${queryGenre.value}`
     if (queryKeyword.value) return `keyword:${queryKeyword.value}`
+    if (queryYear.value) return `year:${queryYear.value}`
     return ''
   })
 
@@ -261,6 +263,13 @@ export async function useStoreSearchMode() {
         description: $t(isLibraryTab.value ? 'library_page_keyword_description' : 'store_page_keyword_description', { keyword: queryKeyword.value }),
       }
     }
+    if (queryYear.value) {
+      return {
+        label: $t('store_year_label', { year: queryYear.value }),
+        titlePrefix: '',
+        description: $t(isLibraryTab.value ? 'library_page_year_description' : 'store_page_year_description', { year: queryYear.value }),
+      }
+    }
     return null
   })
 
@@ -283,6 +292,7 @@ export async function useStoreSearchMode() {
     queryOwnerWallet,
     queryGenre,
     queryKeyword,
+    queryYear,
     queryAffiliate,
     routeUserId,
     profileDisplayName,
