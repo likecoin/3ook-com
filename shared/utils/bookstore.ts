@@ -1,5 +1,7 @@
 import type { RegionCode } from '~~/shared/types/user-settings'
 
+export const BOOKSTORE_API_BASE_PATH = '/likernft/book/store'
+
 export const MAX_BOOKSTORE_PAGE_SIZE = 100
 
 // Built-in list types — backed by upstream `/list*`, not editor-managed CMS tags.
