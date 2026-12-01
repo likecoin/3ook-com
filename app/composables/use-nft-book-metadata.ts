@@ -76,6 +76,13 @@ export function getBookstoreInfoByNFTClassIdFromCache(
   return queryCache.getQueryData<BookstoreInfo | null>(getBookstoreInfoQueryKey(nftClassId))
 }
 
+// null is a resolved "no public listing" (rejected, pending review or never listed).
+// undefined is merely unresolved and keeps the book: a failed fetch must not blank a surface.
+export function getIsBookDelistedFromCache(queryCache: QueryCache, nftClassId: string): boolean {
+  const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, nftClassId)
+  return bookstoreInfo === null || !!bookstoreInfo?.isHidden
+}
+
 export function getIsBookstorePendingReviewFromCache(
   queryCache: QueryCache,
   nftClassId: string,

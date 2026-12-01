@@ -214,11 +214,8 @@ export const useBookstoreStore = defineStore('bookstore', () => {
     const queryKey = getBookstoreScopedKey(query, isLibrary)
     const items
       = (bookstoreSearchResultsByQueryMap.value[queryKey]?.items || [])
-        .filter((item) => {
-          // Reactive cache read: the filter re-runs as book infos land.
-          const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, item.classId)
-          return bookstoreInfo !== null && !bookstoreInfo?.isHidden
-        })
+        // Reactive cache read: the filter re-runs as book infos land.
+        .filter(item => !getIsBookDelistedFromCache(queryCache, item.classId))
     return {
       items,
       isFetchingItems: bookstoreSearchResultsByQueryMap.value[queryKey]?.isFetching || false,

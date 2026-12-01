@@ -836,9 +836,8 @@ const baseProducts = computed<BookstoreItemList>(() => {
     staking.items.forEach((item) => {
       const bookInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, item.nftClassId)
       // The indexer ranks every book NFT on chain, listed here or not, so drop the
-      // ones the bookstore resolved as absent (never listed, or pending review).
-      if (bookInfo === null) return
-      if (bookInfo?.isHidden) return
+      // ones the bookstore does not list publicly.
+      if (getIsBookDelistedFromCache(queryCache, item.nftClassId)) return
       if (shouldFilterAdultOnly(bookInfo)) return
       if (getIsRegionRestricted(bookInfo?.restrictedTerritories)) return
       items.push({
