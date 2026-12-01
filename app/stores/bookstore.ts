@@ -32,6 +32,8 @@ interface BookstoreSearchResults {
   isFetching: boolean
   hasFetched: boolean
   nextKey?: string
+  // One of the merged sources failed, so books may be missing.
+  isPartial?: boolean
 }
 
 interface StakingBooks {
@@ -224,6 +226,7 @@ export const useBookstoreStore = defineStore('bookstore', () => {
       isFetchingItems: bookstoreSearchResultsByQueryMap.value[queryKey]?.isFetching || false,
       hasFetchedItems: bookstoreSearchResultsByQueryMap.value[queryKey]?.hasFetched || false,
       nextItemsKey: bookstoreSearchResultsByQueryMap.value[queryKey]?.nextKey || undefined,
+      isPartial: bookstoreSearchResultsByQueryMap.value[queryKey]?.isPartial || false,
     }
   })
 
@@ -232,7 +235,9 @@ export const useBookstoreStore = defineStore('bookstore', () => {
       return false
     }
 
-    if (!bookstoreSearchResultsByQueryMap.value[queryKey] || isRefresh) {
+    // A partial listing stays on screen, and still partial, until its refetch succeeds.
+    const state = bookstoreSearchResultsByQueryMap.value[queryKey]
+    if (!state || (isRefresh && !state.isPartial)) {
       bookstoreSearchResultsByQueryMap.value[queryKey] = {
         items: [],
         isFetching: false,
@@ -240,7 +245,7 @@ export const useBookstoreStore = defineStore('bookstore', () => {
       }
     }
 
-    bookstoreSearchResultsByQueryMap.value[queryKey].isFetching = true
+    bookstoreSearchResultsByQueryMap.value[queryKey]!.isFetching = true
     return true
   }
 
@@ -323,6 +328,42 @@ export const useBookstoreStore = defineStore('bookstore', () => {
     }
   }
 
+  // The indexer is the whole catalogue, bar new books it hasn't synced, which the bookstore API adds.
+  async function fetchOwnerWalletNFTClasses(walletAddress: string) {
+    const [listingsResult, indexerResult] = await Promise.allSettled([
+      fetchLatestBookstoreListingsByOwnerWalletAddress(walletAddress, { ts: getTimestampRoundedToMinute() }),
+      fetchAllNFTClassesByOwnerWalletAddress(walletAddress),
+    ])
+    const listings = listingsResult.status === 'fulfilled' ? listingsResult.value : []
+    const indexedClasses = indexerResult.status === 'fulfilled' ? indexerResult.value : []
+
+    // The API withholds fully unlisted books, so its empty list can't stand in for a failed indexer.
+    if (indexerResult.status === 'rejected' && !listings.length) {
+      throw indexerResult.reason
+    }
+
+    for (const result of [listingsResult, indexerResult]) {
+      if (result.status === 'rejected') {
+        console.warn(`Failed to fetch some books of owner wallet ${walletAddress}:`, result.reason)
+      }
+    }
+
+    const indexedClassIds = new Set(indexedClasses.map(nftClass => normalizeNFTClassId(nftClass.address)))
+    const unindexedClasses: NFTClassListingItem[] = listings
+      .filter(({ classId }) => !indexedClassIds.has(normalizeNFTClassId(classId)))
+      .map(({ classId, name, productImageUrl, datePublished }) => ({
+        address: classId,
+        name,
+        metadata: { image: productImageUrl, datePublished },
+      }))
+
+    return {
+      // Newest first, the incoming order the stable sort keeps for undated and same-date books.
+      nftClasses: [...unindexedClasses, ...indexedClasses],
+      isPartial: listingsResult.status === 'rejected' || indexerResult.status === 'rejected',
+    }
+  }
+
   // The whole catalogue, sorted, is held here and paged out locally, so each
   // page only waits on its own rows' bookstore info, not the full catalogue's.
   const sortedOwnerWalletItemsByQueryKey = new Map<string, BookstoreSearchResults['items']>()
@@ -330,7 +371,7 @@ export const useBookstoreStore = defineStore('bookstore', () => {
   async function fetchOwnerWalletSearch(walletAddress: string, queryKey: string, isRefresh: boolean) {
     let sortedItems = sortedOwnerWalletItemsByQueryKey.get(queryKey)
     if (isRefresh || !sortedItems) {
-      const nftClasses = await fetchAllNFTClassesByOwnerWalletAddress(walletAddress)
+      const { nftClasses, isPartial } = await fetchOwnerWalletNFTClasses(walletAddress)
       sortedItems = sortNFTClassesByDatePublished(nftClasses)
         .map(nftClass => ({
           classId: normalizeNFTClassId(nftClass.address),
@@ -339,6 +380,8 @@ export const useBookstoreStore = defineStore('bookstore', () => {
           minPrice: undefined,
         }))
       sortedOwnerWalletItemsByQueryKey.set(queryKey, sortedItems)
+      const state = bookstoreSearchResultsByQueryMap.value[queryKey]
+      if (state) state.isPartial = isPartial
     }
 
     const pageSize = 100

@@ -121,14 +121,19 @@ export async function fetchAllNFTClassesByOwnerWalletAddress(walletAddress: stri
   return classes
 }
 
-function getDatePublishedTime(nftClass: NFTClass) {
+// The only class fields a listing needs, so rows from outside the indexer can share the sort.
+export interface NFTClassListingItem extends Pick<NFTClass, 'address' | 'name'> {
+  metadata?: Partial<Pick<NFTClassMetadata, 'image' | 'datePublished'>>
+}
+
+function getDatePublishedTime(nftClass: NFTClassListingItem) {
   const time = Date.parse(nftClass.metadata?.datePublished || '')
   return Number.isNaN(time) ? -Infinity : time
 }
 
 // Newest publication first. Books without a valid datePublished go last,
 // keeping their incoming (chain) order since the sort is stable.
-export function sortNFTClassesByDatePublished<T extends NFTClass>(nftClasses: T[]) {
+export function sortNFTClassesByDatePublished<T extends NFTClassListingItem>(nftClasses: T[]) {
   return nftClasses
     .map(nftClass => ({ nftClass, time: getDatePublishedTime(nftClass) }))
     // Two undated books give -Infinity - -Infinity = NaN, so fall back to a tie.

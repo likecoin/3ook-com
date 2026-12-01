@@ -741,6 +741,7 @@ const searchResults = computed<BookstoreItemList | null>(() => {
       isFetchingItems: searchResults.isFetchingItems,
       hasFetchedItems: searchResults.hasFetchedItems,
       nextItemsKey: searchResults.nextItemsKey,
+      isPartial: searchResults.isPartial,
     }
   }
   return null
@@ -1506,9 +1507,11 @@ async function fetchTagItems({ isRefresh = false } = {}) {
 // (e.g. the infinite-scroll watcher) can avoid chaining a follow-up fetch —
 // and a second error modal — after a genuine failure.
 async function fetchItems({ lazy = false, isRefresh = false } = {}): Promise<boolean> {
+  // A listing missing a failed source's books is shown as is, then refetched on the next visit.
+  const shouldRetryPartial = lazy && isOnline.value && !!searchResults.value?.isPartial
   // Both halves carry weight: a restored listing has items but was never fetched
   // this session, and a fetched-but-empty listing must stay retryable.
-  if (lazy && products.value.items.length > 0 && products.value.hasFetchedItems) {
+  if (lazy && !shouldRetryPartial && products.value.items.length > 0 && products.value.hasFetchedItems) {
     return true
   }
   if (isSearchMode.value) {
@@ -1527,7 +1530,7 @@ async function fetchItems({ lazy = false, isRefresh = false } = {}): Promise<boo
           type as Parameters<typeof bookstoreStore.fetchSearchResults>[0],
           searchTerm,
           {
-            isRefresh,
+            isRefresh: isRefresh || shouldRetryPartial,
             isLibrary: isLibraryTab.value,
           },
         )
