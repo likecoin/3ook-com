@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 
 import { checkIsEVMAddress } from '~~/shared/utils'
-import { normalizeBookKeyword } from '~~/shared/utils/bookstore'
+import { normalizeBookKeyword, normalizePublishedYear } from '~~/shared/utils/bookstore'
 
 const PaginationFields = {
   limit: v.optional(v.union([v.string(), v.array(v.string())])),
@@ -47,6 +47,16 @@ export const StoreKeywordQuerySchema = v.object({
     v.union([v.string(), v.array(v.string())]),
     v.transform(val => normalizeBookKeyword((Array.isArray(val) ? val[0] : val) || '')),
     v.minLength(1, 'KEYWORD_REQUIRED'),
+  ),
+  ...PaginationFields,
+  ...LibraryFilterField,
+})
+
+export const StoreYearQuerySchema = v.object({
+  year: v.pipe(
+    v.union([v.string(), v.array(v.string())]),
+    v.transform(val => normalizePublishedYear((Array.isArray(val) ? val[0] : val) || '')),
+    v.minLength(1, 'INVALID_YEAR'),
   ),
   ...PaginationFields,
   ...LibraryFilterField,
