@@ -279,14 +279,19 @@ export function prefetchBookstoreInfo(queryCache: QueryCache, nftClassIds: strin
   return Promise.all(pendingIds.map(id => prefetchBookstoreInfoById(queryCache, id)))
 }
 
-// As above, but also rechecks the already-cached ones against origin in the background:
+// As above, but also rechecks against origin in the background, what was cached and what is delisted:
 // a delisted book mounts no card to heal its own entry, so a re-approved one would stay out.
-export function prefetchRecommendedBookstoreInfo(queryCache: QueryCache, nftClassIds: string[]) {
+export async function prefetchRecommendedBookstoreInfo(queryCache: QueryCache, nftClassIds: string[]) {
   revalidateNFTClassAggregatedMetadata(
     queryCache,
     nftClassIds.filter(id => getBookstoreInfoByNFTClassIdFromCache(queryCache, id) !== undefined),
   )
-  return prefetchBookstoreInfo(queryCache, nftClassIds)
+  await prefetchBookstoreInfo(queryCache, nftClassIds)
+  // The prefetch may be answered by the CDN's day-old body.
+  revalidateNFTClassAggregatedMetadata(
+    queryCache,
+    nftClassIds.filter(id => getBookstoreInfoByNFTClassIdFromCache(queryCache, id) === null),
+  )
 }
 
 export async function ensureNFTClassAggregatedMetadataThroughCache(

@@ -331,14 +331,27 @@ describe('use-nft-book-metadata', () => {
     expect(getIsBookDelistedFromCache(queryCache, nftClassId)).toBe(false)
   })
 
-  it('resolves an uncached recommendation once, without an origin recheck', async () => {
+  it('rechecks an uncached recommendation the CDN reports delisted', async () => {
     const nftClassId = nextClassId()
-    mockFetchAggregated.mockResolvedValue(makeAggregatedResponse({ bookstoreInfo: null }))
+    mockFetchAggregated
+      .mockResolvedValueOnce(makeAggregatedResponse({ bookstoreInfo: null }))
+      .mockResolvedValueOnce(makeAggregatedResponse())
 
     await prefetchRecommendedBookstoreInfo(queryCache, [nftClassId])
+    await flushMicrotasks()
+
+    expect(mockFetchAggregated).toHaveBeenCalledTimes(2)
+    expect(getIsBookDelistedFromCache(queryCache, nftClassId)).toBe(false)
+  })
+
+  it('resolves an uncached listed recommendation once, without an origin recheck', async () => {
+    const nftClassId = nextClassId()
+    mockFetchAggregated.mockResolvedValue(makeAggregatedResponse())
+
+    await prefetchRecommendedBookstoreInfo(queryCache, [nftClassId])
+    await flushMicrotasks()
 
     expect(mockFetchAggregated).toHaveBeenCalledOnce()
     expect(mockFetchAggregated.mock.calls[0]![1]).not.toHaveProperty('nocache')
-    expect(getIsBookDelistedFromCache(queryCache, nftClassId)).toBe(true)
   })
 })
