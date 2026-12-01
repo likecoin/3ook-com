@@ -331,10 +331,13 @@ describe('use-nft-book-metadata', () => {
     expect(getIsBookDelistedFromCache(queryCache, nftClassId)).toBe(false)
   })
 
-  it('rechecks an uncached recommendation the CDN reports delisted', async () => {
+  it.each([
+    ['withheld', null],
+    ['hidden', { ...bookstoreInfo, isHidden: true }],
+  ])('rechecks an uncached recommendation the CDN reports %s', async (_label, staleInfo) => {
     const nftClassId = nextClassId()
     mockFetchAggregated
-      .mockResolvedValueOnce(makeAggregatedResponse({ bookstoreInfo: null }))
+      .mockResolvedValueOnce(makeAggregatedResponse({ bookstoreInfo: staleInfo }))
       .mockResolvedValueOnce(makeAggregatedResponse())
 
     await prefetchRecommendedBookstoreInfo(queryCache, [nftClassId])

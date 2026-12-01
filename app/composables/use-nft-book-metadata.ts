@@ -290,7 +290,7 @@ export async function prefetchRecommendedBookstoreInfo(queryCache: QueryCache, n
   // The prefetch may be answered by the CDN's day-old body.
   revalidateNFTClassAggregatedMetadata(
     queryCache,
-    nftClassIds.filter(id => getBookstoreInfoByNFTClassIdFromCache(queryCache, id) === null),
+    nftClassIds.filter(id => getIsBookDelistedFromCache(queryCache, id)),
   )
 }
 
