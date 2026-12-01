@@ -1,10 +1,10 @@
 import type { LikerInfoResponseData } from '~~/shared/types/api'
 
-export function getLikeCoinAPIFetch() {
+export function getLikeCoinAPIFetch({ timeout = API_FETCH_TIMEOUT_MS }: { timeout?: number } = {}) {
   const config = useRuntimeConfig()
   // Bound wedged requests (see createRetryingFetch) so a hung upstream can't
   // stall a caller indefinitely — the For You portrait fans out ~50 of these.
-  return createRetryingFetch({ baseURL: config.public.likeCoinAPIEndpoint, timeout: API_FETCH_TIMEOUT_MS })
+  return createRetryingFetch({ baseURL: config.public.likeCoinAPIEndpoint, timeout })
 }
 
 export function fetchLikerProfileInfo(
