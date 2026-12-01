@@ -24,7 +24,7 @@ export function getPublisherPageTitle({
 }) {
   if (isCurated) return ''
   const summary = truncateByCodePoints(
-    (description || '').replace(/\s+/g, ' ').trim(),
+    stripDescriptionLinks(description || '').replace(/\s+/g, ' ').trim(),
     PUBLISHER_PAGE_TITLE_DESCRIPTION_MAX_LENGTH,
   )
   return [displayName, summary, suffix].filter(Boolean).join(' - ')
