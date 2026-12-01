@@ -1107,7 +1107,7 @@
   "sticker_pack_cta_signal": "Add to Signal",
   "sticker_pack_cta_signal_coming_soon": "Add to Signal (coming soon)",
   "sticker_pack_cta_update_app": "Update App",
-  "sticker_pack_desktop_hint": "Open this link on your phone to add the stickers to WhatsApp.",
+  "sticker_pack_desktop_hint": "Open this link on your phone to add the stickers.",
   "sticker_pack_error_download_failed": "Could not download the stickers. Please check your connection and try again.",
   "sticker_pack_error_generic": "Could not add the stickers. Please try again later.",
   "sticker_pack_error_whatsapp_not_installed": "WhatsApp was not found. Please install WhatsApp, then come back to this page to add the stickers.",
