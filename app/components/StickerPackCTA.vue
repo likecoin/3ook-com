@@ -65,41 +65,53 @@
       />
     </template>
 
-    <div
-      v-else
-      class="flex flex-col tablet:max-laptop:flex-row items-center gap-3 tablet:max-laptop:gap-5"
-    >
-      <div class="size-40 shrink-0">
-        <LazyQRCode
-          :value="pageURL"
-          :label="$t('sticker_pack_qr_code_alt')"
+    <template v-else>
+      <p
+        class="text-sm text-muted"
+        v-text="$t('sticker_pack_desktop_hint')"
+      />
+      <UFieldGroup class="w-full">
+        <UInput
+          class="w-full"
+          :model-value="pageURL"
+          :aria-label="$t('sticker_pack_desktop_hint')"
+          size="xl"
+          readonly
+          @focus="($event.target as HTMLInputElement).select()"
         />
-      </div>
-      <div class="flex flex-col gap-3 w-full min-w-0">
-        <p
-          class="text-sm text-muted"
-          v-text="$t('sticker_pack_desktop_hint')"
+        <UButton
+          :aria-label="$t('share_button_hint_copy_link')"
+          icon="i-material-symbols-content-copy-outline-rounded"
+          color="neutral"
+          variant="outline"
+          size="xl"
+          @click="handleCopy"
         />
-        <UFieldGroup class="w-full">
-          <UInput
-            class="w-full"
-            :model-value="pageURL"
-            :aria-label="$t('sticker_pack_desktop_hint')"
-            size="xl"
-            readonly
-            @focus="($event.target as HTMLInputElement).select()"
-          />
+        <UModal
+          :title="$t('sticker_pack_qr_code_title')"
+          :description="$t('sticker_pack_qr_code_description')"
+          :ui="{ content: 'max-w-sm', body: 'flex justify-center' }"
+        >
           <UButton
-            :aria-label="$t('share_button_hint_copy_link')"
-            icon="i-material-symbols-content-copy-outline-rounded"
+            :aria-label="$t('sticker_pack_qr_code_button')"
+            icon="i-material-symbols-qr-code-rounded"
             color="neutral"
             variant="outline"
             size="xl"
-            @click="handleCopy"
+            @click="logClick('show_qr_code')"
           />
-        </UFieldGroup>
-      </div>
-    </div>
+
+          <template #body>
+            <div class="size-64">
+              <LazyQRCode
+                :value="pageURL"
+                :label="$t('sticker_pack_qr_code_alt')"
+              />
+            </div>
+          </template>
+        </UModal>
+      </UFieldGroup>
+    </template>
   </div>
 </template>
 
@@ -162,7 +174,7 @@ function getEventParams() {
   return { pack_id: packId.value, platform: appPlatform.value }
 }
 
-function logClick(action: 'add' | 'open_app' | 'download_app' | 'copy_link') {
+function logClick(action: 'add' | 'open_app' | 'download_app' | 'copy_link' | 'show_qr_code') {
   useLogEvent('sticker_pack_cta_click', { ...getEventParams(), action })
 }
 

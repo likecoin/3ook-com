@@ -244,6 +244,7 @@ describe('StickerPackCTA in browser', () => {
     expect(links).toHaveLength(1)
     const href = links[0]!.attributes('href')!
     expect(href).toMatch(/^intent:\/\/3ook\.com\/stickers\/test#Intent;scheme=https;package=land\.liker\.book3app;/)
+    expect(wrapper.text()).toContain('安裝後返回此頁，按「在 App 開啟」。')
     const fallbackURL = decodeURIComponent(href.match(/S\.browser_fallback_url=([^;]+);/)![1]!)
     expect(fallbackURL).toMatch(/^https:\/\/play\.google\.com\/store\/apps\/details\?id=land\.liker\.book3app&referrer=.*sticker_pack/)
   })
@@ -270,18 +271,20 @@ describe('StickerPackCTA in browser', () => {
     ])
   })
 
-  it('shows the page URL as a QR code on desktop only', async () => {
+  it('shows the page URL as a QR code once asked on desktop', async () => {
     setUserAgent(UA.desktop)
-    const desktop = await mountCTA()
-    const getQRCode = () => desktop.find(`img[alt="${t('sticker_pack_qr_code_alt')}"]`)
-    await vi.waitFor(() => expect(getQRCode().exists()).toBe(true))
-    const { renderSVG } = await import('uqr')
-    expect(decodeURIComponent(getQRCode().attributes('src')!))
-      .toBe(`data:image/svg+xml,${renderSVG('https://3ook.com/stickers/test', { border: 4 })}`)
+    const wrapper = await mountCTA()
+    const getQRCode = () => document.querySelector<HTMLImageElement>(`img[alt="${t('sticker_pack_qr_code_alt')}"]`)
+    expect(getQRCode()).toBeNull()
 
-    setUserAgent(UA.android)
-    const mobile = await mountCTA()
-    expect(mobile.find('img').exists()).toBe(false)
+    await wrapper.get(`button[aria-label="${t('sticker_pack_qr_code_button')}"]`).trigger('click')
+    await vi.waitFor(() => expect(getQRCode()).not.toBeNull())
+    const { renderSVG } = await import('uqr')
+    expect(decodeURIComponent(getQRCode()!.getAttribute('src')!))
+      .toBe(`data:image/svg+xml,${renderSVG('https://3ook.com/stickers/test', { border: 4 })}`)
+    expect(getLoggedEvents('sticker_pack_cta_click')).toEqual([
+      { pack_id: 'test', platform: 'web', action: 'show_qr_code' },
+    ])
   })
 
   it.each([
