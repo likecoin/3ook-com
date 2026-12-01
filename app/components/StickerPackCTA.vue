@@ -80,6 +80,7 @@
           @focus="($event.target as HTMLInputElement).select()"
         />
         <UButton
+          class="ring"
           :aria-label="$t('share_button_hint_copy_link')"
           icon="i-material-symbols-content-copy-outline-rounded"
           color="neutral"
@@ -93,6 +94,7 @@
           :ui="{ content: 'max-w-sm', body: 'flex justify-center' }"
         >
           <UButton
+            class="ring"
             :aria-label="$t('sticker_pack_qr_code_button')"
             icon="i-material-symbols-qr-code-rounded"
             color="neutral"
