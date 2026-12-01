@@ -270,6 +270,20 @@ describe('StickerPackCTA in browser', () => {
     ])
   })
 
+  it('shows the page URL as a QR code on desktop only', async () => {
+    setUserAgent(UA.desktop)
+    const desktop = await mountCTA()
+    const getQRCode = () => desktop.find(`img[alt="${t('sticker_pack_qr_code_alt')}"]`)
+    await vi.waitFor(() => expect(getQRCode().exists()).toBe(true))
+    const { renderSVG } = await import('uqr')
+    expect(decodeURIComponent(getQRCode().attributes('src')!))
+      .toBe(`data:image/svg+xml,${renderSVG('https://3ook.com/stickers/test', { border: 4 })}`)
+
+    setUserAgent(UA.android)
+    const mobile = await mountCTA()
+    expect(mobile.find('img').exists()).toBe(false)
+  })
+
   it.each([
     ['iOS', UA.ios, /^com\.3ook:/],
     ['Android', UA.android, /^intent:/],
