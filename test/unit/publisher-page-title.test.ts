@@ -33,6 +33,14 @@ describe('getPublisherPageTitle', () => {
       .toBe('Karen - 3ook.com 電子書')
   })
 
+  it('leaves URLs out and keeps link labels', () => {
+    expect(getPublisherPageTitle({
+      displayName: 'Press',
+      description: '歡迎 [官網](https://a.com) https://a.com/x',
+      suffix,
+    })).toBe('Press - 歡迎 官網 - 3ook.com 電子書')
+  })
+
   it('trims and collapses line breaks into single spaces', () => {
     expect(getPublisherPageTitle({
       displayName: 'Press',

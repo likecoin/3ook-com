@@ -46,18 +46,33 @@
       <h1
         :class="[
           'min-w-0 text-4xl tablet:text-5xl laptop:text-[3.5rem] text-highlighted font-black leading-tight wrap-anywhere',
-          accountDescription ? 'tablet:pt-3.5' : 'tablet:row-span-2 tablet:self-center',
+          accountDescriptionSegments.length ? 'tablet:pt-3.5' : 'tablet:row-span-2 tablet:self-center',
         ]"
         v-text="storeEntity.displayName"
       />
       <ExpandableContent
-        v-if="accountDescription"
+        v-if="accountDescriptionSegments.length"
         class="col-span-full tablet:col-span-1 tablet:col-start-2 mt-3.5 tablet:mt-1.5 max-w-155"
       >
-        <p
-          class="text-muted tablet:text-lg whitespace-pre-line"
-          v-text="accountDescription"
-        />
+        <p class="text-muted tablet:text-lg whitespace-pre-line wrap-anywhere">
+          <template
+            v-for="(segment, index) in accountDescriptionSegments"
+            :key="index"
+          >
+            <a
+              v-if="segment.href"
+              class="underline hover:text-highlighted"
+              :href="segment.href"
+              target="_blank"
+              rel="nofollow ugc noopener noreferrer"
+              v-text="segment.text"
+            />
+            <span
+              v-else
+              v-text="segment.text"
+            />
+          </template>
+        </p>
       </ExpandableContent>
     </header>
 
@@ -1001,12 +1016,17 @@ const entityDescription = computed(() => {
 
 // The account's own description introduces its storefront; an `?author=` or
 // `?publisher=` filter describes that entity from book metadata instead.
-const accountDescription = computed(() => (entity.value ? '' : storeEntity.value?.description || ''))
-const storeDescription = computed(() => entityDescription.value || accountDescription.value)
+const rawAccountDescription = computed(() => (entity.value ? '' : storeEntity.value?.description || ''))
+const plainAccountDescription = computed(() => stripDescriptionLinks(rawAccountDescription.value))
+const accountDescriptionSegments = computed<DescriptionSegment[]>(() => {
+  if (!isApp.value) return parseDescriptionLinks(rawAccountDescription.value)
+  return plainAccountDescription.value ? [{ text: plainAccountDescription.value }] : []
+})
+const storeDescription = computed(() => entityDescription.value || plainAccountDescription.value)
 
 const structuredDataEntity = computed(() => {
   if (entity.value) return entity.value
-  if (accountDescription.value) return { type: 'Organization' as const, name: storeEntity.value?.displayName || '' }
+  if (plainAccountDescription.value) return { type: 'Organization' as const, name: storeEntity.value?.displayName || '' }
   return null
 })
 
