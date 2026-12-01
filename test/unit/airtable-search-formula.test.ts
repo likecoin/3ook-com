@@ -12,6 +12,15 @@ describe('normalizeSearchTerm', () => {
     expect(normalizeSearchTerm('Dickens\' Stories: "Every" Child!')).toBe('dickensstorieseverychild')
   })
 
+  it('drops box-drawing dashes and other symbols', () => {
+    expect(normalizeSearchTerm('城市散步學──以香港作為起點')).toBe('城市散步學以香港作為起點')
+    expect(normalizeSearchTerm('★星之卡比♪')).toBe('星之卡比')
+  })
+
+  it('keeps math and currency symbols', () => {
+    expect(normalizeSearchTerm('C++ $100')).toBe('c++$100')
+  })
+
   it('folds full-width letters and digits to lowercase half-width', () => {
     expect(normalizeSearchTerm('ＡＢＣ１２３')).toBe('abc123')
   })
@@ -20,7 +29,7 @@ describe('normalizeSearchTerm', () => {
 describe('getFormulaForSearchTerm', () => {
   it('matches the normalized term against each field with punctuation stripped', () => {
     const formula = getFormulaForSearchTerm(' 《黃昏未晚》 ')
-    expect(formula).toContain('IF(SEARCH("黃昏未晚", REGEX_REPLACE(LOWER({Name}), "[\\\\p{P}\\\\p{Z}\\\\s]+", "")), 1)')
+    expect(formula).toContain('IF(SEARCH("黃昏未晚", REGEX_REPLACE(LOWER({Name}), "[\\\\p{P}\\\\p{Z}\\\\p{So}\\\\s]+", "")), 1)')
     expect(formula).toContain('{Author}')
   })
 
