@@ -1,4 +1,5 @@
 import type { LikerInfoResponseData } from '~~/shared/types/api'
+import { BOOKSTORE_API_BASE_PATH, MAX_BOOKSTORE_PAGE_SIZE } from '~~/shared/utils/bookstore'
 
 export function getLikeCoinAPIFetch({ timeout = API_FETCH_TIMEOUT_MS }: { timeout?: number } = {}) {
   const config = useRuntimeConfig()
@@ -141,4 +142,30 @@ export interface FetchBuyerMessageResponseData {
 export function fetchPurchaseMessagesByNFTClassId(nftClassId: string) {
   const fetch = getLikeCoinAPIFetch()
   return fetch<FetchBuyerMessageResponseData>(`/likernft/book/purchase/${nftClassId}/messages`)
+}
+
+export interface FetchBookstoreListResponseData {
+  list: BookstoreInfo[]
+}
+
+const LATEST_BOOKSTORE_LISTINGS_TIMEOUT_MS = 5_000
+
+// Tops up the indexer, which has the whole catalogue but is minutes behind on new books.
+// Newest listings come first, so one page covers that gap.
+export async function fetchLatestBookstoreListingsByOwnerWalletAddress(
+  walletAddress: string,
+  { ts }: { ts?: number } = {},
+) {
+  // The listing page waits on this, so fail fast rather than hold back the indexer's books.
+  const fetch = getLikeCoinAPIFetch({ timeout: LATEST_BOOKSTORE_LISTINGS_TIMEOUT_MS })
+  const { list } = await fetch<FetchBookstoreListResponseData>(`${BOOKSTORE_API_BASE_PATH}/list`, {
+    query: {
+      // Matched as an exact string upstream, where wallets are stored checksummed.
+      wallet: checksumEVMAddress(walletAddress),
+      limit: MAX_BOOKSTORE_PAGE_SIZE,
+      ts,
+    },
+    retry: 0,
+  })
+  return list
 }
