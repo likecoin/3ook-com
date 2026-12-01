@@ -28,6 +28,7 @@ describe('parseDescriptionLinks', () => {
     ['https://a.com/x_(y)', 'https://a.com/x_(y)'],
     ['[wiki](https://a.com/x_(y))', 'https://a.com/x_(y)'],
     ['https://a.com:8080/?', 'https://a.com:8080/'],
+    ['[聯絡](https://a.com/?text=Hello!)', 'https://a.com/?text=Hello!'],
   ])('finds where the URL ends in %s', (text, href) => {
     const segments = parseDescriptionLinks(text)
     expect(segments.map(segment => segment.href).filter(Boolean)).toEqual([href])
@@ -52,6 +53,7 @@ describe('stripDescriptionLinks', () => {
     ['[wiki](https://a.com/x_(y))', 'wiki'],
     ['第一行\nhttps://a.com', '第一行'],
     ['[https://a.com](https://a.com)', ''],
+    ['[官網 https://a.com](https://a.com)', '官網'],
     ['沒有連結', '沒有連結'],
   ])('strips %s', (text, expected) => {
     expect(stripDescriptionLinks(text)).toBe(expected)

@@ -1014,9 +1014,10 @@ const entityDescription = computed(() => {
 // `?publisher=` filter describes that entity from book metadata instead.
 const rawAccountDescription = computed(() => (entity.value ? '' : storeEntity.value?.description || ''))
 const plainAccountDescription = computed(() => stripDescriptionLinks(rawAccountDescription.value))
-const accountDescriptionSegments = computed(() =>
-  parseDescriptionLinks(isApp.value ? plainAccountDescription.value : rawAccountDescription.value),
-)
+const accountDescriptionSegments = computed<DescriptionSegment[]>(() => {
+  if (!isApp.value) return parseDescriptionLinks(rawAccountDescription.value)
+  return plainAccountDescription.value ? [{ text: plainAccountDescription.value }] : []
+})
 const storeDescription = computed(() => entityDescription.value || plainAccountDescription.value)
 
 const structuredDataEntity = computed(() => {
