@@ -373,7 +373,7 @@ export const useBookstoreStore = defineStore('bookstore', () => {
   }
 
   async function fetchSearchResults(
-    type: 'q' | 'author' | 'publisher' | 'owner_wallet' | 'publisher_wallet' | 'genre' | 'keyword',
+    type: 'q' | 'author' | 'publisher' | 'owner_wallet' | 'publisher_wallet' | 'genre' | 'keyword' | 'year',
     searchTerm: string,
     {
       isRefresh = false,
@@ -395,6 +395,9 @@ export const useBookstoreStore = defineStore('bookstore', () => {
       }
       else if (type === 'keyword') {
         await fetchProductListingSearch(fetchBookstoreCMSPublicationsByKeyword, searchTerm, queryKey, { isRefresh, isLibrary })
+      }
+      else if (type === 'year') {
+        await fetchProductListingSearch(fetchBookstoreCMSPublicationsByYear, searchTerm, queryKey, { isRefresh, isLibrary })
       }
       // A bare wallet lists what it owns on chain, a publisher's page what it lists in the store.
       else if (type === 'owner_wallet' || type === 'publisher_wallet') {
