@@ -1,0 +1,29 @@
+{
+  "identifier": "q-agent",
+  "name": "Q版特工",
+  "publisher": "突破出版社",
+  "trayImage": "tray.png",
+  "animated": true,
+  "imageDataVersion": "1",
+  "publisherWebsite": "https://3ook.com",
+  "stickers": [
+    { "image": "01.webp", "emojis": ["😔"], "accessibilityText": "冇心機" },
+    { "image": "02.webp", "emojis": ["💪"], "accessibilityText": "加油" },
+    { "image": "03.webp", "emojis": ["🙄"], "accessibilityText": "反白眼" },
+    { "image": "04.webp", "emojis": ["😉"], "accessibilityText": "單眼" },
+    { "image": "05.webp", "emojis": ["😎"], "accessibilityText": "型" },
+    { "image": "06.webp", "emojis": ["🙏"], "accessibilityText": "多謝" },
+    { "image": "07.webp", "emojis": ["😭"], "accessibilityText": "大喊" },
+    { "image": "08.webp", "emojis": ["😊"], "accessibilityText": "微笑" },
+    { "image": "09.webp", "emojis": ["😍"], "accessibilityText": "心心眼" },
+    { "image": "10.webp", "emojis": ["💔"], "accessibilityText": "心碎" },
+    { "image": "11.webp", "emojis": ["🤔"], "accessibilityText": "思考" },
+    { "image": "12.webp", "emojis": ["❤️"], "accessibilityText": "愛心" },
+    { "image": "13.webp", "emojis": ["👏"], "accessibilityText": "拍手" },
+    { "image": "14.webp", "emojis": ["🙏"], "accessibilityText": "拜託" },
+    { "image": "15.webp", "emojis": ["🔥"], "accessibilityText": "燃起來" },
+    { "image": "16.webp", "emojis": ["😂"], "accessibilityText": "笑到喊" },
+    { "image": "17.webp", "emojis": ["😅"], "accessibilityText": "苦笑" },
+    { "image": "18.webp", "emojis": ["👍"], "accessibilityText": "讚" }
+  ]
+}
