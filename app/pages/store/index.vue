@@ -64,7 +64,7 @@
     <!--
     Affiliate publisher drill-down: header chrome, not a grid section.
     The affiliate view loads only each publisher's first page,
-    so link to the full owner_wallet listing.
+    so link to each publisher's full listing.
     -->
     <section
       v-if="affiliateLikerId && affiliatePublishers.length"
@@ -82,7 +82,7 @@
         >
           <PillButton
             :label="publisher.name"
-            :to="localeRoute({ name: listingRouteName, query: { owner_wallet: publisher.wallet } })"
+            :to="getAffiliatePublisherRoute(publisher)"
           />
         </li>
       </ul>
@@ -411,8 +411,7 @@ const isPlusDiscountHidden = computed(() => {
 })
 if (import.meta.client) {
   watch(storefrontReferrerLikerId, (likerId) => {
-    if (!likerId || getAffiliateStoreConfigByLikerIdFromCache(queryCache, likerId)) return
-    fetchAffiliateStoreConfigThroughCache(queryCache, likerId).catch(() => {})
+    prefetchAffiliateStoreConfig(queryCache, likerId)
   }, { immediate: true })
 }
 
@@ -420,14 +419,19 @@ if (import.meta.client) {
 const queryWelcome = computed(() => getRouteQuery('welcome', ''))
 
 // Publisher drill-down links rendered as header chrome — the affiliate view only
-// loads each publisher's first page, so these point at the full owner_wallet list.
+// loads each publisher's first page, so these point at the full list.
 const affiliatePublisherWallets = computed(() =>
   (affiliateConfig.value?.active ? affiliateConfig.value.affiliatePublisherWallets : []))
-const affiliatePublisherInfoQueries = useLikerInfosByWalletAddressesQuery(affiliatePublisherWallets)
-const affiliatePublishers = computed(() => affiliatePublisherWallets.value.map((wallet, index) => ({
-  wallet,
-  name: affiliatePublisherInfoQueries.value[index]?.data?.displayName || shortenWalletAddress(wallet),
-})))
+const { publishers: affiliatePublishers } = useAffiliatePublishers(affiliatePublisherWallets)
+const { getPublisherStoreRoute } = usePublisherStoreRoute()
+function getAffiliatePublisherRoute(publisher: typeof affiliatePublishers.value[number]) {
+  return getPublisherStoreRoute({
+    ...publisher,
+    listingRouteName: listingRouteName.value,
+    // Entering another publisher's page would otherwise drop this affiliate as the referrer.
+    referrer: routeUserId.value ? formatLikerIdHandle(routeUserId.value) : undefined,
+  })
+}
 // Gate on a real voice so we never promise narration the affiliate doesn't offer.
 const isAffiliateCTAVisible = computed(() =>
   !!affiliateLikerId.value && !isPlusOrDevicePlus.value && affiliateHasVoices.value,
@@ -741,7 +745,6 @@ const searchResults = computed<BookstoreItemList | null>(() => {
       isFetchingItems: searchResults.isFetchingItems,
       hasFetchedItems: searchResults.hasFetchedItems,
       nextItemsKey: searchResults.nextItemsKey,
-      isPartial: searchResults.isPartial,
     }
   }
   return null
@@ -1507,11 +1510,9 @@ async function fetchTagItems({ isRefresh = false } = {}) {
 // (e.g. the infinite-scroll watcher) can avoid chaining a follow-up fetch —
 // and a second error modal — after a genuine failure.
 async function fetchItems({ lazy = false, isRefresh = false } = {}): Promise<boolean> {
-  // A listing missing a failed source's books is shown as is, then refetched on the next visit.
-  const shouldRetryPartial = lazy && isOnline.value && !!searchResults.value?.isPartial
   // Both halves carry weight: a restored listing has items but was never fetched
   // this session, and a fetched-but-empty listing must stay retryable.
-  if (lazy && !shouldRetryPartial && products.value.items.length > 0 && products.value.hasFetchedItems) {
+  if (lazy && products.value.items.length > 0 && products.value.hasFetchedItems) {
     return true
   }
   if (isSearchMode.value) {
@@ -1530,7 +1531,7 @@ async function fetchItems({ lazy = false, isRefresh = false } = {}): Promise<boo
           type as Parameters<typeof bookstoreStore.fetchSearchResults>[0],
           searchTerm,
           {
-            isRefresh: isRefresh || shouldRetryPartial,
+            isRefresh,
             isLibrary: isLibraryTab.value,
           },
         )
