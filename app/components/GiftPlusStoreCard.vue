@@ -48,7 +48,7 @@
         v-text="title"
       />
       <div
-        class="h-lh mt-[0.5lh] truncate leading-none text-xs text-toned"
+        class="h-lh mt-0.5 truncate text-xs text-toned"
         v-text="$t('store_gift_plus_card_description')"
       />
     </div>
