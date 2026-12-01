@@ -73,7 +73,7 @@
         v-text="bookName"
       />
 
-      <div class="h-lh mt-[0.5lh] truncate leading-none text-xs">
+      <div class="h-lh mt-0.5 truncate text-xs">
         <NuxtLink
           v-if="authorName"
           :to="bookInfo.getAuthorPageRoute({
