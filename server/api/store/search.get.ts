@@ -1,5 +1,3 @@
-import { FetchError } from 'ofetch'
-
 import { StoreSearchQuerySchema } from '~~/server/schemas/store'
 
 export default defineEventHandler(async (event) => {
@@ -17,26 +15,6 @@ export default defineEventHandler(async (event) => {
     return stripRecommendationMetadata(result)
   }
   catch (error) {
-    if (error instanceof FetchError) {
-      const { statusCode: code, data } = error
-      const type = data?.error?.type
-      if (code === 401 && type === 'AUTHENTICATION_REQUIRED') {
-        throw createError({
-          status: 401,
-          message: 'INVALID_API_SECRET',
-        })
-      }
-      if (code === 422) {
-        throw createError({
-          status: 422,
-          message: 'OFFSET_EXPIRED',
-        })
-      }
-    }
-    console.error(error)
-    throw createError({
-      statusCode: 500,
-      statusMessage: 'UNEXPECTED_ERROR',
-    })
+    throw createAirtableListingError(error)
   }
 })
