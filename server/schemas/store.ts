@@ -35,10 +35,8 @@ export const StoreProductsQuerySchema = v.object({
 export const StoreSearchQuerySchema = v.object({
   q: v.pipe(
     v.union([v.string(), v.array(v.string())]),
-    v.check(
-      val => !!(Array.isArray(val) ? val[0] : val)?.trim(),
-      'SEARCH_TERM_REQUIRED',
-    ),
+    v.transform(val => ((Array.isArray(val) ? val[0] : val) || '').trim()),
+    v.minLength(1, 'SEARCH_TERM_REQUIRED'),
   ),
   ...PaginationFields,
   ...LibraryFilterField,
