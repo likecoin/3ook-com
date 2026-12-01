@@ -190,8 +190,9 @@ function escapeFormulaString(value: string) {
   return value.replace(/[\\"]/g, '\\$&')
 }
 
-// Shared by JS and Airtable's RE2; \p{Z} catches the full-width space that RE2's \s misses.
-const SEARCH_IGNORED_CHARS_PATTERN = '[\\p{P}\\p{Z}\\s]+'
+// Shared by JS and Airtable's RE2; \p{Z} catches the full-width space that RE2's \s misses,
+// and \p{So} catches box-drawing dashes like ── used as title separators.
+const SEARCH_IGNORED_CHARS_PATTERN = '[\\p{P}\\p{Z}\\p{So}\\s]+'
 const SEARCH_IGNORED_CHARS_REGEX = new RegExp(SEARCH_IGNORED_CHARS_PATTERN, 'gu')
 const SEARCH_IGNORED_CHARS_FORMULA_PATTERN = escapeFormulaString(SEARCH_IGNORED_CHARS_PATTERN)
 
