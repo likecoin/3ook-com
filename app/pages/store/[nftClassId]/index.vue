@@ -104,13 +104,28 @@
                   :is-library="isLibrary"
                 />
               </li>
-              <li v-if="publishedDateLabel">
+              <li v-if="publishedDateParts.length">
                 <div v-text="$t('product_page_date_published_label')" />
                 <time
                   class="block py-2 font-medium text-highlighted"
                   :datetime="bookInfo.formattedPublishedDate.value"
-                  v-text="publishedDateLabel"
-                />
+                >
+                  <template
+                    v-for="(part, index) in publishedDateParts"
+                    :key="index"
+                  >
+                    <NuxtLink
+                      v-if="part.type === 'year' && publishedYearRoute"
+                      class="underline hover:text-primary"
+                      :to="publishedYearRoute"
+                      @click="handlePublishedYearClick"
+                    ><span v-text="part.value" /></NuxtLink>
+                    <span
+                      v-else
+                      v-text="part.value"
+                    />
+                  </template>
+                </time>
               </li>
             </ul>
           </div>
@@ -679,12 +694,13 @@ const { isApp } = useAppDetection()
 const nftClassId = computed(() => getRouteParam('nftClassId'))
 // The product page renders the owner, so it opts into fetching their profile.
 const bookInfo = useBookInfo({ nftClassId, isOwnerInfoEnabled: true })
-// datePublished is a calendar date parsed as UTC midnight,
-// so format in UTC to avoid showing the previous day west of GMT.
-const publishedDateLabel = computed(() => {
+const publishedDateParts = computed(() => {
   const date = bookInfo.publishedDate.value
-  if (!date) return ''
-  return new Intl.DateTimeFormat(locale.value, { dateStyle: 'long', timeZone: 'UTC' }).format(date)
+  return date ? getPublishedDateParts(date, locale.value) : []
+})
+const publishedYear = computed(() => {
+  const date = bookInfo.publishedDate.value
+  return date ? getPublishedYear(date) : ''
 })
 // A non-NFT product mints no token, so an on-chain ownership read would only fail.
 const { isOwner: isUserBookOwner } = useUserBookOwnership(
@@ -695,6 +711,17 @@ const { catchPlusReadingRemovedRedirect } = usePlusReadingRemovedNotice()
 
 const isLibrary = computed(() => getRouteBaseName(route) === 'library-nftClassId')
 const listingRouteName = computed(() => (isLibrary.value ? 'library' : 'store'))
+const publishedYearRoute = computed(() => {
+  if (!publishedYear.value) return undefined
+  return localeRoute({
+    name: listingRouteName.value,
+    query: {
+      year: publishedYear.value,
+      ll_medium: 'published-year',
+      ll_source: 'product-page',
+    },
+  })
+})
 
 const isPlusReadingEnabled = bookInfo.isPlusReadingEnabled
 
@@ -1776,6 +1803,10 @@ function calculateCustomPrice(editionPrice: number, tippingAmount: number | unde
 
 function handleGenreClick() {
   useLogEvent('genre_click', { genre: bookInfo.genre.value })
+}
+
+function handlePublishedYearClick() {
+  useLogEvent('published_year_click', { year: publishedYear.value })
 }
 
 function handleKeywordClick(keyword: string) {
