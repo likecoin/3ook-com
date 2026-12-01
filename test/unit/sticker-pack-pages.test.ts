@@ -103,6 +103,16 @@ describe('sticker pack page', () => {
     expect((await mountSuspended(StickerPackPage)).html()).not.toMatch(/signal/i)
   })
 
+  it.each([
+    [true, '/stickers'],
+    [false, undefined],
+  ])('with isListed %s, links back to %s', async (isListed, href) => {
+    mockState.packs = [createPack({ isListed })]
+    const wrapper = await mountSuspended(StickerPackPage)
+    const label = useNuxtApp().$i18n.t('sticker_pack_back_button')
+    expect(wrapper.findAll('a').find(a => a.attributes('aria-label') === label)?.attributes('href')).toBe(href)
+  })
+
   it('is indexable with canonical and OG once listed', async () => {
     mockState.packs = [createPack()]
     await mountSuspended(StickerPackPage)
@@ -135,6 +145,8 @@ describe('sticker pack list page', () => {
     mockState.packs = [createPack(), hidden]
     const wrapper = await mountSuspended(StickersPage)
 
+    expect(wrapper.text()).toContain('<i>3ook.com</i>・3 張貼紙')
+    expect(wrapper.findAll('img[loading="lazy"]')).toHaveLength(3)
     expect(wrapper.findAll('a[href^="/stickers/"]').map(a => a.attributes('href'))).toEqual(['/stickers/demo'])
     expect(wrapper.text()).toContain('<b>Demo</b> 📚')
     expect(getRobots()).toBeUndefined()

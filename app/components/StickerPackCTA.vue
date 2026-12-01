@@ -1,48 +1,25 @@
 <template>
-  <UCard :ui="{ body: 'flex flex-col gap-3' }">
+  <div
+    v-if="mode !== 'update-app'"
+    class="flex flex-col gap-3"
+  >
     <USkeleton
       v-if="!mode"
       class="h-10 w-full"
     />
 
-    <div v-else-if="mode === 'native'">
-      <UButton
-        :label="$t('sticker_pack_cta_add')"
-        icon="i-simple-icons-whatsapp"
-        size="xl"
-        :loading="isPending"
-        block
-        @click="handleAdd"
-      />
-      <div role="status">
-        <UAlert
-          v-if="notice"
-          class="mt-3"
-          :title="notice.text"
-          :color="notice.color"
-          variant="subtle"
-        />
-      </div>
-    </div>
-
-    <template v-else-if="mode === 'update-app'">
-      <p
-        class="text-sm text-muted"
-        v-text="$t('sticker_pack_update_app_hint')"
-      />
-      <UButton
-        :label="$t('sticker_pack_cta_update_app')"
-        :to="isAndroid ? googlePlayUrl : appStoreUrl"
-        target="_blank"
-        rel="noopener noreferrer"
-        size="xl"
-        block
-        @click="logClick('update_app')"
-      />
-    </template>
+    <UButton
+      v-else-if="mode === 'native'"
+      :label="$t('sticker_pack_cta_add')"
+      icon="i-simple-icons-whatsapp"
+      size="xl"
+      :loading="isPending"
+      block
+      @click="handleAdd"
+    />
 
     <template v-else-if="mode === 'ios'">
-      <div class="grid tablet:grid-cols-2 gap-3">
+      <div class="grid tablet:max-laptop:grid-cols-2 gap-3">
         <UButton
           :label="$t('sticker_pack_cta_open_app')"
           :to="getStickerPackAppSchemeURL(packId)"
@@ -98,11 +75,10 @@
         v-text="pageURL"
       />
     </template>
-  </UCard>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { useMounted } from '@vueuse/core'
 import type { StickerPack } from '~~/shared/types/sticker-pack'
 import type { StickerPackErrorCode, StickerPackResult } from '~/composables/use-whatsapp-stickers'
 
@@ -111,8 +87,10 @@ const props = defineProps<{ pack: StickerPack }>()
 const { t: $t } = useI18n()
 const config = useRuntimeConfig()
 const localePath = useLocalePath()
-const { isAndroid, isNativeBridge, appPlatform } = useAppDetection()
-const { isSupported, isPending, addPack } = useWhatsAppStickers()
+const toast = useToast()
+const { appPlatform } = useAppDetection()
+const mode = useStickerPackCTAMode()
+const { isPending, addPack } = useWhatsAppStickers()
 const { appStoreUrl, googlePlayUrl, params: downloadParams } = useAppDownloadUrls('sticker_pack')
 
 const packId = computed(() => props.pack.manifest.identifier)
@@ -120,46 +98,47 @@ const pageURL = computed(() => (
   `${config.public.baseURL}${localePath({ name: 'stickers-packId', params: { packId: packId.value } })}`
 ))
 
-// The server can't see the bridge or touch support,
-// so nothing is chosen until mount, which keeps hydration stable.
-const isMounted = useMounted()
-const mode = computed(() => {
-  if (!isMounted.value) return undefined
-  return getStickerPackCTAMode({
-    isNativeBridge: isNativeBridge.value,
-    isSupported: isSupported.value,
-    userAgent: navigator.userAgent,
-    maxTouchPoints: navigator.maxTouchPoints,
-  })
-})
-
-const result = ref<StickerPackResult>()
-
 const ERROR_MESSAGE_KEYS: Partial<Record<StickerPackErrorCode, string>> = {
   whatsapp_not_installed: 'sticker_pack_error_whatsapp_not_installed',
   download_failed: 'sticker_pack_error_download_failed',
 }
 
-const notice = computed(() => {
-  switch (result.value?.status) {
+let toastId: string | number | undefined
+
+function showResult({ status, code }: StickerPackResult) {
+  switch (status) {
     case 'handedOff':
-      return { text: $t('sticker_pack_status_handed_off'), color: 'info' as const }
+      toastId = toast.add({
+        title: $t('sticker_pack_status_handed_off'),
+        duration: 8000,
+        icon: 'i-material-symbols-info-rounded',
+        color: 'info',
+      }).id
+      break
     case 'added':
-      return { text: $t('sticker_pack_status_added'), color: 'success' as const }
-    case 'error': {
-      const key = ERROR_MESSAGE_KEYS[result.value.code || 'unknown'] || 'sticker_pack_error_generic'
-      return { text: $t(key), color: 'error' as const }
-    }
-    default:
-      return undefined
+      toastId = toast.add({
+        title: $t('sticker_pack_status_added'),
+        duration: 3000,
+        icon: 'i-material-symbols-check-circle',
+        color: 'success',
+      }).id
+      break
+    case 'error':
+      toastId = toast.add({
+        title: $t(ERROR_MESSAGE_KEYS[code || 'unknown'] || 'sticker_pack_error_generic'),
+        duration: 8000,
+        icon: 'i-material-symbols-error-circle-rounded',
+        color: 'error',
+      }).id
+      break
   }
-})
+}
 
 function getEventParams() {
   return { pack_id: packId.value, platform: appPlatform.value }
 }
 
-function logClick(action: 'add' | 'update_app' | 'open_app' | 'download_app') {
+function logClick(action: 'add' | 'open_app' | 'download_app') {
   useLogEvent('sticker_pack_cta_click', { ...getEventParams(), action })
 }
 
@@ -176,11 +155,11 @@ onBeforeUnmount(() => {
 async function handleAdd() {
   if (isPending.value) return
   logClick('add')
-  result.value = undefined
+  if (toastId !== undefined) toast.remove(toastId)
   const packResult = await addPack(packId.value)
   // Leaving the page settles the request too, which says nothing about the pack.
   if (isUnmounted) return
-  result.value = packResult
+  showResult(packResult)
   useLogEvent('sticker_pack_result', {
     ...getEventParams(),
     status: packResult.status,

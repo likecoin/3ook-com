@@ -4,11 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createStickerPack } from '../helpers/create-sticker-pack'
 import StickerPackCTA from '~/components/StickerPackCTA.vue'
 
-const { mockLogEvent, mockQuery } = vi.hoisted(() => ({
+const { mockLogEvent, mockQuery, mockToast } = vi.hoisted(() => ({
+  mockToast: { add: vi.fn(), remove: vi.fn() },
   mockLogEvent: vi.fn(),
   mockQuery: { value: {} as Record<string, string> },
 }))
 mockNuxtImport('useLogEvent', () => mockLogEvent)
+mockNuxtImport('useToast', () => () => mockToast)
 // Not a real route: the query middleware carries `app` into later navigations.
 mockNuxtImport('useRouteQuery', () => () => (key: string) => mockQuery.value[key] || '')
 
@@ -73,6 +75,8 @@ function getLoggedEvents(name: string) {
 beforeEach(() => {
   postMessage.mockClear()
   mockLogEvent.mockClear()
+  mockToast.add.mockReset().mockReturnValue({ id: 'toast' })
+  mockToast.remove.mockClear()
   mockQuery.value = {}
 })
 
@@ -112,8 +116,10 @@ describe('StickerPackCTA in app', () => {
     await tapAdd(wrapper)
     await sendResult({ status: 'handedOff' })
 
-    expect(wrapper.text()).toContain(t('sticker_pack_status_handed_off'))
-    expect(wrapper.text()).not.toContain(t('sticker_pack_status_added'))
+    expect(mockToast.add).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      title: t('sticker_pack_status_handed_off'),
+      color: 'info',
+    }))
     expect(getLoggedEvents('sticker_pack_result')).toEqual([
       { pack_id: 'test', platform: 'ios', status: 'handedOff', code: undefined },
     ])
@@ -125,8 +131,10 @@ describe('StickerPackCTA in app', () => {
     await tapAdd(wrapper)
     await sendResult({ status: 'added' })
 
-    expect(wrapper.text()).toContain(t('sticker_pack_status_added'))
-    expect(wrapper.text()).not.toContain(t('sticker_pack_status_handed_off'))
+    expect(mockToast.add).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      title: t('sticker_pack_status_added'),
+      color: 'success',
+    }))
     expect(getLoggedEvents('sticker_pack_result')[0]).toMatchObject({ platform: 'android', status: 'added' })
   })
 
@@ -135,18 +143,19 @@ describe('StickerPackCTA in app', () => {
     await tapAdd(wrapper)
     await sendResult({ status: 'cancelled' })
 
-    expect(wrapper.find('[role="status"]').text()).toBe('')
+    expect(mockToast.add).not.toHaveBeenCalled()
     expect(wrapper.get('button').attributes('disabled')).toBeUndefined()
     await tapAdd(wrapper)
     expect(getSent()).toHaveLength(2)
   })
 
-  it('clears the earlier status when tapped again', async () => {
+  it('dismisses the earlier toast when tapped again', async () => {
     const wrapper = await mountCTA()
     await tapAdd(wrapper)
     await sendResult({ status: 'error', code: 'download_failed' })
+    expect(mockToast.remove).not.toHaveBeenCalled()
     await tapAdd(wrapper)
-    expect(wrapper.find('[role="status"]').text()).toBe('')
+    expect(mockToast.remove).toHaveBeenCalledExactlyOnceWith('toast')
   })
 
   it.each([
@@ -159,7 +168,7 @@ describe('StickerPackCTA in app', () => {
     await tapAdd(wrapper)
     await sendResult({ status: 'error', code })
 
-    expect(wrapper.text()).toContain(t(key))
+    expect(mockToast.add).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: t(key), color: 'error' }))
     expect(getLoggedEvents('sticker_pack_result')).toEqual([
       { pack_id: 'test', platform: 'ios', status: 'error', code },
     ])
@@ -171,28 +180,16 @@ describe('StickerPackCTA in app', () => {
     mountedWrappers.splice(0).forEach(mounted => mounted.unmount())
     await flushPromises()
     expect(getLoggedEvents('sticker_pack_result')).toHaveLength(0)
+    expect(mockToast.add).not.toHaveBeenCalled()
   })
 })
 
 describe('StickerPackCTA in older app', () => {
-  it.each([
-    ['ios', APP_UA.ios, 'https://apps.apple.com/app/id6757783481?', 'ct=sticker_pack'],
-    ['android', APP_UA.android, 'https://play.google.com/store/apps/details?id=land.liker.book3app&', 'sticker_pack'],
-  ])('links to the %s store', async (platform, userAgent, storeURL, campaign) => {
-    setNative([], userAgent)
+  it('leaves updating to the alert', async () => {
+    setNative([])
     const wrapper = await mountCTA()
-
-    expect(wrapper.text()).toContain(t('sticker_pack_update_app_hint'))
-    const links = wrapper.findAll('a')
-    expect(links).toHaveLength(1)
-    expect(links[0]!.attributes('href')).toContain(storeURL)
-    expect(links[0]!.attributes('href')).toContain(campaign)
-
-    await links[0]!.trigger('click')
-    expect(getLoggedEvents('sticker_pack_cta_click')).toEqual([
-      { pack_id: 'test', platform, action: 'update_app' },
-    ])
-    expect(getSent()).toHaveLength(0)
+    expect(wrapper.find('a, button').exists()).toBe(false)
+    expect(wrapper.text()).toBe('')
   })
 })
 
@@ -208,7 +205,7 @@ describe('StickerPackCTA in browser', () => {
     expect(hrefs).toHaveLength(2)
     expect(hrefs[0]).toBe('com.3ook://stickers/test')
     expect(hrefs[1]).toMatch(/^https:\/\/apps\.apple\.com\/app\/id6757783481\?.*ct=sticker_pack/)
-    expect(wrapper.text()).toContain('需要 3ook.com app 1.3.5 或以上版本。安裝後打開 app，在書架頁頂可找到貼紙。')
+    expect(wrapper.text()).toContain('需要 3ook.com App 1.3.5 或以上版本。安裝後打開 App，在書架頁頂可找到貼紙。')
     expect(wrapper.text()).toContain(t('sticker_pack_ios_older_app_hint'))
   })
 
@@ -216,7 +213,7 @@ describe('StickerPackCTA in browser', () => {
     setUserAgent(UA.ios)
     const wrapper = await mountCTA({ ...PACK, isListed: false })
 
-    expect(wrapper.text()).toContain('需要 3ook.com app 1.3.5 或以上版本。安裝後返回此頁，按「在 app 開啟」。')
+    expect(wrapper.text()).toContain('需要 3ook.com App 1.3.5 或以上版本。安裝後返回此頁，按「在 App 開啟」。')
     expect(wrapper.text()).not.toContain('書架')
   })
 

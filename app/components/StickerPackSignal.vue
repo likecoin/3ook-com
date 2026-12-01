@@ -1,15 +1,13 @@
 <template>
-  <UCard>
-    <UButton
-      class="disabled:opacity-60"
-      v-bind="buttonProps"
-      icon="i-simple-icons-signal"
-      color="neutral"
-      variant="outline"
-      size="xl"
-      block
-    />
-  </UCard>
+  <UButton
+    class="disabled:opacity-60"
+    v-bind="buttonProps"
+    icon="i-simple-icons-signal"
+    color="neutral"
+    variant="outline"
+    size="xl"
+    block
+  />
 </template>
 
 <script setup lang="ts">
