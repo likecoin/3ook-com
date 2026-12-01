@@ -1,37 +1,18 @@
 <template>
+  <!-- The footer reserves the body's scrollbar width too, so both columns share their edges. -->
   <UModal
     :title="$t('reader_book_end_title')"
-    :close="false"
-    fullscreen
+    :fullscreen="!isDesktopScreen"
+    :close="{ size: 'lg' }"
     :ui="{
-      header: 'justify-center px-0 sm:px-0 pt-[max(--spacing(2),env(safe-area-inset-top))] pb-2',
-      body: 'p-0 sm:p-0',
-      footer: 'justify-center px-0 sm:px-0 pb-[max(--spacing(4),env(safe-area-inset-bottom))]',
+      header: 'sm:px-4 min-h-[calc(var(--ui-header-height)+env(safe-area-inset-top))] pt-[calc(--spacing(4)+env(safe-area-inset-top))]',
+      close: 'top-[calc(--spacing(2.5)+env(safe-area-inset-top))] end-2.5 size-11 justify-center',
+      body: 'p-0 sm:p-0 [scrollbar-gutter:stable]',
+      footer: 'shrink-0 justify-center px-0 sm:px-0 pb-[max(--spacing(4),env(safe-area-inset-bottom))] overflow-hidden [scrollbar-gutter:stable]',
     }"
   >
-    <!-- Replacing the header drops UModal's own title, so DialogTitle is rendered here. -->
-    <template #header>
-      <div class="relative flex items-center justify-center w-full max-w-lg px-2 min-h-11">
-        <UButton
-          class="absolute left-2 size-11 justify-center"
-          icon="i-material-symbols-close-rounded"
-          color="neutral"
-          variant="ghost"
-          size="lg"
-          :aria-label="$t('common_close')"
-          @click="emit('close', 'dismiss')"
-        />
-        <DialogTitle as-child>
-          <h2
-            class="text-highlighted font-semibold"
-            v-text="$t('reader_book_end_title')"
-          />
-        </DialogTitle>
-      </div>
-    </template>
-
     <template #body>
-      <div class="flex flex-col gap-7 w-full max-w-lg mx-auto px-4 pt-2 pb-6">
+      <div class="flex flex-col gap-7 w-full max-w-lg mx-auto px-4 py-6">
         <div class="flex flex-col items-center text-center">
           <BookCover
             class="w-24"
@@ -55,7 +36,7 @@
         </div>
 
         <div
-          v-if="isBorrowed"
+          v-if="isBorrowed && !isApp"
           class="flex items-center gap-3 p-4 rounded-xl bg-elevated"
         >
           <div class="flex-1 min-w-0">
@@ -106,6 +87,7 @@
             :feed="section.feed"
             :title="section.title"
             :is-library="isBorrowed"
+            is-price-hidden
             ll-medium="book-end"
             :ll-source="section.llSource"
             is-compact
@@ -138,7 +120,6 @@
 </template>
 
 <script setup lang="ts">
-import { DialogTitle } from 'reka-ui'
 import type { BookEndModalProps, BookEndModalResult } from './BookEndModal.props'
 
 const BOOKS_PER_SECTION = 3
@@ -154,7 +135,9 @@ const queryCache = useQueryCache()
 const bookInfo = useBookInfo({ nftClassId: toRef(props, 'nftClassId') })
 const { fetchBookRecommendations } = useBookRecommendations()
 const { getIsBookVisible } = useBookVisibility()
+// The app sells no paid books, so it also drops the purchase card.
 const { isApp } = useAppDetection()
+const isDesktopScreen = useDesktopScreen()
 
 const { getResizedImageURL } = useImageResize()
 const bookCoverSrc = computed(() => getResizedImageURL(bookInfo.coverSrc.value, { size: 300 }))

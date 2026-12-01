@@ -93,7 +93,7 @@
     <!-- Price info for store mode -->
     <div class="flex items-end justify-between mt-[0.5lh] text-highlighted">
       <div
-        v-if="!isLibrary && (!isApp || price === 0)"
+        v-if="!isPriceHidden && !isLibrary && (!isApp || price === 0)"
         class="flex flex-col min-w-0"
       >
         <div class="flex items-center h-lh">
@@ -215,6 +215,10 @@ const props = defineProps({
   isPlusDiscountHidden: {
     type: Boolean,
     default: undefined,
+  },
+  isPriceHidden: {
+    type: Boolean,
+    default: false,
   },
 })
 
