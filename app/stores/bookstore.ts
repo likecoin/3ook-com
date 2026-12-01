@@ -190,7 +190,7 @@ export const useBookstoreStore = defineStore('bookstore', () => {
       const result = await fetchBookstoreForYouProducts({ isLibrary })
       // The cached feed outlives an approval change, so publishing it before its
       // bookstore info lands would show a rejected book until the gate drops it.
-      await prefetchBookstoreInfo(queryCache, result.records.map(getCandidateClassId))
+      await prefetchRecommendedBookstoreInfo(queryCache, result.records.map(getCandidateClassId))
       if (!getIsEntryCurrent()) return
       entry.items = result.records
       entry.offset = undefined

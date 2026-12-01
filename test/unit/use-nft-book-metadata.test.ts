@@ -317,4 +317,28 @@ describe('use-nft-book-metadata', () => {
     // never-evicting Pinia maps this composable replaces.
     expect(entry?.options).toBeNull()
   })
+
+  it('rechecks a cached delisted recommendation against origin', async () => {
+    const nftClassId = nextClassId()
+    setBookstoreInfo(queryCache, nftClassId, null)
+    mockFetchAggregated.mockResolvedValue(makeAggregatedResponse())
+
+    await prefetchRecommendedBookstoreInfo(queryCache, [nftClassId])
+    await flushMicrotasks()
+
+    expect(mockFetchAggregated).toHaveBeenCalledOnce()
+    expect(mockFetchAggregated).toHaveBeenCalledWith(nftClassId, expect.objectContaining({ nocache: true }))
+    expect(getIsBookDelistedFromCache(queryCache, nftClassId)).toBe(false)
+  })
+
+  it('resolves an uncached recommendation once, without an origin recheck', async () => {
+    const nftClassId = nextClassId()
+    mockFetchAggregated.mockResolvedValue(makeAggregatedResponse({ bookstoreInfo: null }))
+
+    await prefetchRecommendedBookstoreInfo(queryCache, [nftClassId])
+
+    expect(mockFetchAggregated).toHaveBeenCalledOnce()
+    expect(mockFetchAggregated.mock.calls[0]![1]).not.toHaveProperty('nocache')
+    expect(getIsBookDelistedFromCache(queryCache, nftClassId)).toBe(true)
+  })
 })

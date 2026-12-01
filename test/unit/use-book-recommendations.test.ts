@@ -8,7 +8,7 @@ const { mockFetch, mockPrefetch } = vi.hoisted(() => ({
 
 mockNuxtImport('useUserSession', () => () => ({ loggedIn: ref(true), user: ref(null), session: ref({}), ready: ref(true), fetch: vi.fn() }))
 mockNuxtImport('fetchBookstoreForYouProducts', () => mockFetch)
-mockNuxtImport('prefetchBookstoreInfo', () => mockPrefetch)
+mockNuxtImport('prefetchRecommendedBookstoreInfo', () => mockPrefetch)
 
 beforeEach(() => {
   mockPrefetch.mockReset()

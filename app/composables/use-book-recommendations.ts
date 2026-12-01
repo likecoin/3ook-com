@@ -21,7 +21,7 @@ export function useBookRecommendations() {
     try {
       const result = await fetchBookstoreForYouProducts({ seed, limit, isLibrary })
       const nftClassIds = result.records.map(getCandidateClassId).filter(Boolean)
-      await prefetchBookstoreInfo(queryCache, nftClassIds)
+      await prefetchRecommendedBookstoreInfo(queryCache, nftClassIds)
       return {
         // Dropped here too: a surface may open on the count alone, before its grid can filter.
         nftClassIds: nftClassIds.filter(nftClassId => !getIsBookDelistedFromCache(queryCache, nftClassId)),
