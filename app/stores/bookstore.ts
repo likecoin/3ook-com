@@ -349,7 +349,7 @@ export const useBookstoreStore = defineStore('bookstore', () => {
   }
 
   async function fetchSearchResults(
-    type: 'q' | 'author' | 'publisher' | 'owner_wallet' | 'genre' | 'keyword',
+    type: 'q' | 'author' | 'publisher' | 'owner_wallet' | 'genre' | 'keyword' | 'year',
     searchTerm: string,
     {
       isRefresh = false,
@@ -371,6 +371,9 @@ export const useBookstoreStore = defineStore('bookstore', () => {
       }
       else if (type === 'keyword') {
         await fetchProductListingSearch(fetchBookstoreCMSPublicationsByKeyword, searchTerm, queryKey, { isRefresh, isLibrary })
+      }
+      else if (type === 'year') {
+        await fetchProductListingSearch(fetchBookstoreCMSPublicationsByYear, searchTerm, queryKey, { isRefresh, isLibrary })
       }
       else if (type === 'owner_wallet') {
         if (checkIsEVMAddress(searchTerm)) {
