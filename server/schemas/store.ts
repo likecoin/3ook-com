@@ -36,7 +36,7 @@ export const StoreSearchQuerySchema = v.object({
   q: v.pipe(
     v.union([v.string(), v.array(v.string())]),
     v.check(
-      val => !!(Array.isArray(val) ? val[0] : val),
+      val => !!(Array.isArray(val) ? val[0] : val)?.trim(),
       'SEARCH_TERM_REQUIRED',
     ),
   ),
