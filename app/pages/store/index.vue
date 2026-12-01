@@ -855,9 +855,8 @@ const baseProducts = computed<BookstoreItemList>(() => {
     staking.items.forEach((item) => {
       const bookInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, item.nftClassId)
       // The indexer ranks every book NFT on chain, listed here or not, so drop the
-      // ones the bookstore resolved as absent (never listed, or pending review).
-      if (bookInfo === null) return
-      if (bookInfo?.isHidden) return
+      // ones the bookstore does not list publicly.
+      if (getIsBookDelistedFromCache(queryCache, item.nftClassId)) return
       if (shouldFilterAdultOnly(bookInfo)) return
       if (getIsRegionRestricted(bookInfo?.restrictedTerritories)) return
       items.push({
@@ -885,8 +884,9 @@ const baseProducts = computed<BookstoreItemList>(() => {
   // feed's Airtable-sourced pools carry neither — hence the cache fallback here.
   if (isForYouTagId.value) {
     items = filterKeepingIdentity(items, (item) => {
-      const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, item.classId || item.id || '')
-      return !bookstoreInfo?.isHidden
+      const nftClassId = item.classId || item.id || ''
+      const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, nftClassId)
+      return !getIsBookDelistedFromCache(queryCache, nftClassId)
         && !getIsRegionRestricted(bookstoreInfo?.restrictedTerritories)
     })
   }

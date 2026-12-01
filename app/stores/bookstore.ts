@@ -188,6 +188,9 @@ export const useBookstoreStore = defineStore('bookstore', () => {
     try {
       entry.isFetching = true
       const result = await fetchBookstoreForYouProducts({ isLibrary })
+      // The cached feed outlives an approval change, so publishing it before its
+      // bookstore info lands would show a rejected book until the gate drops it.
+      await prefetchRecommendedBookstoreInfo(queryCache, result.records.map(getCandidateClassId))
       if (!getIsEntryCurrent()) return
       entry.items = result.records
       entry.offset = undefined
@@ -214,11 +217,8 @@ export const useBookstoreStore = defineStore('bookstore', () => {
     const queryKey = getBookstoreScopedKey(query, isLibrary)
     const items
       = (bookstoreSearchResultsByQueryMap.value[queryKey]?.items || [])
-        .filter((item) => {
-          // Reactive cache read: the filter re-runs as book infos land.
-          const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, item.classId)
-          return bookstoreInfo !== null && !bookstoreInfo?.isHidden
-        })
+        // Reactive cache read: the filter re-runs as book infos land.
+        .filter(item => !getIsBookDelistedFromCache(queryCache, item.classId))
     return {
       items,
       isFetchingItems: bookstoreSearchResultsByQueryMap.value[queryKey]?.isFetching || false,

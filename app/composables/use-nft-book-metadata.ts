@@ -76,6 +76,13 @@ export function getBookstoreInfoByNFTClassIdFromCache(
   return queryCache.getQueryData<BookstoreInfo | null>(getBookstoreInfoQueryKey(nftClassId))
 }
 
+// null is a resolved "no public listing" (rejected, pending review or never listed).
+// undefined is merely unresolved and keeps the book: a failed fetch must not blank a surface.
+export function getIsBookDelistedFromCache(queryCache: QueryCache, nftClassId: string): boolean {
+  const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, nftClassId)
+  return bookstoreInfo === null || !!bookstoreInfo?.isHidden
+}
+
 export function getIsBookstorePendingReviewFromCache(
   queryCache: QueryCache,
   nftClassId: string,
@@ -270,6 +277,21 @@ export function prefetchBookstoreInfo(queryCache: QueryCache, nftClassIds: strin
   const pendingIds = [...new Set(nftClassIds.map(id => normalizeNFTClassId(id)).filter(Boolean))]
     .filter(id => getBookstoreInfoByNFTClassIdFromCache(queryCache, id) === undefined)
   return Promise.all(pendingIds.map(id => prefetchBookstoreInfoById(queryCache, id)))
+}
+
+// As above, but also rechecks against origin in the background, what was cached and what is delisted:
+// a delisted book mounts no card to heal its own entry, so a re-approved one would stay out.
+export async function prefetchRecommendedBookstoreInfo(queryCache: QueryCache, nftClassIds: string[]) {
+  revalidateNFTClassAggregatedMetadata(
+    queryCache,
+    nftClassIds.filter(id => getBookstoreInfoByNFTClassIdFromCache(queryCache, id) !== undefined),
+  )
+  await prefetchBookstoreInfo(queryCache, nftClassIds)
+  // The prefetch may be answered by the CDN's day-old body.
+  revalidateNFTClassAggregatedMetadata(
+    queryCache,
+    nftClassIds.filter(id => getIsBookDelistedFromCache(queryCache, id)),
+  )
 }
 
 export async function ensureNFTClassAggregatedMetadataThroughCache(
