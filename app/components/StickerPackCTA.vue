@@ -69,11 +69,12 @@
       v-else
       class="flex flex-col tablet:max-laptop:flex-row items-center gap-3 tablet:max-laptop:gap-5"
     >
-      <LazyQRCode
-        class="size-40 shrink-0"
-        :value="pageURL"
-        :label="$t('sticker_pack_qr_code_alt')"
-      />
+      <div class="size-40 shrink-0">
+        <LazyQRCode
+          :value="pageURL"
+          :label="$t('sticker_pack_qr_code_alt')"
+        />
+      </div>
       <div class="flex flex-col gap-3 w-full min-w-0">
         <p
           class="text-sm text-muted"

@@ -1,6 +1,6 @@
 <template>
   <img
-    class="aspect-square rounded-lg"
+    class="size-full rounded-lg"
     :src="src"
     :alt="label"
   >
