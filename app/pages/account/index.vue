@@ -58,10 +58,9 @@
 
     <AccountCreatorCard />
 
-    <section class="space-y-3">
-      <UCard :ui="{ body: '!p-0 divide-y-1 divide-(--ui-border) *:not-last:rounded-b-none' }">
+    <section v-if="isStickersItemVisible">
+      <UCard :ui="{ body: '!p-0' }">
         <UButton
-          v-if="isStickersItemVisible"
           :label="$t('stickers_page_title')"
           :to="localeRoute({ name: 'stickers' })"
           variant="link"
@@ -72,7 +71,11 @@
           block
           :ui="{ base: 'px-4 py-3' }"
         />
+      </UCard>
+    </section>
 
+    <section class="space-y-3">
+      <UCard :ui="{ body: '!p-0 divide-y-1 divide-(--ui-border) *:first:rounded-b-none' }">
         <UButton
           :label="$t('account_page_contact_support')"
           variant="link"
