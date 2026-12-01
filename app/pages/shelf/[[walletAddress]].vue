@@ -35,7 +35,6 @@
     </header>
 
     <main class="flex flex-col items-center grow w-full max-w-[1440px] mx-auto px-4 laptop:px-12 pb-16">
-      <StickerPackBanner class="mt-4" />
       <UAlert
         v-if="shelfNotice"
         class="w-full mt-4"

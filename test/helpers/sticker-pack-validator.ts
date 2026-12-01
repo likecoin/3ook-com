@@ -17,7 +17,6 @@ const IDENTIFIER_PATTERN = /^[A-Za-z0-9_.-]{1,128}$/
 // Plain names only, so that URL resolution in the app gives the file checked here.
 const STICKER_FILE_NAME_PATTERN = /^[\w-][\w.-]*\.webp$/
 const TRAY_FILE_NAME_PATTERN = /^[\w-][\w.-]*\.png$/
-const DATE_WITH_OFFSET_PATTERN = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(?:Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/
 const PNG_SIGNATURE = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
 
 type ReadFile = (name: string) => Uint8Array
@@ -230,14 +229,6 @@ export function validateStickerPack(manifest: StickerPackManifest, readFile: Rea
   return errors
 }
 
-function isDateWithOffset(value: string): boolean {
-  const local = DATE_WITH_OFFSET_PATTERN.exec(value)?.[1]
-  if (!local) return false
-  // Date rolls a missing day over (Feb 30 is Mar 2), so the parts must survive a round trip.
-  const date = new Date(`${local}Z`)
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 16) === local.slice(0, 16)
-}
-
 /** Checks the settings only the website uses. */
 export function validateStickerPackEntry(pack: StickerPack): string[] {
   const { manifest: { identifier }, libraryPath, signal } = pack
@@ -247,12 +238,6 @@ export function validateStickerPackEntry(pack: StickerPack): string[] {
   }
   if (signal?.packURL !== undefined && !isSignalPackURL(signal.packURL)) {
     errors.push(`${identifier}: invalid signal.packURL`)
-  }
-  for (const key of ['startsAt', 'endsAt'] as const) {
-    const date = pack[key]
-    if (date !== undefined && !isDateWithOffset(date)) {
-      errors.push(`${identifier}: invalid ${key}`)
-    }
   }
   return errors
 }

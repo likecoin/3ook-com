@@ -21,10 +21,6 @@ export interface StickerPack {
   manifest: StickerPackManifest
   isListed: boolean
   libraryPath?: string
-  /** ISO 8601 with timezone offset. */
-  startsAt?: string
-  /** ISO 8601 with timezone offset. */
-  endsAt?: string
   /** Shown as coming soon until packURL is set. */
   signal?: { packURL?: string }
 }

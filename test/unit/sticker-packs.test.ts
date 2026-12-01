@@ -57,7 +57,6 @@ describe('sticker packs', () => {
     expect(pack).toMatchObject({
       isListed: false,
       libraryPath: '/library?q=Q版特工',
-      endsAt: '2026-12-31T23:59:59+08:00',
       signal: {},
       manifest: { name: 'Q版特工', publisher: '突破出版社', animated: true },
     })
@@ -428,45 +427,6 @@ describe('validateStickerPackEntry', () => {
     `javascript:alert(1)//${SIGNAL_PACK_URL}`,
   ])('rejects Signal pack URL %j', (packURL) => {
     expect(validateStickerPackEntry({ ...entry, signal: { packURL } })).toEqual(['demo: invalid signal.packURL'])
-  })
-
-  it.each(['startsAt', 'endsAt'])('requires a real date with offset for %s', (key) => {
-    const validDates = [
-      '2026-12-31T23:59:59+08:00',
-      '2026-12-31T15:59:59Z',
-      '2026-12-31T15:59:59.000Z',
-      '2026-12-31T15:59-03:30',
-      '2028-02-29T00:00:00+08:00',
-      undefined,
-    ]
-    for (const value of validDates) {
-      expect(validateStickerPackEntry({ ...entry, [key]: value }), value).toEqual([])
-    }
-    const invalidDates = ['', '2026-12-31', '2026-12-31T23:59:59', '2026-13-01T00:00:00+08:00', 'soon']
-    for (const value of invalidDates) {
-      expect(validateStickerPackEntry({ ...entry, [key]: value }), value).toEqual([`demo: invalid ${key}`])
-    }
-  })
-
-  it.each(['startsAt', 'endsAt'])('rejects dates that do not exist for %s', (key) => {
-    const dates = [
-      '2026-02-30T00:00:00+08:00',
-      '2026-04-31T00:00:00+08:00',
-      '2027-02-29T00:00:00+08:00',
-      '2026-00-10T00:00:00+08:00',
-      '2026-01-00T00:00:00+08:00',
-      '2026-12-31T24:00:00+08:00',
-      '2026-12-31T25:00:00+08:00',
-      '2026-12-31T23:60:00+08:00',
-      '2026-12-31T23:59:60+08:00',
-      '2026-12-31T23:59:59+24:00',
-      '2026-12-31T23:59:59+15:00',
-      '2026-12-31T23:59:59+08:60',
-      '2026-12-31T23:59:59+0800',
-    ]
-    for (const value of dates) {
-      expect(validateStickerPackEntry({ ...entry, [key]: value }), value).toEqual([`demo: invalid ${key}`])
-    }
   })
 
   it('rejects duplicate identifiers', () => {

@@ -205,16 +205,16 @@ describe('StickerPackCTA in browser', () => {
     expect(hrefs).toHaveLength(2)
     expect(hrefs[0]).toBe('com.3ook://stickers/test')
     expect(hrefs[1]).toMatch(/^https:\/\/apps\.apple\.com\/app\/id6757783481\?.*ct=sticker_pack/)
-    expect(wrapper.text()).toContain('需要 3ook.com App 1.3.5 或以上版本。安裝後打開 App，在書架頁頂可找到貼紙。')
+    expect(wrapper.text()).toContain('需要 3ook.com App 1.3.5 或以上版本。安裝後打開 App，在帳戶頁可找到貼紙。')
     expect(wrapper.text()).toContain(t('sticker_pack_ios_older_app_hint'))
   })
 
-  it('sends iOS users back to this page for a pack that is not on Shelf', async () => {
+  it('sends iOS users back to this page for a pack that is not on the list', async () => {
     setUserAgent(UA.ios)
     const wrapper = await mountCTA({ ...PACK, isListed: false })
 
     expect(wrapper.text()).toContain('需要 3ook.com App 1.3.5 或以上版本。安裝後返回此頁，按「在 App 開啟」。')
-    expect(wrapper.text()).not.toContain('書架')
+    expect(wrapper.text()).not.toContain('帳戶')
   })
 
   it('logs the store download of iOS like other download buttons', async () => {

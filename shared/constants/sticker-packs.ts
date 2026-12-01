@@ -36,7 +36,6 @@ export const stickerPacks: StickerPack[] = [
     manifest: qAgentManifest as StickerPackManifest,
     isListed: false,
     libraryPath: '/library?q=Q版特工',
-    endsAt: '2026-12-31T23:59:59+08:00',
     signal: {},
   },
 ]

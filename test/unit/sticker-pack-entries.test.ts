@@ -3,15 +3,10 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { createStickerPack } from '../helpers/create-sticker-pack'
 import type { StickerPack } from '~~/shared/types/sticker-pack'
 import { stickerPacks } from '~~/shared/constants/sticker-packs'
-import StickerPackBanner from '~/components/StickerPackBanner.vue'
 import AccountPage from '~/pages/account/index.vue'
 
-const { mockState, mockLogEvent } = vi.hoisted(() => ({
-  mockState: { isNativeBridge: true },
-  mockLogEvent: vi.fn(),
-}))
+const { mockState } = vi.hoisted(() => ({ mockState: { isNativeBridge: true } }))
 
-mockNuxtImport('useLogEvent', () => mockLogEvent)
 mockNuxtImport('useAppDetection', () => () => ({
   isApp: computed(() => mockState.isNativeBridge),
   isIOS: computed(() => true),
@@ -30,7 +25,7 @@ mockNuxtImport('useNativeIAP', () => () => ({ canStartSubscribeFlow: ref(false) 
 mockNuxtImport('useSubscriptionModal', () => () => ({}))
 
 function createPack(id: string, overrides: Parameters<typeof createStickerPack>[1] = {}) {
-  return createStickerPack({ identifier: id, name: `<b>${id}</b>` }, overrides)
+  return createStickerPack({ identifier: id }, overrides)
 }
 
 const originalPacks = [...stickerPacks]
@@ -42,8 +37,8 @@ function setPacks(packs: StickerPack[]) {
 
 const wrappers: { unmount: () => void }[] = []
 
-async function mountEntry(component: typeof StickerPackBanner | typeof AccountPage) {
-  const wrapper = await mountSuspended(component, {
+async function mountAccountPage() {
+  const wrapper = await mountSuspended(AccountPage, {
     global: {
       stubs: {
         AccountAvatarSection: true,
@@ -63,9 +58,7 @@ async function mountEntry(component: typeof StickerPackBanner | typeof AccountPa
 }
 
 beforeEach(() => {
-  localStorage.clear()
-  mockLogEvent.mockClear()
-  setPacks([createPack('a'), createPack('b')])
+  setPacks([createPack('a')])
   mockState.isNativeBridge = true
 })
 
@@ -77,50 +70,12 @@ afterAll(() => {
   setPacks(originalPacks)
 })
 
-describe('sticker pack banner', () => {
-  it('links to the pack and shows its name as text', async () => {
-    const wrapper = await mountEntry(StickerPackBanner)
-    expect(wrapper.text()).toContain('<b>a</b>')
-    expect(wrapper.find('b').exists()).toBe(false)
-    const link = wrapper.get('a[href="/stickers/a"]')
-    expect(link.text()).toBe(useNuxtApp().$i18n.t('sticker_pack_banner_cta'))
-
-    await link.trigger('click')
-    expect(mockLogEvent).toHaveBeenCalledWith('sticker_pack_banner_cta_click', { pack_id: 'a', platform: 'ios' })
-  })
-
-  it('gives way to the next pack when dismissed, then to nothing', async () => {
-    const wrapper = await mountEntry(StickerPackBanner)
-    await wrapper.get('button').trigger('click')
-    expect(mockLogEvent).toHaveBeenCalledWith('sticker_pack_banner_dismiss', { pack_id: 'a', platform: 'ios' })
-    expect(wrapper.find('a[href="/stickers/a"]').exists()).toBe(false)
-    expect(wrapper.find('a[href="/stickers/b"]').exists()).toBe(true)
-
-    await wrapper.get('button').trigger('click')
-    expect(wrapper.find('a, button').exists()).toBe(false)
-  })
-
-  it.each([
-    ['outside the app', () => { mockState.isNativeBridge = false }],
-    ['with no listed pack', () => { setPacks([createPack('a', { isListed: false })]) }],
-  ])('renders nothing %s', async (_, arrange) => {
-    arrange()
-    const wrapper = await mountEntry(StickerPackBanner)
-    expect(wrapper.find('a, button').exists()).toBe(false)
-  })
-})
-
 describe('account page item', () => {
   async function hasItem() {
-    return (await mountEntry(AccountPage)).find('a[href="/stickers"]').exists()
+    return (await mountAccountPage()).find('a[href="/stickers"]').exists()
   }
 
   it('is shown in the app while a pack is listed', async () => {
-    expect(await hasItem()).toBe(true)
-  })
-
-  it('stays after every pack is dismissed', async () => {
-    localStorage.setItem('3ook_sticker_pack_banner_dismissed', '["a","b"]')
     expect(await hasItem()).toBe(true)
   })
 
