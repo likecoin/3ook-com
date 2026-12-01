@@ -3,7 +3,11 @@ import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { createPinia, setActivePinia } from 'pinia'
 import { useQueryCache } from '@pinia/colada'
 
-import { getBookstoreInfoByNFTClassIdFromCache, setBookstoreInfo } from '~/composables/use-nft-book-metadata'
+import {
+  getBookstoreInfoByNFTClassIdFromCache,
+  setBookstoreInfo,
+  setBookstorePendingReview,
+} from '~/composables/use-nft-book-metadata'
 import { useBookstoreStore } from '~/stores/bookstore'
 
 const { mockFetchAll, mockFetchListings, mockPrefetch } = vi.hoisted(() => ({
@@ -136,10 +140,13 @@ describe('owner_wallet search local pagination', () => {
       const cached = makeListing('0xcached-book', '2020-01-01') as unknown as BookstoreInfo
       setBookstoreInfo(queryCache, '0xcached-book', cached)
       setBookstoreInfo(queryCache, '0xnewly-listed', null)
+      setBookstoreInfo(queryCache, '0xpending-review', null)
+      setBookstorePendingReview(queryCache, '0xpending-review', true)
       mockFetchListings.mockResolvedValue([
         makeListing('0xseeded-book'),
         makeListing('0xcached-book'),
         makeListing('0xnewly-listed'),
+        makeListing('0xpending-review'),
       ])
 
       await store.fetchSearchResults('publisher_wallet', WALLET, { isRefresh: true })
@@ -147,6 +154,7 @@ describe('owner_wallet search local pagination', () => {
       expect(getBookstoreInfoByNFTClassIdFromCache(queryCache, '0xseeded-book')).toMatchObject({ name: 'Listing 0xseeded-book' })
       expect(getBookstoreInfoByNFTClassIdFromCache(queryCache, '0xcached-book')).toEqual(cached)
       expect(getBookstoreInfoByNFTClassIdFromCache(queryCache, '0xnewly-listed')).toBeTruthy()
+      expect(getBookstoreInfoByNFTClassIdFromCache(queryCache, '0xpending-review')).toBeNull()
     })
 
     it('queries the API with a timestamp rounded to the minute', async () => {

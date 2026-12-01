@@ -326,9 +326,13 @@ export const useBookstoreStore = defineStore('bookstore', () => {
   async function fetchPublisherNFTClasses(walletAddress: string): Promise<NFTClassListingItem[]> {
     const listings = await fetchAllBookstoreListingsByOwnerWalletAddress(walletAddress, { ts: getTimestampRoundedToMinute() })
     // Each listing is the book's full info, so seed it to spare one request per row.
-    // Info already there may be fresher than this CDN-cached list; a cached absence is not.
+    // Info already there may be fresher than this CDN-cached list, as may a pending review,
+    // but any other cached absence predates the listing.
     for (const listing of listings) {
-      if (getBookstoreInfoByNFTClassIdFromCache(queryCache, listing.classId)) continue
+      if (
+        getBookstoreInfoByNFTClassIdFromCache(queryCache, listing.classId)
+        || getIsBookstorePendingReviewFromCache(queryCache, listing.classId)
+      ) continue
       setBookstoreInfo(queryCache, listing.classId, listing)
     }
     return listings.map(({ classId, name, productImageUrl, datePublished }) => ({
