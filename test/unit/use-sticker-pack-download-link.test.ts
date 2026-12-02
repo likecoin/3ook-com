@@ -148,6 +148,25 @@ describe('useStickerPackDownloadLink', () => {
     expect(mockLogEvent).not.toHaveBeenCalled()
   })
 
+  it('sends readers back to the sticker link when WhatsApp is missing', async () => {
+    setNative(['whatsappStickers'])
+    await mountHost()
+    window.dispatchEvent(new CustomEvent('nativeBridgeEvent', {
+      detail: {
+        type: 'whatsappStickerPackResult',
+        requestId: getSent()[0].requestId,
+        status: 'error',
+        code: 'whatsapp_not_installed',
+      },
+    }))
+    await flushPromises()
+
+    expect(mockToast.add).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      title: t('sticker_pack_download_link_error_whatsapp_not_installed'),
+      color: 'error',
+    }))
+  })
+
   it('asks an older app to update', async () => {
     setNative([])
     await mountHost()

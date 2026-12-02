@@ -5,8 +5,12 @@ const ERROR_MESSAGE_KEYS: Partial<Record<StickerPackErrorCode, string>> = {
   download_failed: 'sticker_pack_error_download_failed',
 }
 
-export function useStickerPackResultToast() {
+// Callers outside the sticker page override error messages that point back to it.
+export function useStickerPackResultToast(
+  errorMessageKeys: Partial<Record<StickerPackErrorCode, string>> = {},
+) {
   const { t: $t } = useI18n()
+  const messageKeys = { ...ERROR_MESSAGE_KEYS, ...errorMessageKeys }
 
   return function getStickerPackResultToast({ status, code }: StickerPackResult) {
     switch (status) {
@@ -26,7 +30,7 @@ export function useStickerPackResultToast() {
         }
       case 'error':
         return {
-          title: $t(ERROR_MESSAGE_KEYS[code || 'unknown'] || 'sticker_pack_error_generic'),
+          title: $t(messageKeys[code || 'unknown'] || 'sticker_pack_error_generic'),
           duration: 8000,
           icon: 'i-material-symbols-error-circle-rounded',
           color: 'error' as const,
