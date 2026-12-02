@@ -131,6 +131,23 @@ describe('useStickerPackDownloadLink', () => {
     expect(getLoggedEvents('sticker_pack_result')).toEqual([])
   })
 
+  it('does not open WhatsApp when the page is left while the link is cleared', async () => {
+    setNative(['whatsappStickers'])
+    let finishNavigation = () => {}
+    mockNavigateTo.mockReturnValueOnce(new Promise<void>((resolve) => {
+      finishNavigation = resolve
+    }))
+    mockQuery.value = { sticker_whatsapp: 'q-agent' }
+    const wrapper = await mountSuspended(Host)
+    await flushPromises()
+    wrapper.unmount()
+    finishNavigation()
+    await flushPromises()
+
+    expect(getSent()).toHaveLength(0)
+    expect(mockLogEvent).not.toHaveBeenCalled()
+  })
+
   it('asks an older app to update', async () => {
     setNative([])
     await mountHost()
@@ -157,11 +174,11 @@ describe('useStickerPackDownloadLink', () => {
     ])
   })
 
-  it('tells desktop readers to use their phone', async () => {
+  it('tells desktop readers to use their phone and keeps the link whole', async () => {
     setUserAgent(UA.desktop)
     await mountHost()
 
-    expect(mockNavigateTo).toHaveBeenCalledOnce()
+    expect(mockNavigateTo).not.toHaveBeenCalled()
     expect(mockToast.add).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       title: t('sticker_pack_download_link_desktop_hint'),
     }))

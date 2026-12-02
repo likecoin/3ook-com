@@ -25,12 +25,17 @@ export function useStickerPackDownloadLink() {
   onMounted(async () => {
     const packId = getRouteQuery(STICKER_PACK_DOWNLOAD_QUERY_KEY)
     if (!packId) return
-    // Dropped first, so a reload or a back navigation does not add the pack again.
-    const { [STICKER_PACK_DOWNLOAD_QUERY_KEY]: _, ...query } = route.query
-    await navigateTo({ query }, { replace: true })
+    const currentMode = await until(mode).toBeTruthy()
+    if (isUnmounted) return
+    // Desktop keeps the link whole, so it can still be copied to a phone.
+    if (currentMode !== 'desktop') {
+      // Dropped before acting, so a reload or a back navigation does not add the pack again.
+      const { [STICKER_PACK_DOWNLOAD_QUERY_KEY]: _, ...query } = route.query
+      await navigateTo({ query }, { replace: true })
+      if (isUnmounted) return
+    }
     if (!getStickerPack(packId)) return
 
-    const currentMode = await until(mode).toBeTruthy()
     const eventParams = { pack_id: packId, platform: appPlatform.value }
     useLogEvent('sticker_pack_download_link', { ...eventParams, mode: currentMode })
 
