@@ -121,6 +121,16 @@ describe('useStickerPackDownloadLink', () => {
     ])
   })
 
+  it('stays quiet when the page is left before the app answers', async () => {
+    setNative(['whatsappStickers'])
+    const wrapper = await mountHost()
+    wrapper.unmount()
+    await flushPromises()
+
+    expect(mockToast.add).not.toHaveBeenCalled()
+    expect(getLoggedEvents('sticker_pack_result')).toEqual([])
+  })
+
   it('asks an older app to update', async () => {
     setNative([])
     await mountHost()

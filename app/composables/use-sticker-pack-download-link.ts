@@ -17,6 +17,11 @@ export function useStickerPackDownloadLink() {
   const getStickerPackResultToast = useStickerPackResultToast()
   const { appStoreUrl, googlePlayUrl, params: downloadParams } = useAppDownloadUrls('sticker_pack')
 
+  let isUnmounted = false
+  onBeforeUnmount(() => {
+    isUnmounted = true
+  })
+
   onMounted(async () => {
     const packId = getRouteQuery(STICKER_PACK_DOWNLOAD_QUERY_KEY)
     if (!packId) return
@@ -32,6 +37,8 @@ export function useStickerPackDownloadLink() {
     switch (currentMode) {
       case 'native': {
         const result = await addPack(packId)
+        // Leaving the page settles the request too, which says nothing about the pack.
+        if (isUnmounted) return
         const toastOptions = getStickerPackResultToast(result)
         if (toastOptions) toast.add(toastOptions)
         useLogEvent('sticker_pack_result', { ...eventParams, status: result.status, code: result.code })
