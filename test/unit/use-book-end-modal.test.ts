@@ -31,6 +31,7 @@ function setup({ isLibraryBook = false } = {}) {
 }
 
 beforeEach(() => {
+  useTTSPlayingState().isTTSActive.value = false
   mockModalOpen.mockReset()
   mockModalOpen.mockReturnValue({ result: Promise.resolve(undefined) })
   mockLogEvent.mockClear()
@@ -68,6 +69,32 @@ describe('useBookEndModal', () => {
     handleBookEndBoundary(false)
     handleBookEndBoundary(true)
     expect(mockModalOpen).toHaveBeenCalledOnce()
+  })
+
+  it('waits for the narration to stop before opening', async () => {
+    const { isTTSActive } = useTTSPlayingState()
+    const handleBookEndBoundary = setup()
+    handleBookEndBoundary(false)
+    isTTSActive.value = true
+    await nextTick()
+    handleBookEndBoundary(true)
+    expect(mockModalOpen).not.toHaveBeenCalled()
+    isTTSActive.value = false
+    await nextTick()
+    expect(mockModalOpen).toHaveBeenCalledOnce()
+  })
+
+  it('drops the wait when the narration leaves the last page', async () => {
+    const { isTTSActive } = useTTSPlayingState()
+    const handleBookEndBoundary = setup()
+    handleBookEndBoundary(false)
+    isTTSActive.value = true
+    await nextTick()
+    handleBookEndBoundary(true)
+    handleBookEndBoundary(false)
+    isTTSActive.value = false
+    await nextTick()
+    expect(mockModalOpen).not.toHaveBeenCalled()
   })
 
   it('does nothing when disabled', () => {

@@ -28,6 +28,15 @@ export function useBookEndModal(params: {
   // Arm only once the reader has been somewhere before the end, so restoring
   // a saved last-page position (or clamping onto it) never prompts.
   let isArmed = false
+  // Reached while read aloud: the prompt waits until the narration stops,
+  // so it neither covers the player nor talks over the last page.
+  let isDeferred = false
+  const { isTTSActive } = useTTSPlayingState()
+  watch(isTTSActive, (isActive) => {
+    if (isActive || !isDeferred) return
+    isDeferred = false
+    void openBookEndModal()
+  })
 
   async function openBookEndModal() {
     if (hasShown) return
@@ -65,9 +74,15 @@ export function useBookEndModal(params: {
   function handleBookEndBoundary(isAtEnd: boolean) {
     if (!isAtEnd) {
       isArmed = true
+      isDeferred = false
       return
     }
-    if (isArmed) void openBookEndModal()
+    if (!isArmed) return
+    if (isTTSActive.value) {
+      isDeferred = true
+      return
+    }
+    void openBookEndModal()
   }
 
   return { handleBookEndBoundary }
