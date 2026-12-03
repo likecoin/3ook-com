@@ -86,7 +86,7 @@
             :nft-class-ids="section.feed.nftClassIds"
             :feed="section.feed"
             :title="section.title"
-            :is-library="isBorrowed"
+            :is-library="isLibraryFeed"
             is-price-hidden
             ll-medium="book-end"
             :ll-source="section.llSource"
@@ -138,6 +138,8 @@ const { getIsBookVisible } = useBookVisibility()
 // The app sells no paid books, so it also drops the purchase card.
 const { isApp } = useAppDetection()
 const isDesktopScreen = useDesktopScreen()
+// The app lists only library books, so a store feed would leave the rows short.
+const isLibraryFeed = computed(() => props.isBorrowed || isApp.value)
 
 const { getResizedImageURL } = useImageResize()
 const bookCoverSrc = computed(() => getResizedImageURL(bookInfo.coverSrc.value, { size: 300 }))
@@ -182,7 +184,7 @@ onMounted(async () => {
       fetchBookRecommendations({
         seed: props.nftClassId,
         limit: RECOMMENDATIONS_FETCH_LIMIT,
-        isLibrary: props.isBorrowed,
+        isLibrary: isLibraryFeed.value,
       }),
     ])
     const otherPublisherNFTClassIds = publisherNFTClassIds.filter(id => id !== currentNFTClassId)
