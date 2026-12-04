@@ -17,6 +17,11 @@ describe('normalizeSearchTerm', () => {
     expect(normalizeSearchTerm('★星之卡比♪')).toBe('星之卡比')
   })
 
+  it('drops full-width and half-width tildes used as subtitle separators', () => {
+    expect(normalizeSearchTerm('黃昏未晚～散文集')).toBe('黃昏未晚散文集')
+    expect(normalizeSearchTerm('黃昏未晚~散文集')).toBe('黃昏未晚散文集')
+  })
+
   it('keeps math and currency symbols', () => {
     expect(normalizeSearchTerm('C++ $100')).toBe('c++$100')
   })
@@ -29,7 +34,7 @@ describe('normalizeSearchTerm', () => {
 describe('getFormulaForSearchTerm', () => {
   it('matches the normalized term against each field with punctuation stripped', () => {
     const formula = getFormulaForSearchTerm(' 《黃昏未晚》 ')
-    expect(formula).toContain('IF(SEARCH("黃昏未晚", REGEX_REPLACE(LOWER({Name}), "[\\\\p{P}\\\\p{Z}\\\\p{So}\\\\s]+", "")), 1)')
+    expect(formula).toContain('IF(SEARCH("黃昏未晚", REGEX_REPLACE(LOWER({Name}), "[\\\\p{P}\\\\p{Z}\\\\p{So}\\\\s~～]+", "")), 1)')
     expect(formula).toContain('{Author}')
   })
 
