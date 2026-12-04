@@ -166,7 +166,8 @@ function escapeFormulaString(value: string) {
 
 // Shared by JS and Airtable's RE2; \p{Z} catches the full-width space that RE2's \s misses,
 // and \p{So} catches box-drawing dashes like ── used as title separators.
-const SEARCH_IGNORED_CHARS_PATTERN = '[\\p{P}\\p{Z}\\p{So}\\s]+'
+// Tildes are \p{Sm} but often separate subtitles; the rest of \p{Sm} is kept for terms like C++.
+const SEARCH_IGNORED_CHARS_PATTERN = '[\\p{P}\\p{Z}\\p{So}\\s~～]+'
 const SEARCH_IGNORED_CHARS_REGEX = new RegExp(SEARCH_IGNORED_CHARS_PATTERN, 'gu')
 const SEARCH_IGNORED_CHARS_FORMULA_PATTERN = escapeFormulaString(SEARCH_IGNORED_CHARS_PATTERN)
 
