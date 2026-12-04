@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { fetchAirtableCMSPublicationsBySearchTermLibraryFirst } from '~~/server/utils/airtable'
 
-interface MockAirtableParams {
+interface MockAirtableListRecordsBody {
+  view?: string
   pageSize?: number
   filterByFormula?: string
   offset?: string
@@ -29,8 +30,8 @@ function createMockAirtableFetcher(libraryCount: number, storeCount: number) {
   const libraryPool = makeAirtableRecords('lib-', libraryCount, true)
   const storePool = makeAirtableRecords('store-', storeCount, false)
 
-  return vi.fn(async (_path: string, options?: { params?: MockAirtableParams }) => {
-    const { pageSize = 100, filterByFormula = '', offset } = options?.params ?? {}
+  return vi.fn(async (_path: string, options?: { method?: string, body?: MockAirtableListRecordsBody }) => {
+    const { pageSize = 100, filterByFormula = '', offset } = options?.body ?? {}
     const isLibraryPass = filterByFormula.startsWith('AND({In Library},')
     const isStorePass = filterByFormula.startsWith('AND(NOT({In Library}),')
     if (!isLibraryPass && !isStorePass) {
