@@ -158,11 +158,39 @@ const SEARCH_FIELDS = [
   'Genre',
 ]
 
-function getFormulaForSearchTerm(searchTerm: string) {
-  const formattedQueryString = searchTerm.replaceAll('"', '').toLowerCase()
-  const formulas = SEARCH_FIELDS.map(
-    field => `IF(SEARCH(LOWER("${formattedQueryString}"), LOWER({${field}})), 1)`,
-  )
+// Backslash escapes the next character in a formula string, so a trailing one
+// would swallow the closing quote and make Airtable reject the formula.
+function escapeFormulaString(value: string) {
+  return value.replace(/[\\"]/g, '\\$&')
+}
+
+// Shared by JS and Airtable's RE2; \p{Z} catches the full-width space that RE2's \s misses,
+// and \p{So} catches box-drawing dashes like ── used as title separators.
+const SEARCH_IGNORED_CHARS_PATTERN = '[\\p{P}\\p{Z}\\p{So}\\s]+'
+const SEARCH_IGNORED_CHARS_REGEX = new RegExp(SEARCH_IGNORED_CHARS_PATTERN, 'gu')
+const SEARCH_IGNORED_CHARS_FORMULA_PATTERN = escapeFormulaString(SEARCH_IGNORED_CHARS_PATTERN)
+
+function stripSearchIgnoredChars(value: string) {
+  return value.toLowerCase().replace(SEARCH_IGNORED_CHARS_REGEX, '')
+}
+
+// NFKC folds full-width letters and digits to half-width.
+export function normalizeSearchTerm(searchTerm: string) {
+  return stripSearchIgnoredChars(searchTerm.normalize('NFKC'))
+}
+
+export function getFormulaForSearchTerm(searchTerm: string) {
+  // Fields are not NFKC-folded, so also try the unfolded term to keep matching full-width text stored as-is.
+  const normalizedTerms = [...new Set([normalizeSearchTerm(searchTerm), stripSearchIgnoredChars(searchTerm)])]
+    .filter(Boolean)
+  // A punctuation-only term normalizes to empty, which SEARCH would match against every record.
+  const formulas = normalizedTerms.length
+    ? normalizedTerms.flatMap(term => SEARCH_FIELDS.map(
+        field => `IF(SEARCH("${escapeFormulaString(term)}", REGEX_REPLACE(LOWER({${field}}), "${SEARCH_IGNORED_CHARS_FORMULA_PATTERN}", "")), 1)`,
+      ))
+    : SEARCH_FIELDS.map(
+        field => `IF(SEARCH("${escapeFormulaString(searchTerm.toLowerCase())}", LOWER({${field}})), 1)`,
+      )
   const formula = `OR(${formulas.join(', ')})`
   return formula
 }
@@ -236,15 +264,19 @@ export async function fetchAirtableCMSPublicationsBySearchTerm(
   const config = useRuntimeConfig()
   const fetch = getAirtableCMSFetch()
   const filterByFormula = getScopedSearchFormula(getFormulaForSearchTerm(searchTerm), { isLibrary, isLibraryExcluded })
+  // A long search formula can pass Airtable's 16k URL limit, so send it in a POST body;
+  // ofetch skips retries for POST by default, but this read is as safe to retry as a GET.
   const results = await fetch<FetchAirtableCMSProductsByTagIdResponseData>(
-    `/${config.public.airtableCMSPublicationsTableId}`,
+    `/${config.public.airtableCMSPublicationsTableId}/listRecords`,
     {
-      params: {
+      method: 'POST',
+      body: {
         view: 'search',
         pageSize,
         filterByFormula,
         offset,
       },
+      retry: 1,
     },
   )
 
