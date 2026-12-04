@@ -41,10 +41,10 @@
       <BookLoadingScreen
         :book-name="bookInfo?.name.value"
         :book-cover-src="bookCoverSrc"
-        icon="i-material-symbols-check-circle-rounded"
+        :icon="claimIcon"
         :icon-label="claimTitle"
         :loading-label="currentLoadingLabel"
-        :is-printing="!canStartReading"
+        :is-printing="!canStartReading && !isDeliveryTimedOut"
         :has-arrived="canStartReading"
       >
         <template
@@ -65,6 +65,32 @@
             variant="ghost"
             block
             :to="backToStoreRoute"
+          />
+        </template>
+        <template
+          v-else-if="isDeliveryTimedOut"
+          #footer
+        >
+          <span
+            class="max-w-[348px] px-4 text-xs text-muted"
+            v-text="$t('claim_page_delivery_timeout_description')"
+          />
+          <UButton
+            class="max-w-[348px] mt-2"
+            :to="shelfRoute"
+            :label="$t('claim_page_go_to_bookshelf_button_label')"
+            size="xl"
+            color="neutral"
+            block
+            @click="handleGoToShelfButtonClick"
+          />
+          <UButton
+            class="max-w-[348px]"
+            :label="$t('claim_page_retry_delivery_button_label')"
+            size="xl"
+            variant="ghost"
+            block
+            @click="handleRetryDeliveryButtonClick"
           />
         </template>
         <template
@@ -158,7 +184,6 @@ const currentLoadingLabel = computed(() => {
 const {
   pause: pauseLoadingLabelAnimation,
   resume: resumeLoadingLabelAnimation,
-  isActive: isLoadingLabelAnimationActive,
 } = useIntervalFn(() => {
   if (loadingLabelIndex.value < baseLoadingLabels.value.length - 1) {
     loadingLabelIndex.value++
@@ -203,6 +228,56 @@ const isAutoDeliver = computed(() => isItemAutoDeliver.value || allItemsDelivere
 const isItemAutoDeliver = computed(() => bookInfo.getIsAutoDelivery(cartData.value?.classIdsWithPrice?.[0]?.priceIndex))
 const allItemsDelivered = ref(false)
 
+const claimingWallet = computed(() => user.value?.evmWallet)
+
+const receivedNFTId = computed(() => bookInfo.firstUserOwnedNFTId.value)
+const canStartReading = computed(() => !!receivedNFTId.value)
+
+const {
+  isChecking: isCheckingItemsDelivery,
+  hasTimedOut: hasDeliveryTimedOut,
+  hasBypassedIndexer,
+  start: startDeliveryCheck,
+  retry: retryDeliveryCheck,
+} = useClaimDelivery({
+  isDelivered: () => canStartReading.value,
+  canAutoDeliver: () => isAutoDeliver.value,
+  checkIndexer: checkItemsDeliveryThroughIndexer,
+  checkContract: async (signal) => {
+    if (!nftClassId.value || !claimingWallet.value) return false
+    return await bookshelfStore.fetchNFTByNFTClassIdAndOwnerWalletAddressThroughContract(
+      nftClassId.value,
+      claimingWallet.value,
+      { signal },
+    )
+  },
+  onTimeout: () => {
+    useLogEvent('claim_timeout', { nft_class_id: nftClassId.value })
+  },
+  onRecoveryShown: () => {
+    useLogEvent('claim_timeout_recovery_shown', {
+      nft_class_id: nftClassId.value,
+      cart_id: cartId.value,
+    })
+  },
+  onRecovered: ({ source, hasBypassedIndexer: didBypassIndexer }) => {
+    useLogEvent('claim_timeout_recovered', {
+      nft_class_id: nftClassId.value,
+      cart_id: cartId.value,
+      source,
+      bypassed_indexer: didBypassIndexer,
+    })
+  },
+})
+
+const isDeliveryTimedOut = computed(() => hasDeliveryTimedOut.value && !canStartReading.value)
+
+const claimIcon = computed(() =>
+  isDeliveryTimedOut.value
+    ? 'i-material-symbols-schedule-rounded'
+    : 'i-material-symbols-check-circle-rounded',
+)
+
 const claimTitle = computed(() => {
   if (isLoading.value) {
     return $t('claim_page_title')
@@ -210,23 +285,37 @@ const claimTitle = computed(() => {
   if (canStartReading.value) {
     return $t('claim_page_start_reading_footer_label')
   }
+  if (isDeliveryTimedOut.value) {
+    return $t('claim_page_delivery_timeout_title')
+  }
   if (!isAutoDeliver.value) {
     return $t('claim_page_title_await_for_delivery')
   }
   return $t('claim_page_title')
 })
 
-const claimingWallet = computed(() => user.value?.evmWallet)
+const shouldAnimateLoadingLabel = computed(() => {
+  return (
+    !canStartReading.value
+    && (isClaiming.value || (isCheckingItemsDelivery.value && !isDeliveryTimedOut.value))
+  )
+})
+
+watch(shouldAnimateLoadingLabel, (isActive) => {
+  if (isActive) {
+    startLoadingLabelAnimation()
+  }
+  else {
+    stopLoadingLabelAnimation()
+  }
+})
 
 const readerRoute = computed(() => bookInfo.getReaderRoute.value({
   nftId: receivedNFTId.value,
   shouldCustomMessageDisabled: hasBypassedIndexer.value,
 }))
 
-const receivedNFTId = computed(() => bookInfo.firstUserOwnedNFTId.value)
-const canStartReading = computed(() => !!receivedNFTId.value)
-const isCheckingItemsDelivery = ref(false)
-const hasBypassedIndexer = ref(false)
+const shelfRoute = computed(() => localeRoute({ name: 'shelf' }))
 
 const plusPromoTitle = computed(() => $t(bookInfo.isPlusPromoYearly.value ? 'claim_page_plus_promo_title_yearly' : 'claim_page_plus_promo_title'))
 const plusPromoDescription = computed(() => $t(bookInfo.isPlusPromoYearly.value ? 'claim_page_plus_promo_description_yearly' : 'claim_page_plus_promo_description'))
@@ -310,13 +399,15 @@ onMounted(async () => {
 })
 
 async function checkItemsDeliveryThroughIndexer() {
+  if (!claimingWallet.value || !nftClassId.value) return false
   // TODO: Handle multiple items
   // Check if the NFT class is already on the bookshelf
-  await bookshelfStore.fetchItems({
+  const fetchedTokenNFTClassIds = await bookshelfStore.fetchItems({
     isRefresh: true,
-    walletAddress: claimingWallet.value as string,
+    walletAddress: claimingWallet.value,
     shouldForceFetchSettings: false,
   })
+  return fetchedTokenNFTClassIds.includes(nftClassId.value.toLowerCase())
 }
 
 function openCollectorModal() {
@@ -324,59 +415,37 @@ function openCollectorModal() {
   isOpenCollectorMessageModal.value = true
 }
 
-async function waitForItemsDelivery({ timeout = 30000, interval = 3000 } = {}) {
-  if (isCheckingItemsDelivery.value || !isAutoDeliver.value) return
+async function runDeliveryCheck(action: () => Promise<void>) {
   try {
-    isCheckingItemsDelivery.value = true
-
-    if (!isLoadingLabelAnimationActive.value) {
-      startLoadingLabelAnimation()
-    }
-
-    const start = Date.now()
-    let hasLoggedTimeout = false
-    while (!canStartReading.value) {
-      try {
-        await checkItemsDeliveryThroughIndexer()
-      }
-      catch (error) {
-        console.error('Error checking items delivery through indexer:', error)
-      }
-      if (canStartReading.value) break
-      await sleep(interval)
-      if ((Date.now() - start) > timeout) {
-        if (!hasLoggedTimeout) {
-          useLogEvent('claim_timeout', { nft_class_id: nftClassId.value })
-          hasLoggedTimeout = true
-        }
-        try {
-          await bookshelfStore.fetchNFTByNFTClassIdAndOwnerWalletAddressThroughContract(nftClassId.value as string, claimingWallet.value as string)
-        }
-        catch (error) {
-          console.error('Error fetching NFT by class ID and owner wallet address:', error)
-        }
-        if (canStartReading.value) {
-          hasBypassedIndexer.value = true
-          break
-        }
-      }
-    }
+    await action()
   }
   catch (error) {
     await handleError(error, {
       logPrefix: 'Check Items Delivery',
       onClose: () => {
-        navigateTo(localeRoute({ name: 'shelf' }))
+        navigateTo(shelfRoute.value)
       },
     })
   }
-  finally {
-    isCheckingItemsDelivery.value = false
+}
 
-    if (canStartReading.value) {
-      stopLoadingLabelAnimation()
-    }
-  }
+async function waitForItemsDelivery() {
+  await runDeliveryCheck(startDeliveryCheck)
+}
+
+function handleGoToShelfButtonClick() {
+  useLogEvent('claim_timeout_go_to_shelf', {
+    nft_class_id: nftClassId.value,
+    cart_id: cartId.value,
+  })
+}
+
+async function handleRetryDeliveryButtonClick() {
+  useLogEvent('claim_timeout_retry', {
+    nft_class_id: nftClassId.value,
+    cart_id: cartId.value,
+  })
+  await runDeliveryCheck(retryDeliveryCheck)
 }
 
 async function startClaimingItems() {
@@ -384,7 +453,6 @@ async function startClaimingItems() {
 
   try {
     isClaiming.value = true
-    startLoadingLabelAnimation()
     useLogEvent('claim_started', { nft_class_id: nftClassId.value, cart_id: cartId.value })
 
     if (!claimingWallet.value) {
@@ -447,7 +515,6 @@ async function startClaimingItems() {
   }
   finally {
     isClaiming.value = false
-    stopLoadingLabelAnimation()
   }
 
   if (isClaimed.value) {
