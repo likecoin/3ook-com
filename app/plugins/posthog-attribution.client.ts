@@ -5,6 +5,8 @@
 // First touch is seeded from the uncollapsed values, so an in-product link tag
 // can never claim `initial_utm_*` from a direct or organic visitor.
 
+import { getIsInternalLLSource } from '~~/shared/constants/analytics'
+
 export default defineNuxtPlugin(() => {
   const { onLoaded } = useScriptPostHog()
   const { lastTouch, externalAttribution, linkTags } = usePostHogAttribution()
@@ -15,10 +17,27 @@ export default defineNuxtPlugin(() => {
     // slot. Unregister before the untagged early return — that load needs it most.
     for (const key of POSTHOG_LINK_TAG_KEYS) posthog.unregister(key)
 
+    // Pre-split clients persisted internal `ll_source` values into `initial_utm_*`;
+    // unregister before the untagged early return so new sessions stop stamping them.
+    const storedInitialUTMSource = posthog.get_property?.('initial_utm_source')
+    if (
+      typeof storedInitialUTMSource === 'string'
+      && getIsInternalLLSource(storedInitialUTMSource)
+    ) {
+      for (const key of POSTHOG_ATTRIBUTION_KEYS) {
+        if (key.startsWith('utm_')) posthog.unregister(`initial_${key}`)
+      }
+    }
+
     if (!Object.keys(lastTouch).length) return
     posthog.register(lastTouch)
+    const initialExternalAttribution = getIsInternalLLSource(externalAttribution.utm_source)
+      ? Object.fromEntries(
+          Object.entries(externalAttribution).filter(([key]) => !key.startsWith('utm_')),
+        )
+      : externalAttribution
     posthog.register_once(Object.fromEntries(
-      Object.entries({ ...externalAttribution, ...linkTags })
+      Object.entries({ ...initialExternalAttribution, ...linkTags })
         .map(([key, value]) => [`initial_${key}`, value]),
     ))
   })
