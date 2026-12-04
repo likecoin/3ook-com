@@ -291,6 +291,7 @@ export async function fetchAirtableCMSPublicationsBySearchTerm(
 
 // Marks an offset as belonging to the store pass, so one opaque cursor
 // walks the library matches first and then the rest of the store.
+// A bare `store:` prefix starts the store pass from page 1.
 const STORE_PASS_OFFSET_PREFIX = 'store:'
 
 // Library search lists Plus-reading matches first, then the other store books.
@@ -298,20 +299,30 @@ export async function fetchAirtableCMSPublicationsBySearchTermLibraryFirst(
   searchTerm: string,
   { pageSize = 100, offset }: Omit<FetchAirtableCMSPublicationsOptions, 'isLibrary'> = {},
 ): Promise<FetchBookstoreCMSProductsResponseData> {
-  const storeOffset = offset?.startsWith(STORE_PASS_OFFSET_PREFIX)
-    ? offset.slice(STORE_PASS_OFFSET_PREFIX.length)
+  const isStorePass = offset?.startsWith(STORE_PASS_OFFSET_PREFIX) ?? false
+  const storeOffset = isStorePass
+    ? offset!.slice(STORE_PASS_OFFSET_PREFIX.length) || undefined
     : undefined
+
   let libraryRecords: BookstoreCMSProduct[] = []
-  if (!storeOffset) {
+  let storePageSize = pageSize
+  if (!isStorePass) {
     const libraryResult = await fetchAirtableCMSPublicationsBySearchTerm(searchTerm, { pageSize, offset, isLibrary: true })
     if (libraryResult.offset) return libraryResult
     libraryRecords = libraryResult.records
+    storePageSize = pageSize - libraryRecords.length
+    if (storePageSize <= 0) {
+      return {
+        records: libraryRecords,
+        offset: STORE_PASS_OFFSET_PREFIX,
+      }
+    }
   }
 
-  // Start the store pass on the page the library pass runs dry,
-  // since an empty first page would read as no results.
+  // Fill the rest of the page from the store pass,
+  // so the final library page stays within pageSize and an empty first page still returns hits.
   const storeResult = await fetchAirtableCMSPublicationsBySearchTerm(searchTerm, {
-    pageSize,
+    pageSize: storePageSize,
     offset: storeOffset,
     isLibraryExcluded: true,
   })
