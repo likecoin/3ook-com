@@ -553,10 +553,16 @@ function handleSessionExpired() {
   })
 }
 
-const { isTTSPlaying } = useTTSPlayingState()
+const { isTTSPlaying, isTTSActive } = useTTSPlayingState()
 watch(isTextToSpeechPlaying, playing => isTTSPlaying.value = playing, { immediate: true })
+watch(
+  () => isTextToSpeechPlaying.value || isTextToSpeechLoading.value,
+  isActive => isTTSActive.value = isActive,
+  { immediate: true },
+)
 onBeforeUnmount(() => {
   isTTSPlaying.value = false
+  isTTSActive.value = false
 })
 
 // The navigation close can't see two handoffs: a hosted checkout leaves via an
