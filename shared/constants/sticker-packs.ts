@@ -1,6 +1,6 @@
 import type { StickerPack, StickerPackManifest } from '../types/sticker-pack'
-import mengshu1Manifest from '../sticker-packs/mengshu-1.json'
-import mengshu2Manifest from '../sticker-packs/mengshu-2.json'
+import kin1Manifest from '../sticker-packs/kin-1.json'
+import kin2Manifest from '../sticker-packs/kin-2.json'
 import qAgentManifest from '../sticker-packs/q-agent.json'
 
 const LIBRARY_PATH_BASE = 'https://path.invalid'
@@ -41,11 +41,11 @@ export const stickerPacks: StickerPack[] = [
     signal: {},
   },
   {
-    manifest: mengshu1Manifest as StickerPackManifest,
+    manifest: kin1Manifest as StickerPackManifest,
     isListed: false,
   },
   {
-    manifest: mengshu2Manifest as StickerPackManifest,
+    manifest: kin2Manifest as StickerPackManifest,
     isListed: false,
   },
 ]
