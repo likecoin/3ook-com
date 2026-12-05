@@ -1,0 +1,31 @@
+{
+  "identifier": "mengshu-1",
+  "name": "萌叔 1",
+  "publisher": "kin",
+  "trayImage": "tray.png",
+  "animated": false,
+  "imageDataVersion": "1",
+  "publisherWebsite": "https://3ook.com",
+  "stickers": [
+    { "image": "01.webp", "emojis": ["😑"], "accessibilityText": "無言" },
+    { "image": "02.webp", "emojis": ["😤"], "accessibilityText": "唔爽" },
+    { "image": "03.webp", "emojis": ["🏳️"], "accessibilityText": "投降" },
+    { "image": "04.webp", "emojis": ["😶"], "accessibilityText": "……" },
+    { "image": "05.webp", "emojis": ["❓"], "accessibilityText": "問號" },
+    { "image": "06.webp", "emojis": ["🙄"], "accessibilityText": "反白眼" },
+    { "image": "07.webp", "emojis": ["🗿"], "accessibilityText": "石化" },
+    { "image": "08.webp", "emojis": ["😓"], "accessibilityText": "冒汗" },
+    { "image": "09.webp", "emojis": ["😡"], "accessibilityText": "嬲" },
+    { "image": "10.webp", "emojis": ["😨"], "accessibilityText": "嚇親" },
+    { "image": "11.webp", "emojis": ["😱"], "accessibilityText": "震驚" },
+    { "image": "12.webp", "emojis": ["🌚"], "accessibilityText": "黑面" },
+    { "image": "13.webp", "emojis": ["😴"], "accessibilityText": "瞓著" },
+    { "image": "14.webp", "emojis": ["😊"], "accessibilityText": "開心" },
+    { "image": "15.webp", "emojis": ["🥶"], "accessibilityText": "心寒" },
+    { "image": "16.webp", "emojis": ["🤒"], "accessibilityText": "唔舒服" },
+    { "image": "17.webp", "emojis": ["🤤"], "accessibilityText": "流鼻血" },
+    { "image": "18.webp", "emojis": ["💀"], "accessibilityText": "死咗" },
+    { "image": "19.webp", "emojis": ["😭"], "accessibilityText": "大喊" },
+    { "image": "20.webp", "emojis": ["🐦‍⬛"], "accessibilityText": "烏鴉飛過" }
+  ]
+}
