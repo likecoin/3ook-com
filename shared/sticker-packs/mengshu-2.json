@@ -1,0 +1,31 @@
+{
+  "identifier": "mengshu-2",
+  "name": "萌叔 2",
+  "publisher": "kin",
+  "trayImage": "tray.png",
+  "animated": false,
+  "imageDataVersion": "1",
+  "publisherWebsite": "https://3ook.com",
+  "stickers": [
+    { "image": "01.webp", "emojis": ["😵"], "accessibilityText": "KO" },
+    { "image": "02.webp", "emojis": ["👀"], "accessibilityText": "激光眼" },
+    { "image": "03.webp", "emojis": ["🍃"], "accessibilityText": "冷場" },
+    { "image": "04.webp", "emojis": ["👉"], "accessibilityText": "望過去" },
+    { "image": "05.webp", "emojis": ["🍺"], "accessibilityText": "飲啤酒" },
+    { "image": "06.webp", "emojis": ["📱"], "accessibilityText": "睇手機" },
+    { "image": "07.webp", "emojis": ["😎"], "accessibilityText": "型" },
+    { "image": "08.webp", "emojis": ["💸"], "accessibilityText": "有錢" },
+    { "image": "09.webp", "emojis": ["🍜"], "accessibilityText": "食麵" },
+    { "image": "10.webp", "emojis": ["‼️"], "accessibilityText": "驚訝" },
+    { "image": "11.webp", "emojis": ["😵‍💫"], "accessibilityText": "頭暈" },
+    { "image": "12.webp", "emojis": ["😍"], "accessibilityText": "心心眼" },
+    { "image": "13.webp", "emojis": ["👌"], "accessibilityText": "OK" },
+    { "image": "14.webp", "emojis": ["💪"], "accessibilityText": "加油" },
+    { "image": "15.webp", "emojis": ["🤕"], "accessibilityText": "中招" },
+    { "image": "16.webp", "emojis": ["📜"], "accessibilityText": "聖旨" },
+    { "image": "17.webp", "emojis": ["🔮"], "accessibilityText": "神算" },
+    { "image": "18.webp", "emojis": ["🤢"], "accessibilityText": "想嘔" },
+    { "image": "19.webp", "emojis": ["🩸"], "accessibilityText": "吐血" },
+    { "image": "20.webp", "emojis": ["🐱"], "accessibilityText": "貓" }
+  ]
+}
