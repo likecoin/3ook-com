@@ -109,6 +109,12 @@ export function getIsAbortError(error: unknown): boolean {
   return false
 }
 
+// Cancelled from outside, e.g. WebKit dropping in-flight loads on page exit or suspension.
+// Nothing failed, unlike a timeout, so it isn't worth reporting.
+export function getIsCancelledFetchError(error: unknown): boolean {
+  return getIsAbortError(error) && !getIsTimeoutError(error)
+}
+
 export function getErrorURL(error: unknown) {
   if (error instanceof FetchError) {
     return error.response?.url
