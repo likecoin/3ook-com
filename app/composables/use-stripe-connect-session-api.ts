@@ -45,7 +45,9 @@ export function useStripeConnectSessionAPI() {
   function fetchStripeConnectLoginLink() {
     return fetch.value<FetchStripeConnectLoginLinkResponseData>(
       `/likernft/book/user/connect/login`,
-      { method: 'POST' },
+      // Each call only mints a fresh single-use dashboard link,
+      // so a replay after a dropped connection is harmless.
+      { method: 'POST', retry: API_MAX_RETRIES },
     )
   }
 
