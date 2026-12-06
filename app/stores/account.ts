@@ -81,8 +81,10 @@ export const useAccountStore = defineStore('account', () => {
 
   // Pass to signMessage so wagmi re-reads the chain from the connector,
   // avoiding a mismatch when Magic cached chainId 0 during connect.
-  function getActiveConnector() {
-    return getConnection($wagmiConfig).connector
+  async function ensureActiveConnector() {
+    const { connector } = getConnection($wagmiConfig)
+    await ensureWalletConnectChain(connector, chainId.value)
+    return connector
   }
 
   // The deferred reconnect() in plugins/wagmi.ts can land inside our await
@@ -258,7 +260,7 @@ export const useAccountStore = defineStore('account', () => {
                   magicDIDToken,
                   ts: Date.now(),
                 }, null, 2)
-                const signature = await signMessageAsync({ message, connector: getActiveConnector() })
+                const signature = await signMessageAsync({ message, connector: await ensureActiveConnector() })
                 const res = await userAccountSessionAPI.migrateMagicEmailUser({
                   wallet: walletAddress,
                   signature,
@@ -368,7 +370,7 @@ export const useAccountStore = defineStore('account', () => {
           null,
           2,
         )
-        const signature = await signMessageAsync({ message, connector: getActiveConnector() })
+        const signature = await signMessageAsync({ message, connector: await ensureActiveConnector() })
 
         await $fetch('/api/register', {
           method: 'POST',
@@ -596,7 +598,7 @@ export const useAccountStore = defineStore('account', () => {
       )
 
       blockingModal.patch({ title: $t('account_signing_in') })
-      const signature = await signMessageAsync({ message, connector: getActiveConnector() })
+      const signature = await signMessageAsync({ message, connector: await ensureActiveConnector() })
 
       blockingModal.patch({ title: $t('account_logging_in') })
       await apiFetch('/login', {
