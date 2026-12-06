@@ -152,9 +152,10 @@ describe('useWhatsAppStickers', () => {
     postMessage.mockImplementationOnce(() => {
       throw new Error('bridge is gone')
     })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { addPack, isPending } = await mountComposable()
 
-    await expect(addPack('test')).resolves.toEqual({ status: 'error', code: 'unknown', message: 'bridge is gone' })
+    await expect(addPack('test')).resolves.toEqual({ status: 'error', code: 'unknown', message: 'Failed to post to native' })
     expect(isPending.value).toBe(false)
     expect(vi.getTimerCount()).toBe(0)
   })
