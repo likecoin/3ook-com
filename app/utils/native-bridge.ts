@@ -77,8 +77,7 @@ export function requestNativeStoreReview(reason: string): void {
 // capability, so the caller falls back to a web-only purge and reload.
 export function requestNativeClearWebViewCache(): boolean {
   if (!isNativeWebView() || !isNativeFeatureSupported('clearWebViewCache')) return false
-  postToNative({ type: 'clearWebViewCache' })
-  return true
+  return postToNative({ type: 'clearWebViewCache' })
 }
 
 // Asks the native shell to drop its app-managed content caches (currently the

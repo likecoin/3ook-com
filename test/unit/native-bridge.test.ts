@@ -1,8 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { postToNative } from '~/utils/native-bridge'
+import { postToNative, requestNativeClearWebViewCache } from '~/utils/native-bridge'
+
+function stubThrowingBridge() {
+  window.ReactNativeWebView = {
+    postMessage: () => {
+      throw new TypeError('null is not an object')
+    },
+  }
+  return vi.spyOn(console, 'warn').mockImplementation(() => {})
+}
 
 afterEach(() => {
   delete window.ReactNativeWebView
+  delete window.__nativeBridge
   vi.restoreAllMocks()
 })
 
@@ -20,15 +30,18 @@ describe('postToNative', () => {
   })
 
   it('warns instead of throwing when the WebKit handler is gone', () => {
-    const error = new TypeError('null is not an object')
-    window.ReactNativeWebView = {
-      postMessage: () => {
-        throw error
-      },
-    }
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const warn = stubThrowingBridge()
 
     expect(postToNative({ type: 'identifyUser' })).toBe(false)
-    expect(warn).toHaveBeenCalledWith('[native-bridge] postMessage failed', 'identifyUser', error)
+    expect(warn).toHaveBeenCalledWith('[native-bridge] postMessage failed', 'identifyUser', expect.any(TypeError))
+  })
+})
+
+describe('requestNativeClearWebViewCache', () => {
+  it('reports failure when posting to native throws', () => {
+    stubThrowingBridge()
+    window.__nativeBridge = { features: ['clearWebViewCache'] }
+
+    expect(requestNativeClearWebViewCache()).toBe(false)
   })
 })
