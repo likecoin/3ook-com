@@ -7,11 +7,12 @@ export function formatFileSize(bytes: number): string {
 export async function saveAs(blob: Blob, filename: string): Promise<void> {
   if (isNativeWebView()) {
     const base64 = await readBlobAsBase64(blob)
-    postToNative({
+    const isPosted = postToNative({
       type: 'fileDownloadData',
       filename,
       base64,
     })
+    if (!isPosted) throw new Error('Failed to post to native')
     return
   }
 
