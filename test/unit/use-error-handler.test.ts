@@ -41,6 +41,14 @@ describe('handleError', () => {
     expect(modalProps.rawMessage).toBe('')
   })
 
+  it('still logs a timeout that came back with an HTTP status as an error', async () => {
+    const { handleError } = useErrorHandler()
+    const error = Object.assign(new Error('[POST] "https://api.like.co/x": 504 Gateway Timeout'), { statusCode: 504 })
+    await handleError(error)
+    expect(errorSpy).toHaveBeenCalledWith(error)
+    expect(warnSpy).not.toHaveBeenCalled()
+  })
+
   it('still logs an API error with a response as an error', async () => {
     const { handleError } = useErrorHandler()
     const error = new Error('USER_NOT_COMPLETED_ONBOARD')

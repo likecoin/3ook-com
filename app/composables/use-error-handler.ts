@@ -96,8 +96,8 @@ export default function () {
     const handlerProps = typeof handler !== 'string' ? handler : undefined
     if (!handler || handlerProps?.isLogError) {
       // A dropped connection is the reader's network, not a bug,
-      // so keep it as a breadcrumb instead of a captured console.error.
-      const log = isNetworkMessage && !handler ? console.warn : console.error
+      // so keep it as a breadcrumb; a response like a 504 still reports.
+      const log = isNetworkMessage && !statusCode && !handler ? console.warn : console.error
       log(...(props.logPrefix ? [`[${props.logPrefix}]`, error] : [error]))
     }
 
