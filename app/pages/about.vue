@@ -504,7 +504,7 @@
             <NuxtLink
               v-for="author in featuredAuthors"
               :key="author.name"
-              :to="getEntityStoreRoute(author.name, 'author', author.likerId)"
+              :to="getEntityStoreRoute(author.onChainName || author.name, 'author', author.likerId)"
               class="flex flex-col items-center gap-2 group"
               @click="onClickFeaturedAuthor"
             >
@@ -889,9 +889,10 @@ function getLocalAvatar(filename: string) {
   return key ? authorAvatars[key]!.default : undefined
 }
 
+// The store matches `?author=` exactly against the on-chain name, so set `onChainName` when it differs.
 const featuredAuthors = [
   { name: '高重建', likerId: 'ckxpress' },
-  { name: 'H醫生', avatar: getLocalAvatar('dr-h.png') },
+  { name: 'H醫生', onChainName: 'H 醫生', avatar: getLocalAvatar('dr-h.png') },
   { name: '胡境陽', likerId: 'lakeviewsun' },
   { name: '董啟章', likerId: 'nghengsun' },
   { name: '邵家臻', avatar: getLocalAvatar('shiu-ka-chun.png') },
@@ -901,7 +902,7 @@ const featuredAuthors = [
   { name: '陳滅', likerId: 'chanmit', avatar: getLocalAvatar('chan-mit.png') },
   { name: '法庭線', likerId: 'thewitness' },
   { name: '庭刊', likerId: 'hkcourtnews2023' },
-  { name: 'Wave流行文化誌', avatar: getLocalAvatar('wave-zinehk.png') },
+  { name: 'Wave流行文化誌', onChainName: 'Wave. 流行文化誌', avatar: getLocalAvatar('wave-zinehk.png') },
   { name: '吳靄儀', avatar: getLocalAvatar('margaret-ng.png') },
   { name: '徐賁', avatar: getLocalAvatar('xu-ben.png') },
   { name: 'Ms Yu' },
@@ -912,7 +913,7 @@ const featuredAuthors = [
   { name: '梁柏堅', avatar: getLocalAvatar('leung-pak-kin.png') },
   { name: '傅月庵', avatar: getLocalAvatar('fu-yue-an.png') },
   { name: '蔡錦源', avatar: getLocalAvatar('tsoi-kam-yuen.png') },
-  { name: '亞然', avatar: getLocalAvatar('tommy-kwan.png') },
+  { name: '亞然', onChainName: '亞然（關仲然）', avatar: getLocalAvatar('tommy-kwan.png') },
 ]
 
 const mediaCoverage = [
