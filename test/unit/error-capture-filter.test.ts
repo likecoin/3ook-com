@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  getIsExpectedNotFoundError,
   getIsIgnoredCapturedException,
   getIsLocalhostHostname,
   getStableExceptionFingerprint,
@@ -58,6 +59,25 @@ describe('getIsIgnoredCapturedException', () => {
       value: 'TypeError: Cannot read properties of undefined (reading \'packaging\')',
       mechanism: { synthetic: false },
     })).toBe(false)
+  })
+})
+
+describe('getIsExpectedNotFoundError', () => {
+  it('drops a fatal 404 thrown by a page', () => {
+    expect(getIsExpectedNotFoundError(createError({ statusCode: 404, fatal: true }))).toBe(true)
+  })
+
+  it.each([400, 403, 500])('keeps a %i Nuxt error', (statusCode) => {
+    expect(getIsExpectedNotFoundError(createError({ statusCode, fatal: true }))).toBe(false)
+  })
+
+  // A raw fetch 404 escaping to Vue is a bug, not a page rejecting a missing book.
+  it('keeps a non-Nuxt error that carries a 404', () => {
+    expect(getIsExpectedNotFoundError(Object.assign(new Error('Not Found'), { statusCode: 404 }))).toBe(false)
+  })
+
+  it.each([undefined, null, 'Not Found'])('keeps %o', (value) => {
+    expect(getIsExpectedNotFoundError(value)).toBe(false)
   })
 })
 

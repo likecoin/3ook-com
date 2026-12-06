@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/nuxt'
 import {
   EPUB_RANGE_LOG_PREFIX,
+  getIsExpectedNotFoundError,
   WALLET_CONNECT_IDB_TEARDOWN,
   WALLET_CONNECT_PROPOSAL_EXPIRED,
 } from './app/utils/error-capture-filter'
@@ -29,6 +30,11 @@ if (sentryDsn) {
       WALLET_CONNECT_PROPOSAL_EXPIRED,
       EPUB_RANGE_LOG_PREFIX,
     ],
+
+    beforeSend(event, hint) {
+      if (getIsExpectedNotFoundError(hint.originalException)) return null
+      return event
+    },
 
     // Setting this option to true will print useful information to the console while you're setting up Sentry.
     debug: false,
