@@ -29,6 +29,7 @@ export function useStickerPackResultToast(
           color: 'success' as const,
         }
       case 'error':
+        if (code === 'busy') return undefined
         return {
           title: $t(messageKeys[code || 'unknown'] || 'sticker_pack_error_generic'),
           duration: 8000,

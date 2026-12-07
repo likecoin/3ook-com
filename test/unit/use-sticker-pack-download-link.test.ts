@@ -167,6 +167,25 @@ describe('useStickerPackDownloadLink', () => {
     }))
   })
 
+  it('stays quiet when another sticker pack request is already running', async () => {
+    setNative(['whatsappStickers'])
+    await mountHost()
+    window.dispatchEvent(new CustomEvent('nativeBridgeEvent', {
+      detail: {
+        type: 'whatsappStickerPackResult',
+        requestId: getSent()[0].requestId,
+        status: 'error',
+        code: 'busy',
+      },
+    }))
+    await flushPromises()
+
+    expect(mockToast.add).not.toHaveBeenCalled()
+    expect(getLoggedEvents('sticker_pack_result')).toEqual([
+      { pack_id: 'q-agent', platform: 'ios', status: 'error', code: 'busy' },
+    ])
+  })
+
   it('asks an older app to update', async () => {
     setNative([])
     await mountHost()
