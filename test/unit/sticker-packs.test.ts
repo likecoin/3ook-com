@@ -60,9 +60,9 @@ describe('sticker packs', () => {
       signal: {},
       manifest: { name: 'Q版特工', publisher: '突破出版社', animated: true },
     })
-    expect(pack.manifest.stickers).toHaveLength(18)
+    expect(pack.manifest.stickers).toHaveLength(30)
     expect(pack.manifest.stickers[0]).toEqual({ image: '01.webp', emojis: ['😔'], accessibilityText: '冇心機' })
-    expect(pack.manifest.stickers.at(-1)).toEqual({ image: '18.webp', emojis: ['👍'], accessibilityText: '讚' })
+    expect(pack.manifest.stickers.at(-1)).toEqual({ image: '30.webp', emojis: ['🙇'], accessibilityText: '唔好意思' })
     expect(getListedStickerPacks()).not.toContain(pack)
   })
 })

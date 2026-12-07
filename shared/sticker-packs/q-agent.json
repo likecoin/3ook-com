@@ -4,7 +4,7 @@
   "publisher": "突破出版社",
   "trayImage": "tray.png",
   "animated": true,
-  "imageDataVersion": "1",
+  "imageDataVersion": "2",
   "publisherWebsite": "https://3ook.com",
   "stickers": [
     { "image": "01.webp", "emojis": ["😔"], "accessibilityText": "冇心機" },
@@ -24,6 +24,18 @@
     { "image": "15.webp", "emojis": ["🔥"], "accessibilityText": "燃起來" },
     { "image": "16.webp", "emojis": ["😂"], "accessibilityText": "笑到喊" },
     { "image": "17.webp", "emojis": ["😅"], "accessibilityText": "苦笑" },
-    { "image": "18.webp", "emojis": ["👍"], "accessibilityText": "讚" }
+    { "image": "18.webp", "emojis": ["👍"], "accessibilityText": "讚" },
+    { "image": "19.webp", "emojis": ["👋"], "accessibilityText": "你好" },
+    { "image": "20.webp", "emojis": ["☕"], "accessibilityText": "早安" },
+    { "image": "21.webp", "emojis": ["😴"], "accessibilityText": "瞓著" },
+    { "image": "22.webp", "emojis": ["👌"], "accessibilityText": "OK" },
+    { "image": "23.webp", "emojis": ["🍺"], "accessibilityText": "飲啤酒" },
+    { "image": "24.webp", "emojis": ["💀"], "accessibilityText": "死咗" },
+    { "image": "25.webp", "emojis": ["🫡"], "accessibilityText": "收到" },
+    { "image": "26.webp", "emojis": ["🤦"], "accessibilityText": "無語掩面" },
+    { "image": "27.webp", "emojis": ["😏"], "accessibilityText": "得意" },
+    { "image": "28.webp", "emojis": ["😱"], "accessibilityText": "驚呆" },
+    { "image": "29.webp", "emojis": ["😡"], "accessibilityText": "嬲" },
+    { "image": "30.webp", "emojis": ["🙇"], "accessibilityText": "唔好意思" }
   ]
 }
