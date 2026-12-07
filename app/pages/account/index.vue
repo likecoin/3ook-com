@@ -176,6 +176,8 @@ const subscription = useSubscriptionModal()
 
 const route = useRoute()
 
+useStickerPackDownloadLink()
+
 watchImmediate(hasLoggedIn, async (loggedIn) => {
   // This handler calls Nuxt-context APIs (navigateTo, accountStore.refreshSessionInfo)
   // after `await` boundaries. On the server the Nuxt instance is lost across
