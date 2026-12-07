@@ -57,12 +57,12 @@ describe('sticker packs', () => {
     expect(pack).toMatchObject({
       isListed: false,
       libraryPath: '/library?q=Q版特工',
-      signal: {},
-      manifest: { name: 'Q版特工', publisher: '突破出版社', animated: true },
+      signal: { packURL: expect.stringMatching(/^https:\/\/signal\.art\/addstickers\/#pack_id=/) },
+      manifest: { name: 'Q版特工', publisher: '3ook.com', animated: true },
     })
     expect(pack.manifest.stickers).toHaveLength(30)
-    expect(pack.manifest.stickers[0]).toEqual({ image: '01.webp', emojis: ['😔'], accessibilityText: '冇心機' })
-    expect(pack.manifest.stickers.at(-1)).toEqual({ image: '30.webp', emojis: ['🙇'], accessibilityText: '唔好意思' })
+    expect(pack.manifest.stickers[0]).toEqual({ image: '16.webp', emojis: ['😂'], accessibilityText: '笑到喊' })
+    expect(pack.manifest.stickers.at(-1)).toEqual({ image: '24.webp', emojis: ['💀'], accessibilityText: '死咗' })
     expect(getListedStickerPacks()).not.toContain(pack)
   })
 })
