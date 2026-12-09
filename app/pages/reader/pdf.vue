@@ -187,6 +187,7 @@ const { getBookLoadErrorActions } = useReaderErrorActions({
   nftId,
   bookName: bookInfo.name,
   isUploadedBook,
+  backRoute,
 })
 
 const { startReaderLoad, afterLoadingScreen, handleLoadingScreenAfterLeave } = useReaderFileLoad({
@@ -200,6 +201,7 @@ const { startReaderLoad, afterLoadingScreen, handleLoadingScreenAfterLeave } = u
   handleError,
   recoverLoadError: replaceStaleNFTId,
   abortLoad,
+  backRoute,
 })
 
 onMounted(() => {
