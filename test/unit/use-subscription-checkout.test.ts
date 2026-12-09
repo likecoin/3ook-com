@@ -21,6 +21,7 @@ const {
   mockRefreshSessionInfo,
   mockSetSession,
   mockToastAdd,
+  mockUser,
 } = vi.hoisted(() => ({
   mockAnalyticsParams: { value: {} as Record<string, string | undefined> },
   mockFetchCheckoutLink: vi.fn(async (_payload: FetchLikerPlusCheckoutLinkPayload): Promise<{
@@ -44,6 +45,7 @@ const {
   mockRefreshSessionInfo: vi.fn(),
   mockSetSession: vi.fn(),
   mockToastAdd: vi.fn(),
+  mockUser: { value: { likerId: 'liker1' } },
 }))
 
 vi.mock('~/stores/plus-checkout', () => ({
@@ -71,7 +73,7 @@ mockNuxtImport('useAccountStore', () => () => ({
 }))
 mockNuxtImport('useUserSession', () => () => ({
   loggedIn: mockHasLoggedIn,
-  user: { value: { likerId: 'liker1' } },
+  user: mockUser,
 }))
 mockNuxtImport('useLocaleRoute', () => () => (route: unknown) => route)
 mockNuxtImport('useRouteQuery', () => () => () => '')
@@ -108,6 +110,7 @@ beforeEach(() => {
   mockAnalyticsParams.value = {}
   mockIsLikerPlus.value = false
   mockIsPlanPeriodUpgrade.value = false
+  mockUser.value = { likerId: 'liker1' }
   mockLogEvent.mockClear()
   mockHandleError.mockClear()
   mockToastAdd.mockClear()
@@ -357,6 +360,19 @@ describe('useSubscriptionCheckout IAP purchase timeout', () => {
   it('does not treat an existing subscription as a confirmed upgrade', async () => {
     mockIsLikerPlus.value = true
     mockIsPlanPeriodUpgrade.value = true
+    const { startSubscription } = useSubscriptionCheckout()
+    await startSubscription({ plan: 'yearly' })
+    expect(mockNavigateTo).not.toHaveBeenCalled()
+    expect(mockToastAdd).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'plus_checkout_iap_timeout_title',
+    }))
+  })
+
+  it('does not credit a purchase to an account signed in after it started', async () => {
+    mockRefreshSessionInfo.mockReset().mockImplementation(() => {
+      mockUser.value = { likerId: 'liker2' }
+      mockIsLikerPlus.value = true
+    })
     const { startSubscription } = useSubscriptionCheckout()
     await startSubscription({ plan: 'yearly' })
     expect(mockNavigateTo).not.toHaveBeenCalled()

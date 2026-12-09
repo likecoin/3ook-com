@@ -243,10 +243,11 @@ export function useSubscriptionCheckout() {
         // as with plusGiftClassId. See useAnalytics.
         attributes.attributionSource = analyticsParams.attributionSource || ''
 
+        const purchasingLikerId = user.value.likerId
         const hasPriorEntitlement = isCivicTier ? isCivicMember.value : isLikerPlus.value
         const result = await purchaseViaIAP({
           period: plan,
-          likerId: user.value.likerId,
+          likerId: purchasingLikerId,
           attributes,
           tier,
         })
@@ -278,8 +279,16 @@ export function useSubscriptionCheckout() {
         }
         blockingModal.open({ title: $t('common_processing') })
         const isPlusConfirmed = await pollSessionUntilPlus(tier)
-        // An in-place upgrade starts out entitled, so the session can't confirm it.
-        if (isTimedOut && (hasPriorEntitlement || !isPlusConfirmed)) {
+        // The session can't confirm an in-place upgrade, which starts out entitled,
+        // nor a purchase made before the user switched accounts.
+        if (
+          isTimedOut
+          && (
+            hasPriorEntitlement
+            || !isPlusConfirmed
+            || user.value?.likerId !== purchasingLikerId
+          )
+        ) {
           useLogEvent('subscription_checkout_error', { error_code: result.code })
           toast.add({
             title: $t('plus_checkout_iap_timeout_title'),
