@@ -23,6 +23,26 @@ describe('getIsIgnoredCapturedException', () => {
     })).toBe(true)
   })
 
+  it.each([
+    { type: 'UnknownError', value: 'Internal error.' },
+    { type: 'Error', value: 'UnknownError: Internal error.' },
+    { type: 'UnknownError', value: 'Internal error opening backing store for indexedDB.open.' },
+    { type: 'UnknownError', value: 'Connection to Indexed Database server lost. Refresh the page to try again' },
+    { type: 'UnknownError', value: 'Database deleted by request of the user' },
+    { type: 'UnknownError', value: 'The operation failed for reasons unrelated to the database itself and not covered by any other error code.' },
+    { value: 'UnknownError: Failed to read large IndexedDB value' },
+  ])('drops browser IndexedDB failure: $type $value', (exception) => {
+    expect(getIsIgnoredCapturedException(exception)).toBe(true)
+  })
+
+  it.each([
+    { type: 'UnknownError', value: 'Failed to load the payment sheet' },
+    { type: 'Error', value: 'Internal error.' },
+    { type: 'Error', value: 'Failed to save book progress to database' },
+  ])('keeps an error that is not an IndexedDB UnknownError: $type $value', (exception) => {
+    expect(getIsIgnoredCapturedException(exception)).toBe(false)
+  })
+
   it('drops the injected wallet refusing connect from an inactive tab', () => {
     const error = new ResourceUnavailableRpcError(new Error('The tab is not active'))
     expect(getIsIgnoredCapturedException({ value: error.message, mechanism: { synthetic: false } })).toBe(true)

@@ -12,6 +12,11 @@ export const COINBASE_COOP_CHECK_LOG = 'Error checking Cross-Origin-Opener-Polic
 // down on unload or WebView suspension, which is normal, not a failed connect.
 export const WALLET_CONNECT_IDB_TEARDOWN = 'The database connection is closing'
 
+// Our code never opens IndexedDB, so an UnknownError about it is the browser's
+// storage failing under a dependency. WebKit words it as a bare "Internal error.";
+// other engines name the database, so new wordings still match.
+export const IDB_UNKNOWN_ERROR_PATTERN = /UnknownError: (?:Internal error|.*(?:indexed ?db|indexed database|\bIDB|backing store|database))/i
+
 // viem's -32002 wrapper for an injected wallet refusing connect from a background
 // tab: the user only has to switch back, so it is not a failure to triage.
 export const WALLET_TAB_INACTIVE_PATTERN = /Requested resource not available\..*The tab is not active/s
@@ -67,6 +72,7 @@ const OFETCH_REQUEST_PATTERN = /\[(\w+)\] "([^"]+)": (?:(\d{3})|<no response>)/
 const ADDRESS_SEGMENT_PATTERN = /\/0x[0-9a-f]+(?=\/|$)/gi
 
 export interface CapturedException {
+  type?: string
   value?: string
   mechanism?: { synthetic?: boolean }
 }
@@ -77,6 +83,8 @@ export function getIsIgnoredCapturedException(exception: CapturedException) {
   if (value.includes(WALLET_CONNECT_IDB_TEARDOWN)) return true
   if (WALLET_TAB_INACTIVE_PATTERN.test(value)) return true
   if (value.includes(WALLET_CONNECT_PROPOSAL_EXPIRED)) return true
+  // A thrown DOMException may carry its name in type rather than in value.
+  if (IDB_UNKNOWN_ERROR_PATTERN.test(`${exception.type}: ${value}`)) return true
   if (METAMASK_REVOKE_PERMISSIONS_LOG.test(value)) return true
   // Only the synthetic ones: posthog sets that when the thrown value carried no
   // stack of its own, which is the logger-object case. A message-less object we
