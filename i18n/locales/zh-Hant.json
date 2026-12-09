@@ -177,6 +177,7 @@
   "account_register_error_email_already_used_with_evm_wallet": "{email} 已綁定至 {evmWallet}，無法用作註冊新帳戶，請改以該錢包登入。",
   "account_register_error_email_already_used_with_like_wallet": "{email} 已綁定至 {likeWallet}，無法用作註冊新帳戶，請先遷移你的帳戶。",
   "account_register_error_invalid_account_id": "不接受 {id} 為帳戶 ID。",
+  "account_register_error_wallet_not_allowed": "此錢包尚未註冊帳戶，請改以電子信箱註冊。已有帳戶的錢包仍可照常登入。",
   "account_register_timeout": "註冊帳戶已逾時，請重新開始。",
   "account_restore_purchases_button": "恢復",
   "account_restore_purchases_description": "已用此 Apple ID 或 Google 帳戶訂閱？在此恢復購買。",

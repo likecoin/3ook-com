@@ -309,7 +309,7 @@ export const useAccountStore = defineStore('account', () => {
     email?: string
     loginMethod: string
     magicUserId?: string
-    magicDIDToken?: string
+    magicDIDToken: string
   }) {
     let tempAccountId = generateAccountIdFromWalletAddress(walletAddress)
     try {
@@ -565,7 +565,13 @@ export const useAccountStore = defineStore('account', () => {
       // Check if the wallet address or email is already registered
       let isRegistered = await checkIsRegistered({ walletAddress, email, magicDIDToken, loginMethod })
       if (!isRegistered) {
-        // If not registered, proceed to registration
+        // The API only registers accounts verified through Magic's OTP,
+        // so stop here rather than open a form whose submission it would refuse.
+        if (!magicDIDToken) {
+          throw createError(loginMethod === 'magic'
+            ? { statusCode: 401, message: 'MAGIC_SESSION_EXPIRED' }
+            : { statusCode: 403, data: { description: $t('account_register_error_wallet_not_allowed') } })
+        }
         isRegistered = await register({ walletAddress, email, loginMethod, magicUserId, magicDIDToken })
         if (!isRegistered) {
           // User canceled the registration

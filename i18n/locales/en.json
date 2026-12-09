@@ -177,6 +177,7 @@
   "account_register_error_email_already_used_with_evm_wallet": "{email} was bound to {evmWallet} and cannot be used to register a new account. Please login with your wallet instead.",
   "account_register_error_email_already_used_with_like_wallet": "{email} was bound to {likeWallet} and cannot be used to register a new account. Please migrate your account.",
   "account_register_error_invalid_account_id": "Account ID {id} is invalid.",
+  "account_register_error_wallet_not_allowed": "This wallet has no account yet. Please sign up with your email instead. Wallets that already have an account can still log in.",
   "account_register_timeout": "Registration has timed out, please start again.",
   "account_restore_purchases_button": "Restore",
   "account_restore_purchases_description": "Already subscribed with this Apple ID or Google account? Restore it here.",
