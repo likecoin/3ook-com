@@ -56,6 +56,7 @@ declare global {
 // <head>. Declare the globals the guard touches minimally, module-scoped.
 interface GuardElement {
   tagName?: string
+  rel?: string
   textContent: string | null
   src?: string
   href?: string
@@ -287,6 +288,9 @@ export function installChunkGuard(): void {
       if (!target || (target as unknown) === window) return
       const tagName = target.tagName
       if (tagName !== 'SCRIPT' && tagName !== 'LINK') return
+      // Speculative <link rel="prefetch"> chunks belong to other routes; when
+      // a browser or WebView aborts them, the current page still boots fine.
+      if (tagName === 'LINK' && /\bprefetch\b/i.test(target.rel || '')) return
       const src = target.src || target.href || ''
       if (src.indexOf('/_nuxt/') === -1) return
       // Nuxt prefetches build images, CSS and fonts from /_nuxt/ as <link> too,
