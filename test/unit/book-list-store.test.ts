@@ -8,9 +8,11 @@ const NFT_CLASS_ID = '0xbook'
 const PRICE_INDEX = 0
 
 let deleteStatusCode = 200
+let deleteCount = 0
 registerEndpoint('/api/book-list', {
   method: 'DELETE',
   handler: () => {
+    deleteCount += 1
     if (deleteStatusCode !== 200) {
       throw createError({ statusCode: deleteStatusCode })
     }
@@ -24,6 +26,7 @@ registerEndpoint('/api/book-list', {
 
 beforeEach(async () => {
   deleteStatusCode = 200
+  deleteCount = 0
   setActivePinia(createPinia())
   await useBookListStore().addItem(NFT_CLASS_ID, PRICE_INDEX)
 })
@@ -47,5 +50,15 @@ describe('removeItem', () => {
     const store = useBookListStore()
     await expect(store.removeItem(NFT_CLASS_ID, PRICE_INDEX)).rejects.toMatchObject({ statusCode: 500 })
     expect(store.count).toBe(1)
+  })
+
+  it('sends one request for repeated removals of the same item', async () => {
+    const store = useBookListStore()
+    await Promise.all([
+      store.removeItem(NFT_CLASS_ID, PRICE_INDEX),
+      store.removeItem(NFT_CLASS_ID, PRICE_INDEX),
+    ])
+    expect(deleteCount).toBe(1)
+    expect(store.count).toBe(0)
   })
 })

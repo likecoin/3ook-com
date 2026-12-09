@@ -78,7 +78,7 @@ export const useBookListStore = defineStore('book-list', () => {
     itemsMap.value.set(itemId, item)
   }
 
-  async function removeItem(nftClassId: string, priceIndex: number) {
+  async function deleteItem(nftClassId: string, priceIndex: number) {
     await $fetch('/api/book-list', {
       method: 'DELETE',
       body: {
@@ -93,6 +93,20 @@ export const useBookListStore = defineStore('book-list', () => {
     // Remove from local state after successful API call
     const itemId = getBookListItemId(nftClassId, priceIndex)
     itemsMap.value.delete(itemId)
+  }
+
+  // Repeated taps on the same item share one DELETE request.
+  const pendingRemovals = new Map<string, Promise<void>>()
+
+  function removeItem(nftClassId: string, priceIndex: number) {
+    const itemId = getBookListItemId(nftClassId, priceIndex)
+    let removal = pendingRemovals.get(itemId)
+    if (!removal) {
+      removal = deleteItem(nftClassId, priceIndex)
+        .finally(() => pendingRemovals.delete(itemId))
+      pendingRemovals.set(itemId, removal)
+    }
+    return removal
   }
 
   function clearItems() {
