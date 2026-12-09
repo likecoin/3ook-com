@@ -1,3 +1,5 @@
+import { FetchError } from 'ofetch'
+
 export const useBookListStore = defineStore('book-list', () => {
   const itemsMap = ref<Map<string, BookListItem>>(new Map<string, BookListItem>())
   const isLoading = ref(false)
@@ -83,6 +85,9 @@ export const useBookListStore = defineStore('book-list', () => {
         nftClassId,
         priceIndex,
       },
+    }).catch((error) => {
+      // A 404 means the item is already gone, e.g. removed by a double tap.
+      if (!(error instanceof FetchError && error.statusCode === 404)) throw error
     })
 
     // Remove from local state after successful API call
