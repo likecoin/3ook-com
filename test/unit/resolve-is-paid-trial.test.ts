@@ -1,13 +1,24 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { FREE_TRIAL_UNTIL } from '~~/shared/constants/pricing'
+import { FREE_TRIAL_FROM, FREE_TRIAL_UNTIL } from '~~/shared/constants/pricing'
 import { resolveIsPaidTrial } from '~~/shared/utils/pricing'
 
+const FREE_TRIAL_START = Date.parse(FREE_TRIAL_FROM)
 const FREE_TRIAL_END = Date.parse(FREE_TRIAL_UNTIL)
 const DAY = 24 * 60 * 60 * 1000
 
 describe('resolveIsPaidTrial', () => {
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('charges for a 7-day trial before the free window opens', () => {
+    vi.useFakeTimers({ now: FREE_TRIAL_START - 1 })
+    expect(resolveIsPaidTrial(7)).toBe(true)
+  })
+
+  it('treats a 7-day trial as free from the moment the window opens', () => {
+    vi.useFakeTimers({ now: FREE_TRIAL_START })
+    expect(resolveIsPaidTrial(7)).toBe(false)
   })
 
   it('treats a 7-day trial as free until the cutoff', () => {
@@ -23,8 +34,8 @@ describe('resolveIsPaidTrial', () => {
     expect(resolveIsPaidTrial(7)).toBe(true)
   })
 
-  it('lets the store override win on either side of the cutoff', () => {
-    for (const now of [FREE_TRIAL_END - 1, FREE_TRIAL_END]) {
+  it('lets the store override win inside and outside the free window', () => {
+    for (const now of [FREE_TRIAL_START - 1, FREE_TRIAL_END - 1, FREE_TRIAL_END]) {
       vi.useFakeTimers({ now })
       expect(resolveIsPaidTrial(7, true)).toBe(true)
       expect(resolveIsPaidTrial(7, false)).toBe(false)
