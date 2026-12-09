@@ -85,7 +85,11 @@ export default function () {
     }
 
     const handlerProps = typeof handler !== 'string' ? handler : undefined
-    if (!handler || handlerProps?.isLogError) {
+    // console.error is captured as an exception, so an expected, already-tracked error
+    // opts out with `data.isLogError: false`.
+    const isLogError = handlerProps?.isLogError
+      ?? (!handler && parseErrorData<boolean>(error, 'isLogError') !== false)
+    if (isLogError) {
       console.error(...(props.logPrefix ? [`[${props.logPrefix}]`, error] : [error]))
     }
 
