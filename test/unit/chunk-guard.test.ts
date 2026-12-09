@@ -267,6 +267,17 @@ describe('installChunkGuard', () => {
     expect(t.win.localStorage.getItem(CHUNK_ERROR_RELOADS_KEY)).toBeNull()
   })
 
+  it('ignores aborted /_nuxt/ script prefetches', () => {
+    const t = setup()
+
+    t.failLink('https://3ook.com/_nuxt/NISlCN1Y.js', 'prefetch')
+    t.failLink('https://3ook.com/_nuxt/NISlCN1Y.js', 'PREFETCH')
+
+    expect(t.breadcrumb()).toBeNull()
+    expect(t.timers).toHaveLength(0)
+    expect(t.win.localStorage.getItem(CHUNK_ERROR_RELOADS_KEY)).toBeNull()
+  })
+
   it('still recovers when a preloaded module script is blocked', () => {
     const t = setup()
     t.failLink(ENTRY_SRC, 'modulepreload')
