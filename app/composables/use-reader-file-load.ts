@@ -1,4 +1,5 @@
 import type { Ref } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 
 interface UseReaderFileLoadOptions {
   isReaderLoading: Ref<boolean>
@@ -21,6 +22,8 @@ interface UseReaderFileLoadOptions {
   abortLoad: () => void
   // Runs when the error modal closes; defaults to leaving for the shelf.
   onErrorClose?: () => void
+  // A preview's product page, where an unavailable preview sends the user.
+  backRoute?: Ref<RouteLocationRaw | undefined>
   // Defaults to true; turn off for a load with no network fetch to wedge.
   isForegroundRetryEnabled?: boolean
 }
@@ -35,6 +38,7 @@ export default function useReaderFileLoad({
   recoverLoadError,
   abortLoad,
   onErrorClose,
+  backRoute,
   isForegroundRetryEnabled = true,
 }: UseReaderFileLoadOptions) {
   const { t: $t } = useI18n()
@@ -108,6 +112,14 @@ export default function useReaderFileLoad({
           EVM_RPC_UNAVAILABLE: {
             description: $t('error_reader_book_temporarily_unavailable'),
             isLogError: true,
+          },
+          // The server can't build a preview of this file; the product page
+          // is where the user can still buy it.
+          PREVIEW_UNAVAILABLE: {
+            description: $t('error_reader_preview_unavailable'),
+            onClose: () => {
+              navigateTo(backRoute?.value ?? localeRoute({ name: 'shelf' }))
+            },
           },
         },
         onClose: onErrorClose ?? (() => {

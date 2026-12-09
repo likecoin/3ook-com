@@ -615,6 +615,7 @@ const { getBookLoadErrorActions } = useReaderErrorActions({
   nftId,
   bookName: bookInfo.name,
   isUploadedBook,
+  backRoute,
 })
 
 const { startReaderLoad, afterLoadingScreen, handleLoadingScreenAfterLeave } = useReaderFileLoad({
@@ -628,6 +629,7 @@ const { startReaderLoad, afterLoadingScreen, handleLoadingScreenAfterLeave } = u
   handleError,
   recoverLoadError: replaceStaleNFTId,
   abortLoad,
+  backRoute,
   // A local file can't wedge like a network fetch, and a retry would race the original parse.
   isForegroundRetryEnabled: !isStandaloneMode.value,
   // A file that fails to open sends the user back to pick another one.

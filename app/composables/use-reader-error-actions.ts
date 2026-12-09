@@ -1,4 +1,5 @@
 import type { Ref } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 
 interface UseReaderErrorActionsOptions {
   readerType: 'epub' | 'pdf'
@@ -6,6 +7,8 @@ interface UseReaderErrorActionsOptions {
   nftId: Ref<string | undefined>
   bookName: Ref<string>
   isUploadedBook: Ref<boolean>
+  // A preview's product page, where an unavailable preview sends the user.
+  backRoute: Ref<RouteLocationRaw | undefined>
 }
 
 // Builds the "book failed to open" modal buttons (contact CS / back to shelf).
@@ -16,6 +19,7 @@ export default function useReaderErrorActions({
   nftId,
   bookName,
   isUploadedBook,
+  backRoute,
 }: UseReaderErrorActionsOptions) {
   const { t: $t } = useI18n()
   const localeRoute = useLocaleRoute()
@@ -51,6 +55,9 @@ export default function useReaderErrorActions({
   }
 
   function getBookLoadErrorActions(error: unknown): ErrorHandlerAction[] {
+    const bookPageRoute = parseError(error).message === 'PREVIEW_UNAVAILABLE'
+      ? backRoute.value
+      : undefined
     return [
       {
         label: $t('reader_error_contact_cs_button'),
@@ -60,10 +67,12 @@ export default function useReaderErrorActions({
         onClick: () => handleContactCustomerService(error),
       },
       {
-        label: $t('reader_error_back_to_shelf_button'),
+        label: bookPageRoute
+          ? $t('reader_error_back_to_book_page_button')
+          : $t('reader_error_back_to_shelf_button'),
         icon: 'i-material-symbols-arrow-back-rounded',
         color: 'neutral',
-        onClick: () => { navigateTo(localeRoute({ name: 'shelf' })) },
+        onClick: () => { navigateTo(bookPageRoute ?? localeRoute({ name: 'shelf' })) },
       },
     ]
   }
