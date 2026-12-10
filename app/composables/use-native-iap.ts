@@ -31,6 +31,9 @@ const IAP_USER_SIDE_ERROR_CODES = new Set([
 // payment methods). Not a failure: the webhook grants Plus once it settles.
 const IAP_PENDING_ERROR_CODE = 'PAYMENT_PENDING_ERROR'
 
+// Web-side code for a purchase the native shell never answered.
+export const IAP_PURCHASE_TIMEOUT_CODE = 'PURCHASE_TIMEOUT'
+
 export interface IAPUserSideOutcome {
   titleKey: string
   descriptionKey: string
@@ -241,7 +244,7 @@ export const useNativeIAP = createSharedComposable(() => {
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
         pendingPurchase = null
-        resolve({ status: 'error', message: 'Purchase timed out' })
+        resolve({ status: 'error', code: IAP_PURCHASE_TIMEOUT_CODE, message: 'Purchase timed out' })
       }, PURCHASE_TIMEOUT_MS)
       pendingPurchase = (r) => {
         clearTimeout(timer)
