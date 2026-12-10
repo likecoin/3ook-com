@@ -31,12 +31,11 @@ function openMailto(subject?: string, body?: string): void {
 
 export function useIntercom() {
   function dispatch(
-    native: () => void,
+    native: () => boolean,
     web: () => void,
     fallback: () => void,
   ): OpenResult {
-    if (isNativeIntercomAvailable()) {
-      native()
+    if (isNativeIntercomAvailable() && native()) {
       return { method: 'chat' }
     }
     if (isWebIntercomReady()) {

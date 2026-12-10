@@ -108,6 +108,7 @@ export interface IAPPlanPrice {
 // / error), making this only a lost-reply safety net.
 const PURCHASE_TIMEOUT_MS = 5 * 60 * 1000
 const REQUEST_TIMEOUT_MS = 20 * 1000
+const NATIVE_UNREACHABLE_MESSAGE = 'Failed to post to native'
 
 /**
  * Bridges Plus in-app purchases to the native RevenueCat layer when running
@@ -246,9 +247,14 @@ export const useNativeIAP = createSharedComposable(() => {
         clearTimeout(timer)
         resolve(r)
       }
-      postToNative({
+      const isPosted = postToNative({
         type: 'iapPurchase', period, tier, likerId, attributes,
       })
+      if (!isPosted) {
+        pendingPurchase = null
+        clearTimeout(timer)
+        resolve({ status: 'error', message: NATIVE_UNREACHABLE_MESSAGE })
+      }
     })
   }
 
@@ -275,7 +281,11 @@ export const useNativeIAP = createSharedComposable(() => {
         clearTimeout(timer)
         resolve(r)
       }
-      postToNative({ type: 'iapRestore', likerId })
+      if (!postToNative({ type: 'iapRestore', likerId })) {
+        pendingRestore = null
+        clearTimeout(timer)
+        resolve({ status: 'error', message: NATIVE_UNREACHABLE_MESSAGE })
+      }
     })
   }
 
@@ -293,7 +303,11 @@ export const useNativeIAP = createSharedComposable(() => {
         clearTimeout(timer)
         resolve(p)
       })
-      postToNative({ type: 'iapGetOfferings', tier })
+      if (!postToNative({ type: 'iapGetOfferings', tier })) {
+        pendingOfferings.delete(tier)
+        clearTimeout(timer)
+        resolve([])
+      }
     }).finally(() => { offeringsRequests.delete(tier) })
     offeringsRequests.set(tier, request)
     return request
@@ -363,7 +377,11 @@ export const useNativeIAP = createSharedComposable(() => {
         clearTimeout(timer)
         resolve(r)
       }
-      postToNative({ type: 'iapManageSubscription' })
+      if (!postToNative({ type: 'iapManageSubscription' })) {
+        pendingManage = null
+        clearTimeout(timer)
+        resolve({ status: 'error', message: NATIVE_UNREACHABLE_MESSAGE })
+      }
     })
   }
 
