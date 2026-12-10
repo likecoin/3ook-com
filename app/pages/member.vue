@@ -207,6 +207,7 @@ const baseURL = config.public.baseURL
 
 const { canStartSubscribeFlow } = useNativeIAP()
 const { isIAPSupported, getIAPOverrides } = useIAPPricingOverrides()
+const { isApp } = useAppDetection()
 const { loggedIn: hasLoggedIn } = useUserSession()
 const accountStore = useAccountStore()
 const { ensureLoggedIn } = useLoginGuard()
@@ -431,17 +432,21 @@ const isAffiliateGiftRedeemable = computed(() => {
 const coupon = computed(() => getRouteQuery('coupon') as string | undefined)
 
 // Store IAP can't apply a Stripe coupon, so in-app the offer would promise
-// a price the purchase won't charge.
+// a price the purchase won't charge. isApp (not isIAPSupported) keeps the
+// check SSR-stable, so the plan box doesn't hydrate-mismatch in the shell.
 const couponOffer = computed(() => {
-  if (!coupon.value || isIAPSupported.value) return undefined
-  return getPricingPageCouponOffer(campaignId.value)
+  if (isApp.value) return undefined
+  return getPricingPageCouponOffer(campaignId.value, coupon.value)
 })
 const isCivicVisible = computed(() => !couponOffer.value?.isCivicHidden)
 
 const promoPricing = computed<PricingPagePromoPricing | undefined>(() => {
   if (!coupon.value) return undefined
+  // Checkout charges by the coupon in the URL, so its own offer outranks
+  // the pricing of a referrer carried over from an earlier page.
+  if (couponOffer.value?.promoPricing) return couponOffer.value.promoPricing
   const effect = affiliateContent.value?.couponEffect
-  if (!effect) return couponOffer.value?.promoPricing
+  if (!effect) return undefined
 
   if (effect.type === 'percent') {
     const factor = 1 - effect.value / 100
@@ -516,6 +521,14 @@ async function handleSubscribe(payload: {
       : undefined,
   })
 }
+
+// Logging in from this page doesn't remount it, so a guest who turns out to be
+// a Plus member would be left on a plan box with nothing to buy.
+watch(isLikerPlus, async (isPlus) => {
+  if (isPlus && !isCivicVisible.value) {
+    await navigateTo(localeRoute({ name: 'account' }))
+  }
+})
 
 onMounted(async () => {
   if (!canStartSubscribeFlow.value) {

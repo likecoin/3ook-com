@@ -44,6 +44,7 @@ export function getPricingPageCampaign(
 }
 
 export interface PricingPageCouponOffer {
+  couponCode: string
   isCivicHidden?: boolean
   isYearlyHidden?: boolean
   promoPricing?: PricingPagePromoPricing
@@ -51,10 +52,11 @@ export interface PricingPageCouponOffer {
 }
 
 // Unlike CAMPAIGNS, an offer reshapes the plan box rather than adding a hero,
-// and applies only while the URL still carries a coupon to honour it.
+// and applies only while the URL still carries the coupon that honours it.
 const COUPON_OFFERS: Record<string, PricingPageCouponOffer> = {
   // Goread e-reader bundle sticker: the GOREAD coupon waives the first month.
   'goread-reader-bundle': {
+    couponCode: 'GOREAD',
     isCivicHidden: true,
     isYearlyHidden: true,
     promoPricing: { monthly: { price: 0 } },
@@ -64,9 +66,12 @@ const COUPON_OFFERS: Record<string, PricingPageCouponOffer> = {
 
 export function getPricingPageCouponOffer(
   campaignId: string | undefined,
+  coupon: string | undefined,
 ): PricingPageCouponOffer | undefined {
-  if (!campaignId) return undefined
-  return COUPON_OFFERS[campaignId]
+  if (!campaignId || !coupon) return undefined
+  const offer = COUPON_OFFERS[campaignId]
+  // Stripe promotion codes are case-insensitive.
+  return offer?.couponCode === coupon.toUpperCase() ? offer : undefined
 }
 
 export type AffiliateCouponEffect =
