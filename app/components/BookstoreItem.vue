@@ -91,9 +91,12 @@
     </div>
 
     <!-- Price info for store mode -->
-    <div class="flex items-end justify-between mt-[0.5lh] text-highlighted">
+    <div
+      v-if="!isPriceHidden || isPlusReadingIconVisible"
+      class="flex items-end justify-between mt-[0.5lh] text-highlighted"
+    >
       <div
-        v-if="!isLibrary && (!isApp || price === 0)"
+        v-if="!isPriceHidden && !isLibrary && (!isApp || price === 0)"
         class="flex flex-col min-w-0"
       >
         <div class="flex items-center h-lh">
@@ -124,7 +127,10 @@
       />
     </div>
 
-    <div class="flex items-end justify-between text-xs font-mono h-lh">
+    <div
+      v-if="!isPriceHidden || likeRank > 0"
+      class="flex items-end justify-between text-xs font-mono h-lh"
+    >
       <NuxtLink
         v-if="likeRank > 0"
         :to="stakingRoute"
@@ -215,6 +221,10 @@ const props = defineProps({
   isPlusDiscountHidden: {
     type: Boolean,
     default: undefined,
+  },
+  isPriceHidden: {
+    type: Boolean,
+    default: false,
   },
 })
 
