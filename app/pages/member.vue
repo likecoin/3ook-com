@@ -522,10 +522,10 @@ async function handleSubscribe(payload: {
   })
 }
 
-// Logging in from this page doesn't remount it, so a guest who turns out to be
-// a Plus member would be left on a plan box with nothing to buy.
-watch(isLikerPlus, async (isPlus) => {
-  if (isPlus && !isCivicVisible.value) {
+// Neither logging in here nor a query-only navigation onto the offer remounts
+// the page, so either would leave a Plus member on a plan box with nothing to buy.
+watch([isLikerPlus, isCivicVisible], async ([isPlus, isCivicShown]) => {
+  if (isPlus && !isCivicShown) {
     await navigateTo(localeRoute({ name: 'account' }))
   }
 })
