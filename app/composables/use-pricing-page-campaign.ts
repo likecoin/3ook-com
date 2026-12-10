@@ -1,4 +1,5 @@
 import { computed, onMounted, toValue, type MaybeRefOrGetter } from 'vue'
+import type { PricingPagePromoPricing } from '~/components/PricingPageContent.props'
 import type { PricingCurrency } from '~/utils/pricing'
 
 interface PricingPageCampaign {
@@ -40,6 +41,32 @@ export function getPricingPageCampaign(
   const content = CAMPAIGNS[campaignId]
   if (!content) return undefined
   return { id: campaignId, ...content }
+}
+
+export interface PricingPageCouponOffer {
+  isCivicHidden?: boolean
+  isYearlyHidden?: boolean
+  promoPricing?: PricingPagePromoPricing
+  loginCtaLabelKey?: string
+}
+
+// Unlike CAMPAIGNS, an offer reshapes the plan box rather than adding a hero,
+// and applies only while the URL still carries a coupon to honour it.
+const COUPON_OFFERS: Record<string, PricingPageCouponOffer> = {
+  // Goread e-reader bundle sticker: the GOREAD coupon waives the first month.
+  'goread-reader-bundle': {
+    isCivicHidden: true,
+    isYearlyHidden: true,
+    promoPricing: { monthly: { price: 0 } },
+    loginCtaLabelKey: 'pricing_page_login_cta_button_claim',
+  },
+}
+
+export function getPricingPageCouponOffer(
+  campaignId: string | undefined,
+): PricingPageCouponOffer | undefined {
+  if (!campaignId) return undefined
+  return COUPON_OFFERS[campaignId]
 }
 
 export type AffiliateCouponEffect =
