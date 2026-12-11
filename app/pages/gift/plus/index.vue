@@ -276,7 +276,7 @@ async function handleCheckout() {
       },
       currency: getCheckoutCurrency(),
       ...analyticsParams,
-      utmCampaign: analyticsParams.utmCampaign || 'gift_plus',
+      utmCampaign: analyticsParams.utmCampaign || undefined,
       utmSource: analyticsParams.utmSource || 'website',
       utmMedium: analyticsParams.utmMedium || 'web',
     })

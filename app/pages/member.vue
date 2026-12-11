@@ -10,7 +10,6 @@
     :is-processing-subscription="checkout.isProcessingSubscription.value"
     :trial-period-days="trialPeriodDays"
     :must-collect-payment-method="mustCollectPaymentMethod"
-    utm-campaign="pricing_page"
     utm-source="website"
     utm-medium="web"
     :coupon="coupon"

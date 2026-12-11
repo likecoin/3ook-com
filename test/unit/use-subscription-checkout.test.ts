@@ -275,6 +275,13 @@ describe('useSubscriptionCheckout embedded checkout replay payload', () => {
     expect(getCheckoutRequest().utmContent).toBe('ad-creative')
   })
 
+  it('leaves utm_campaign unset when neither the session nor the caller has one', async () => {
+    mockAnalyticsParams.value = { utmCampaign: '' }
+    const { startSubscription } = useSubscriptionCheckout()
+    await startSubscription({ plan: 'yearly', utmSource: 'website', utmMedium: 'web' })
+    expect(getCheckoutRequest().utmCampaign).toBeUndefined()
+  })
+
   it('falls back to hosted without a publishable key', async () => {
     useRuntimeConfig().public.stripePublishableKey = ''
     // A clientSecret alongside the url keeps uiMode the only thing that can send
