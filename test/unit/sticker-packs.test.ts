@@ -65,6 +65,19 @@ describe('sticker packs', () => {
     expect(pack.manifest.stickers.at(-1)).toEqual({ image: '24.webp', emojis: ['💀'], accessibilityText: '死咗' })
     expect(getListedStickerPacks()).not.toContain(pack)
   })
+
+  it('q-agent-festive pack stays unlisted with its campaign settings', () => {
+    const pack = getStickerPack('q-agent-festive')!
+    expect(pack).toMatchObject({
+      isListed: false,
+      libraryPath: '/library?q=Q版特工',
+      manifest: { name: 'Q版特工 節日篇', publisher: '3ook.com', animated: true },
+    })
+    expect(pack.manifest.stickers).toHaveLength(30)
+    expect(pack.manifest.stickers[0]).toEqual({ image: '01.webp', emojis: ['🎅'], accessibilityText: '聖誕帽（有字）' })
+    expect(pack.manifest.stickers.at(-1)).toEqual({ image: '30.webp', emojis: ['🎊'], accessibilityText: '彩炮' })
+    expect(getListedStickerPacks()).not.toContain(pack)
+  })
 })
 
 describe('validateStickerPack', () => {

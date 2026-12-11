@@ -2,6 +2,7 @@ import type { StickerPack, StickerPackManifest } from '../types/sticker-pack'
 import kin1Manifest from '../sticker-packs/kin-1.json'
 import kin2Manifest from '../sticker-packs/kin-2.json'
 import qAgentManifest from '../sticker-packs/q-agent.json'
+import qAgentFestiveManifest from '../sticker-packs/q-agent-festive.json'
 
 const LIBRARY_PATH_BASE = 'https://path.invalid'
 
@@ -41,6 +42,11 @@ export const stickerPacks: StickerPack[] = [
     signal: {
       packURL: 'https://signal.art/addstickers/#pack_id=eb97f1f2379eb7541bf0e4d05a312f9a&pack_key=b2aeab396a39ff5695f7c49260b102d4f56d9d145aea44a3280bc928980389b2',
     },
+  },
+  {
+    manifest: qAgentFestiveManifest as StickerPackManifest,
+    isListed: false,
+    libraryPath: '/library?q=Q版特工',
   },
   {
     manifest: kin1Manifest as StickerPackManifest,
