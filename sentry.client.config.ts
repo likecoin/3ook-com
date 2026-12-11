@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/nuxt'
 import {
   COINBASE_COOP_CHECK_LOG,
   EPUB_RANGE_LOG_PREFIX,
+  getIsExpectedNotFoundError,
   METAMASK_REVOKE_PERMISSIONS_LOG,
   WALLET_CONNECT_IDB_TEARDOWN,
   WALLET_CONNECT_PROPOSAL_EXPIRED,
@@ -35,6 +36,11 @@ if (sentryDsn) {
       EPUB_RANGE_LOG_PREFIX,
       COINBASE_COOP_CHECK_LOG,
     ],
+
+    beforeSend(event, hint) {
+      if (getIsExpectedNotFoundError(hint.originalException)) return null
+      return event
+    },
 
     // Setting this option to true will print useful information to the console while you're setting up Sentry.
     debug: false,

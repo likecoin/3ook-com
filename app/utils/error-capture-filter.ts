@@ -86,6 +86,12 @@ export function getIsIgnoredCapturedException(exception: CapturedException) {
   return false
 }
 
+// Sentry's Nuxt plugin skips 4xx on app:error but not on vue:error, so a page
+// that rejects a missing resource with a fatal 404 from setup reports as unhandled.
+export function getIsExpectedNotFoundError(error: unknown) {
+  return isNuxtError(error) && error.statusCode === 404
+}
+
 // Returns the message unchanged unless it is the epub-ts Range log, whose
 // trailing DOM offset is what splits one log across a dozen issues.
 export function normalizeCapturedExceptionMessage(message: string) {
