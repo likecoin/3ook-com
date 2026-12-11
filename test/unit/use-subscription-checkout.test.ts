@@ -201,6 +201,19 @@ describe('useSubscriptionCheckout IAP first-touch attributes', () => {
   })
 })
 
+describe('useSubscriptionCheckout IAP utmContent', () => {
+  it('clears a book left by an abandoned purchase when the next entry names none', async () => {
+    const { startSubscription } = useSubscriptionCheckout()
+    mockAnalyticsParams.value = { utmSource: 'reader', utmMedium: 'tts-paywall', utmContent: 'likenft1bbb' }
+    mockPurchase.mockResolvedValueOnce({ status: 'cancelled', message: '' })
+    await startSubscription({ plan: 'yearly' })
+    mockAnalyticsParams.value = { utmSource: 'account-page', utmMedium: 'custom-voice' }
+    await startSubscription({ plan: 'yearly' })
+    expect(mockPurchase.mock.calls[0]![0].attributes.utmContent).toBe('likenft1bbb')
+    expect(mockPurchase.mock.calls[1]![0].attributes.utmContent).toBe('')
+  })
+})
+
 describe('useSubscriptionCheckout embedded checkout replay payload', () => {
   let stripePublishableKey: string
 

@@ -238,7 +238,9 @@ export function useSubscriptionCheckout() {
         setAttribute('utmSource', analyticsParams.utmSource)
         setAttribute('utmMedium', analyticsParams.utmMedium)
         setAttribute('utmCampaign', analyticsParams.utmCampaign || utmCampaign)
-        setAttribute('utmContent', analyticsParams.utmContent)
+        // Names the book behind this purchase's entry, so a blank must clear one
+        // left by an earlier, abandoned purchase; '' is the tombstone.
+        attributes.utmContent = analyticsParams.utmContent || ''
         setAttribute('utmTerm', analyticsParams.utmTerm)
         // First-touch gets no tombstone (unlike plusGiftClassId above): RevenueCat's
         // per-subscriber stickiness is wanted here, and blanking it on a later
