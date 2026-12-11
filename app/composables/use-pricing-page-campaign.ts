@@ -1,4 +1,5 @@
 import { computed, onMounted, toValue, type MaybeRefOrGetter } from 'vue'
+import type { PricingPagePromoPricing } from '~/components/PricingPageContent.props'
 import type { PricingCurrency } from '~/utils/pricing'
 
 interface PricingPageCampaign {
@@ -40,6 +41,37 @@ export function getPricingPageCampaign(
   const content = CAMPAIGNS[campaignId]
   if (!content) return undefined
   return { id: campaignId, ...content }
+}
+
+export interface PricingPageCouponOffer {
+  couponCode: string
+  isCivicHidden?: boolean
+  isYearlyHidden?: boolean
+  promoPricing?: PricingPagePromoPricing
+  loginCtaLabelKey?: string
+}
+
+// Unlike CAMPAIGNS, an offer reshapes the plan box rather than adding a hero,
+// and applies only while the URL still carries the coupon that honours it.
+const COUPON_OFFERS: Record<string, PricingPageCouponOffer> = {
+  // Goread e-reader bundle sticker: the GOREAD coupon waives the first month.
+  'goread-reader-bundle': {
+    couponCode: 'GOREAD',
+    isCivicHidden: true,
+    isYearlyHidden: true,
+    promoPricing: { monthly: { price: 0 } },
+    loginCtaLabelKey: 'pricing_page_login_cta_button_claim',
+  },
+}
+
+export function getPricingPageCouponOffer(
+  campaignId: string | undefined,
+  coupon: string | undefined,
+): PricingPageCouponOffer | undefined {
+  if (!campaignId || !coupon) return undefined
+  const offer = COUPON_OFFERS[campaignId]
+  // Stripe promotion codes are case-insensitive.
+  return offer?.couponCode === coupon.toUpperCase() ? offer : undefined
 }
 
 export type AffiliateCouponEffect =

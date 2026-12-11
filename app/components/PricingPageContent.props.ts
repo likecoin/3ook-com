@@ -11,6 +11,8 @@ export interface PricingPageContentProps {
   // Offers the Civic tier below the Plus plans (member page only — upsell
   // paywalls keep the Plus-only funnel).
   isCivicVisible?: boolean
+  // Drops the yearly plan for offers that only apply to monthly (e.g. a free first month).
+  isYearlyHidden?: boolean
   // Tier the page opens on, for deep links that pitch a specific tier. Defaults to Plus.
   initialTier?: LikerPlusTier
   // Heading shown when no campaign supplies one. Standalone pages pass it so the
