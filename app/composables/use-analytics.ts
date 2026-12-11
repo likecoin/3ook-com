@@ -5,6 +5,14 @@ import { getInstallAttribution } from '~/utils/native-bridge'
 // so stale clicks aren't sent to CAPI. UTM has no window (tagged instead).
 const INSTALL_CLICK_FRESHNESS_MS = 7 * 24 * 60 * 60 * 1000
 
+// The surface an in-page action (a paywall or upsell opened without navigating)
+// names for itself, as opposed to a page-level default.
+export interface AnalyticsEntry {
+  utmSource?: string
+  utmMedium?: string
+  utmContent?: string
+}
+
 // Blocked or half-initialized PostHog builds can lack `get_property` entirely;
 // omit the field rather than throwing out of the `onLoaded` callback.
 function getPostHogProperty(
@@ -95,9 +103,11 @@ export function useAnalytics() {
   function getAnalyticsParameters({
     utmSource,
     utmMedium,
+    entry,
   }: {
     utmSource?: string
     utmMedium?: string
+    entry?: AnalyticsEntry
   } = {}) {
     let resolvedUtmSource = getRouteQuery('utm_source')
     let resolvedUtmMedium = getRouteQuery('utm_medium')
@@ -134,12 +144,17 @@ export function useAnalytics() {
     // accumulated, keeping `attributionSource` independent of property order.
     const liveCampaign = getRouteQuery('utm_campaign')
     const utmCampaign = withInstall(liveCampaign, 'utm_campaign')
-    // The install referrer outranks internal link tags (`ll_*`) and caller
+    // The install referrer outranks entries, internal link tags (`ll_*`) and caller
     // defaults — in the app, checkout is always reached via an upsell that sets
     // `ll_source`, so folding those into `live` would never let install fill.
-    const utmMediumResolved = withInstall(resolvedUtmMedium, 'utm_medium') || getRouteQuery('ll_medium') || utmMedium
-    const utmSourceResolved = withInstall(resolvedUtmSource, 'utm_source') || getRouteQuery('ll_source') || utmSource
-    const utmContent = withInstall(getRouteQuery('utm_content'), 'utm_content') || getRouteQuery('ll_content')
+    //
+    // An entry replaces the inherited `ll_*` as a set: the query may still carry
+    // another book's tags, and mixing the two would pair that book's surface with this one.
+    const hasEntry = !!(entry?.utmSource || entry?.utmMedium || entry?.utmContent)
+    const getLinkTag = (key: string) => (hasEntry ? '' : getRouteQuery(key))
+    const utmMediumResolved = withInstall(resolvedUtmMedium, 'utm_medium') || entry?.utmMedium || getLinkTag('ll_medium') || utmMedium
+    const utmSourceResolved = withInstall(resolvedUtmSource, 'utm_source') || entry?.utmSource || getLinkTag('ll_source') || utmSource
+    const utmContent = withInstall(getRouteQuery('utm_content'), 'utm_content') || entry?.utmContent || getLinkTag('ll_content')
     const utmTerm = withInstall(getRouteQuery('utm_term'), 'utm_term')
     const gadClickId = withInstall(getRouteQuery('gclid'), 'gclid', true)
     const gadSource = withInstall(getRouteQuery('gad_source'), 'gad_source', true)

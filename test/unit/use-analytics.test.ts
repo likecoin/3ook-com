@@ -240,3 +240,46 @@ describe('getAnalyticsParameters utmContent', () => {
     expect(useAnalytics().getAnalyticsParameters().utmContent).toBe('install-creative')
   })
 })
+
+describe('getAnalyticsParameters entry precedence', () => {
+  const bookATags = { ll_source: 'product-page', ll_medium: 'plus-reading-cta', ll_content: 'likenft1aaa' }
+  const bookBPaywall = { utmSource: 'reader', utmMedium: 'tts-paywall', utmContent: 'likenft1bbb' }
+
+  it('replaces another book\'s carried ll_* as a set', () => {
+    mockQuery.value = bookATags
+    const params = useAnalytics().getAnalyticsParameters({ entry: bookBPaywall })
+    expect(params).toMatchObject(bookBPaywall)
+  })
+
+  it('drops the carried book even when the entry names no book', () => {
+    mockQuery.value = bookATags
+    const params = useAnalytics().getAnalyticsParameters({
+      entry: { utmSource: 'reader', utmMedium: 'custom-voice' },
+    })
+    expect(params.utmSource).toBe('reader')
+    expect(params.utmMedium).toBe('custom-voice')
+    expect(params.utmContent).toBeFalsy()
+  })
+
+  it('keeps external UTM over the entry', () => {
+    mockQuery.value = { ...bookATags, utm_source: 'facebookads', utm_medium: 'paid', utm_content: 'ad-creative' }
+    const params = useAnalytics().getAnalyticsParameters({ entry: bookBPaywall })
+    expect(params.utmSource).toBe('facebookads')
+    expect(params.utmMedium).toBe('paid')
+    expect(params.utmContent).toBe('ad-creative')
+  })
+
+  it('keeps carried ll_* over page defaults when there is no entry', () => {
+    mockQuery.value = bookATags
+    const params = useAnalytics().getAnalyticsParameters({ utmSource: 'website', utmMedium: 'web' })
+    expect(params.utmSource).toBe('product-page')
+    expect(params.utmMedium).toBe('plus-reading-cta')
+    expect(params.utmContent).toBe('likenft1aaa')
+  })
+
+  it('falls back to page defaults with no entry and no ll_*', () => {
+    const params = useAnalytics().getAnalyticsParameters({ utmSource: 'website', utmMedium: 'web' })
+    expect(params.utmSource).toBe('website')
+    expect(params.utmMedium).toBe('web')
+  })
+})
