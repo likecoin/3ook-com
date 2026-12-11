@@ -2440,7 +2440,7 @@ async function handleSearchNavigate(result: ReaderSearchResult) {
 function getTTSPlusPaywallOptions() {
   return {
     nftClassId: nftClassId.value,
-    utmSource: 'epub_reader',
+    utmSource: 'reader',
   }
 }
 

@@ -379,7 +379,7 @@ async function ensureTTSExtracted(): Promise<{ isUnreadable: boolean }> {
 function getTTSPlusPaywallOptions() {
   return {
     nftClassId: nftClassId.value,
-    utmSource: 'pdf_reader',
+    utmSource: 'reader',
   }
 }
 

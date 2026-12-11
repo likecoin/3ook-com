@@ -1578,9 +1578,9 @@ async function handlePurchaseButtonClick() {
         nftClassId: nftClassId.value,
         bookPrice: selectedPricingItem.value.price,
         selectedPricingItemIndex: selectedPricingItemIndex.value,
-        utmSource: 'upsell_plus',
-        utmCampaign: `upsell_plus_${nftClassId.value}`,
-        utmMedium: 'product-page',
+        utmSource: 'product-page',
+        utmMedium: 'upsell-plus-modal',
+        utmContent: nftClassId.value,
         from: from.value || undefined,
         isAudioHidden: bookInfo.isAudioHidden.value,
       })
