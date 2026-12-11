@@ -1,3 +1,4 @@
+import { ResourceUnavailableRpcError } from 'viem'
 import { describe, expect, it } from 'vitest'
 import {
   getIsIgnoredCapturedException,
@@ -19,6 +20,16 @@ describe('getIsIgnoredCapturedException', () => {
       value: 'Error: Proposal expired',
       mechanism: { synthetic: false },
     })).toBe(true)
+  })
+
+  it('drops the injected wallet refusing connect from an inactive tab', () => {
+    const error = new ResourceUnavailableRpcError(new Error('The tab is not active'))
+    expect(getIsIgnoredCapturedException({ value: error.message, mechanism: { synthetic: false } })).toBe(true)
+  })
+
+  it('keeps other unavailable-resource errors', () => {
+    const error = new ResourceUnavailableRpcError(new Error('Request of type \'wallet_requestPermissions\' already pending'))
+    expect(getIsIgnoredCapturedException({ value: error.message, mechanism: { synthetic: false } })).toBe(false)
   })
 
   // posthog-js joins the console.error arguments, so MetaMask's error object

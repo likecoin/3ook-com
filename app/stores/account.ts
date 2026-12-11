@@ -657,7 +657,10 @@ export const useAccountStore = defineStore('account', () => {
         error_code: getErrorCode(error),
         error_message: getErrorEventMessage(error),
       })
-      await handleError(error)
+      const description = WALLET_TAB_INACTIVE_PATTERN.test(getErrorMessage(error))
+        ? $t('error_wallet_tab_inactive')
+        : undefined
+      await handleError(error, { description })
       // Retry once; the reopened panel is the recovery affordance.
       if (isRetry) return
       return login({ title, isRetry: true })
