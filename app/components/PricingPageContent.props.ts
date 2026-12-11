@@ -29,6 +29,7 @@ export interface PricingPageContentProps {
   utmCampaign?: string
   utmMedium?: string
   utmSource?: string
+  utmContent?: string
   coupon?: string
   affiliateVoices?: AffiliateVoiceData[]
   affiliateLikerId?: string

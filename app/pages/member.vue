@@ -507,6 +507,7 @@ async function handleSubscribe(payload: {
   utmCampaign?: string
   utmMedium?: string
   utmSource?: string
+  utmContent?: string
 }) {
   // The affiliate gift book is a Plus promo — don't attach it to Civic.
   const isCivicTier = payload.tier === 'civic'

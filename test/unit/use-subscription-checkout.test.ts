@@ -177,6 +177,19 @@ describe('useSubscriptionCheckout IAP first-touch attributes', () => {
     expect(attributes.utmSource).toBe('plus-modal')
   })
 
+  it('falls back to the caller utmContent for RevenueCat', async () => {
+    const { startSubscription } = useSubscriptionCheckout()
+    await startSubscription({ plan: 'yearly', utmContent: 'likenft1abc' })
+    expect(getPurchasedAttributes().utmContent).toBe('likenft1abc')
+  })
+
+  it('keeps the resolved utmContent over the caller one for RevenueCat', async () => {
+    mockAnalyticsParams.value = { utmContent: 'ad-creative' }
+    const { startSubscription } = useSubscriptionCheckout()
+    await startSubscription({ plan: 'yearly', utmContent: 'likenft1abc' })
+    expect(getPurchasedAttributes().utmContent).toBe('ad-creative')
+  })
+
   it('omits the acquisition channel rather than blanking it', async () => {
     mockAnalyticsParams.value = { utmSource: 'plus-modal' }
     const { startSubscription } = useSubscriptionCheckout()
@@ -247,6 +260,19 @@ describe('useSubscriptionCheckout embedded checkout replay payload', () => {
       initialUtmSource: 'facebookads',
       utmCampaign: '120210000000000000',
     })
+  })
+
+  it('falls back to the caller utmContent for Stripe', async () => {
+    const { startSubscription } = useSubscriptionCheckout()
+    await startSubscription({ plan: 'yearly', utmContent: 'likenft1abc' })
+    expect(getCheckoutRequest().utmContent).toBe('likenft1abc')
+  })
+
+  it('keeps the resolved utmContent over the caller one for Stripe', async () => {
+    mockAnalyticsParams.value = { utmContent: 'ad-creative' }
+    const { startSubscription } = useSubscriptionCheckout()
+    await startSubscription({ plan: 'yearly', utmContent: 'likenft1abc' })
+    expect(getCheckoutRequest().utmContent).toBe('ad-creative')
   })
 
   it('falls back to hosted without a publishable key', async () => {

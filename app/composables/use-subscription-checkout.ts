@@ -91,6 +91,7 @@ export function useSubscriptionCheckout() {
     utmCampaign,
     utmMedium,
     utmSource,
+    utmContent,
     checkoutPlacement,
     coupon = getRouteQuery('coupon'),
     plan = 'yearly',
@@ -223,7 +224,7 @@ export function useSubscriptionCheckout() {
         setAttribute('utmSource', analyticsParams.utmSource || utmSource)
         setAttribute('utmMedium', analyticsParams.utmMedium || utmMedium)
         setAttribute('utmCampaign', analyticsParams.utmCampaign || utmCampaign)
-        setAttribute('utmContent', analyticsParams.utmContent)
+        setAttribute('utmContent', analyticsParams.utmContent || utmContent)
         setAttribute('utmTerm', analyticsParams.utmTerm)
         // First-touch gets no tombstone (unlike plusGiftClassId above): RevenueCat's
         // per-subscriber stickiness is wanted here, and blanking it on a later
@@ -382,6 +383,7 @@ export function useSubscriptionCheckout() {
           utmCampaign: analyticsParams.utmCampaign || utmCampaign,
           utmMedium: analyticsParams.utmMedium || utmMedium,
           utmSource: analyticsParams.utmSource || utmSource,
+          utmContent: analyticsParams.utmContent || utmContent,
           coupon,
           uiMode,
         }

@@ -390,6 +390,7 @@ const emit = defineEmits<{
     utmCampaign?: string
     utmMedium?: string
     utmSource?: string
+    utmContent?: string
   }]
   'update:modelValue': [value: SubscriptionPlan]
 }>()
@@ -641,6 +642,7 @@ function handleSubscribe(overrides: {
     utmCampaign: utmCampaign.value,
     utmMedium: props.utmMedium,
     utmSource: props.utmSource,
+    utmContent: props.utmContent,
     ...overrides,
   })
 }

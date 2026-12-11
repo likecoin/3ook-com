@@ -87,6 +87,7 @@ const props = withDefaults(defineProps<UpsellPlusModalProps>(), {
   utmCampaign: undefined,
   utmMedium: undefined,
   utmSource: undefined,
+  utmContent: undefined,
 })
 
 const emit = defineEmits<{
@@ -172,6 +173,7 @@ function handleSubscribe() {
     utmCampaign: props.utmCampaign,
     utmMedium: props.utmMedium,
     utmSource: props.utmSource,
+    utmContent: props.utmContent,
     nftClassId: selectedPlan.value === 'yearly' ? props.nftClassId : undefined,
     redirectRoute: {
       name: route.name,
