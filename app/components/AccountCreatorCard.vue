@@ -61,7 +61,7 @@ const {
 } = useStripeConnectManagement()
 
 const publishBookURL = computed(() => {
-  return `${config.public.publishBookEndpoint}?utm_source=3ookcom&utm_medium=referral&utm_campaign=3ookcom_account`
+  return `${config.public.publishBookEndpoint}?utm_source=3ookcom&utm_medium=referral&utm_campaign=3ookcom-account`
 })
 
 async function handlePublishBookButtonClick(event: MouseEvent) {

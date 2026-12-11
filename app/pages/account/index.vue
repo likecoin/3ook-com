@@ -91,7 +91,7 @@
 
         <UButton
           :label="$t('account_page_faq')"
-          to="https://docs.3ook.com?utm_source=3ookcom&utm_medium=referral&utm_campaign=3ookcom_account"
+          to="https://docs.3ook.com?utm_source=3ookcom&utm_medium=referral&utm_campaign=3ookcom-account"
           target="_blank"
           variant="link"
           leading-icon="i-material-symbols-question-mark-rounded"

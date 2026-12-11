@@ -207,7 +207,7 @@ export const useAccountStore = defineStore('account', () => {
               color: 'secondary',
               variant: 'subtle',
               onClick: async () => {
-                await navigateTo(getLikeCoinV3BookMigrationSiteURL.value({ utmSource: 'login_email_already_used' }), {
+                await navigateTo(getLikeCoinV3BookMigrationSiteURL.value({ utmSource: 'login-email-already-used' }), {
                   external: true,
                   open: { target: '_blank' },
                 })
