@@ -1,6 +1,15 @@
-export function postToNative(data: { type: string, [key: string]: unknown }): void {
-  if (typeof window === 'undefined') return
-  window.ReactNativeWebView?.postMessage(JSON.stringify(data))
+// Returns false when the message could not be handed to the shell. iOS WebKit
+// throws once the shell removes its handler, while ReactNativeWebView still exists.
+export function postToNative(data: { type: string, [key: string]: unknown }): boolean {
+  if (typeof window === 'undefined' || !window.ReactNativeWebView) return false
+  try {
+    window.ReactNativeWebView.postMessage(JSON.stringify(data))
+    return true
+  }
+  catch (error) {
+    console.warn('[native-bridge] postMessage failed', data.type, error)
+    return false
+  }
 }
 
 export function isNativeWebView(): boolean {
@@ -68,8 +77,7 @@ export function requestNativeStoreReview(reason: string): void {
 // capability, so the caller falls back to a web-only purge and reload.
 export function requestNativeClearWebViewCache(): boolean {
   if (!isNativeWebView() || !isNativeFeatureSupported('clearWebViewCache')) return false
-  postToNative({ type: 'clearWebViewCache' })
-  return true
+  return postToNative({ type: 'clearWebViewCache' })
 }
 
 // Asks the native shell to drop its app-managed content caches (currently the

@@ -1,6 +1,8 @@
 import * as Sentry from '@sentry/nuxt'
 import {
+  COINBASE_COOP_CHECK_LOG,
   EPUB_RANGE_LOG_PREFIX,
+  METAMASK_REVOKE_PERMISSIONS_LOG,
   WALLET_CONNECT_IDB_TEARDOWN,
   WALLET_CONNECT_PROPOSAL_EXPIRED,
 } from './app/utils/error-capture-filter'
@@ -27,7 +29,9 @@ if (sentryDsn) {
       '["@context"].toLowerCase',
       WALLET_CONNECT_IDB_TEARDOWN,
       WALLET_CONNECT_PROPOSAL_EXPIRED,
+      METAMASK_REVOKE_PERMISSIONS_LOG,
       EPUB_RANGE_LOG_PREFIX,
+      COINBASE_COOP_CHECK_LOG,
     ],
 
     // Setting this option to true will print useful information to the console while you're setting up Sentry.

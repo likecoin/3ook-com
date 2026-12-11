@@ -31,6 +31,9 @@ const IAP_USER_SIDE_ERROR_CODES = new Set([
 // payment methods). Not a failure: the webhook grants Plus once it settles.
 const IAP_PENDING_ERROR_CODE = 'PAYMENT_PENDING_ERROR'
 
+// Web-side code for a purchase the native shell never answered.
+export const IAP_PURCHASE_TIMEOUT_CODE = 'PURCHASE_TIMEOUT'
+
 export interface IAPUserSideOutcome {
   titleKey: string
   descriptionKey: string
@@ -108,6 +111,7 @@ export interface IAPPlanPrice {
 // / error), making this only a lost-reply safety net.
 const PURCHASE_TIMEOUT_MS = 5 * 60 * 1000
 const REQUEST_TIMEOUT_MS = 20 * 1000
+const NATIVE_UNREACHABLE_MESSAGE = 'Failed to post to native'
 
 /**
  * Bridges Plus in-app purchases to the native RevenueCat layer when running
@@ -240,15 +244,20 @@ export const useNativeIAP = createSharedComposable(() => {
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
         pendingPurchase = null
-        resolve({ status: 'error', message: 'Purchase timed out' })
+        resolve({ status: 'error', code: IAP_PURCHASE_TIMEOUT_CODE, message: 'Purchase timed out' })
       }, PURCHASE_TIMEOUT_MS)
       pendingPurchase = (r) => {
         clearTimeout(timer)
         resolve(r)
       }
-      postToNative({
+      const isPosted = postToNative({
         type: 'iapPurchase', period, tier, likerId, attributes,
       })
+      if (!isPosted) {
+        pendingPurchase = null
+        clearTimeout(timer)
+        resolve({ status: 'error', message: NATIVE_UNREACHABLE_MESSAGE })
+      }
     })
   }
 
@@ -275,7 +284,11 @@ export const useNativeIAP = createSharedComposable(() => {
         clearTimeout(timer)
         resolve(r)
       }
-      postToNative({ type: 'iapRestore', likerId })
+      if (!postToNative({ type: 'iapRestore', likerId })) {
+        pendingRestore = null
+        clearTimeout(timer)
+        resolve({ status: 'error', message: NATIVE_UNREACHABLE_MESSAGE })
+      }
     })
   }
 
@@ -293,7 +306,11 @@ export const useNativeIAP = createSharedComposable(() => {
         clearTimeout(timer)
         resolve(p)
       })
-      postToNative({ type: 'iapGetOfferings', tier })
+      if (!postToNative({ type: 'iapGetOfferings', tier })) {
+        pendingOfferings.delete(tier)
+        clearTimeout(timer)
+        resolve([])
+      }
     }).finally(() => { offeringsRequests.delete(tier) })
     offeringsRequests.set(tier, request)
     return request
@@ -363,7 +380,11 @@ export const useNativeIAP = createSharedComposable(() => {
         clearTimeout(timer)
         resolve(r)
       }
-      postToNative({ type: 'iapManageSubscription' })
+      if (!postToNative({ type: 'iapManageSubscription' })) {
+        pendingManage = null
+        clearTimeout(timer)
+        resolve({ status: 'error', message: NATIVE_UNREACHABLE_MESSAGE })
+      }
     })
   }
 

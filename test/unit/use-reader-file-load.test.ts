@@ -1,14 +1,20 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { ref } from 'vue'
+import type { Ref } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 
 import useReaderFileLoad from '~/composables/use-reader-file-load'
 
-mockNuxtImport('useI18n', () => () => ({ t: (key: string) => key }))
+const { mockNavigateTo } = vi.hoisted(() => ({ mockNavigateTo: vi.fn() }))
 
-function setup({ load, recoverLoadError }: {
+mockNuxtImport('useI18n', () => () => ({ t: (key: string) => key }))
+mockNuxtImport('navigateTo', () => mockNavigateTo)
+
+function setup({ load, recoverLoadError, backRoute }: {
   load: () => Promise<void>
-  recoverLoadError: (error: unknown) => Promise<boolean>
+  recoverLoadError?: (error: unknown) => Promise<boolean>
+  backRoute?: Ref<RouteLocationRaw | undefined>
 }) {
   const isReaderLoading = ref(true)
   const handleError = vi.fn()
@@ -20,6 +26,7 @@ function setup({ load, recoverLoadError }: {
     handleError,
     recoverLoadError,
     abortLoad: vi.fn(),
+    backRoute,
   })
   return { isReaderLoading, handleError, startReaderLoad }
 }
@@ -76,5 +83,23 @@ describe('useReaderFileLoad recovery', () => {
     expect(load).toHaveBeenCalledTimes(1)
     expect(handleError).toHaveBeenCalledWith(notOwnerError, expect.anything())
     expect(isReaderLoading.value).toBe(false)
+  })
+})
+
+describe('useReaderFileLoad preview unavailable', () => {
+  it('shows the preview message and closes to the product page', async () => {
+    const error = createError({ statusCode: 404, message: 'PREVIEW_UNAVAILABLE' })
+    const backRoute = ref<RouteLocationRaw | undefined>('/store/0xabc')
+    const { handleError, startReaderLoad } = setup({
+      load: vi.fn().mockRejectedValue(error),
+      backRoute,
+    })
+
+    await startReaderLoad()
+
+    const handler = handleError.mock.calls[0]?.[1].customHandlerMap.PREVIEW_UNAVAILABLE
+    expect(handler.description).toBe('error_reader_preview_unavailable')
+    handler.onClose()
+    expect(mockNavigateTo).toHaveBeenCalledWith('/store/0xabc')
   })
 })

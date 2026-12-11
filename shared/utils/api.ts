@@ -43,6 +43,14 @@ export function fetchUserRegisterCheck({
   const fetch = getLikeCoinAPIFetch()
   return fetch(`/users/new/check`, {
     method: 'POST',
+    // Lets ofetch retry the AbortError that iOS 15.1 raises in place of TimeoutError.
+    timeout: API_FETCH_TIMEOUT_MS,
+    // Read-only, so safe to replay, but only when the request got no response:
+    // a 4xx carries the verdict (e.g. EMAIL_ALREADY_USED) and a 5xx won't recover.
+    retry: API_MAX_RETRIES,
+    onResponseError({ options }) {
+      options.retry = false
+    },
     body: {
       user: accountId,
       evmWallet: walletAddress,

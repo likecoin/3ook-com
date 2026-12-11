@@ -78,7 +78,7 @@ export function useNativeAudioPlayer(isActive: Ref<boolean | undefined>): TTSAud
       title: segment.text.substring(0, 50),
     }))
 
-    postToNative({
+    const isPosted = postToNative({
       type: 'load',
       tracks,
       startIndex: options.startIndex,
@@ -87,6 +87,7 @@ export function useNativeAudioPlayer(isActive: Ref<boolean | undefined>): TTSAud
       prefetchCount: options.prefetchCount,
       ttsSessionId: options.ttsSessionId,
     })
+    if (!isPosted) throw new Error('Failed to post to native')
     prefetchCount = options.prefetchCount ?? 1
     hasCrossedSegment = false
     currentIndex = options.startIndex
@@ -108,8 +109,7 @@ export function useNativeAudioPlayer(isActive: Ref<boolean | undefined>): TTSAud
 
   function resume(): boolean {
     if (!loaded || errored) return false
-    postToNative({ type: 'resume' })
-    return true
+    return postToNative({ type: 'resume' })
   }
 
   function pause() {

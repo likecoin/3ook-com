@@ -84,13 +84,25 @@ export default function () {
       }
     }
 
+    // `Load failed` is WebKit's bare fetch rejection and `Failed to fetch` is
+    // Chromium's; Nuxt's own FetchError says `<no response>`. Chromium's chunk
+    // errors share that wording, so the chunk check rules them out first.
+    const isChunkError = CHUNK_ERROR_PATTERNS.some(pattern => rawErrorMessage.includes(pattern))
+    const isNetworkMessage = (
+      !isChunkError
+      && /no response|network error|connection failed|timeout|load failed|failed to fetch/i.test(rawErrorMessage)
+    )
+
     const handlerProps = typeof handler !== 'string' ? handler : undefined
     // console.error is captured as an exception, so an expected, already-tracked error
     // opts out with `data.isLogError: false`.
     const isLogError = handlerProps?.isLogError
       ?? (!handler && parseErrorData<boolean>(error, 'isLogError') !== false)
     if (isLogError) {
-      console.error(...(props.logPrefix ? [`[${props.logPrefix}]`, error] : [error]))
+      // A dropped connection is the reader's network, not a bug,
+      // so keep it as a breadcrumb; a response like a 504 still reports.
+      const log = isNetworkMessage && !statusCode && !handler ? console.warn : console.error
+      log(...(props.logPrefix ? [`[${props.logPrefix}]`, error] : [error]))
     }
 
     let description: string | undefined
@@ -107,15 +119,11 @@ export default function () {
     else if (rawErrorMessage === 'Internal server error' || statusCode === 500) {
       description = $t('error_internal_server_error')
     }
-    // Reaching here means the ladder declined, so keep the raw text its surrender
-    // rung means to surface — and stay ahead of the network branch, whose
-    // `failed to fetch` also matches Chromium's chunk wording.
-    else if (CHUNK_ERROR_PATTERNS.some(pattern => rawErrorMessage.includes(pattern))) {
+    // Reaching here means the ladder declined, so keep the raw text its surrender rung means to surface.
+    else if (isChunkError) {
       description = $t('error_unknown')
     }
-    // `Load failed` is WebKit's bare fetch rejection and `Failed to fetch` is
-    // Chromium's; Nuxt's own FetchError says `<no response>`.
-    else if (/no response|network error|connection failed|timeout|load failed|failed to fetch/i.test(rawErrorMessage)) {
+    else if (isNetworkMessage) {
       description = $t('error_network_error')
       isNetworkError = true
     }

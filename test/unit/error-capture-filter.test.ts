@@ -21,6 +21,22 @@ describe('getIsIgnoredCapturedException', () => {
     })).toBe(true)
   })
 
+  // posthog-js joins the console.error arguments, so MetaMask's error object
+  // trails the message as [object Object].
+  it('drops MetaMask logging the wallet_revokePermissions failure on disconnect', () => {
+    expect(getIsIgnoredCapturedException({
+      value: 'MetaMask - RPC Error: The method "wallet_revokePermissions" does not exist / is not available. [object Object]',
+      mechanism: { synthetic: true },
+    })).toBe(true)
+  })
+
+  it.each([
+    'MetaMask - RPC Error: User rejected the request. [object Object]',
+    'Error: wallet_revokePermissions failed',
+  ])('keeps other MetaMask RPC errors and unprefixed mentions: %s', (value) => {
+    expect(getIsIgnoredCapturedException({ value, mechanism: { synthetic: true } })).toBe(false)
+  })
+
   // The four shapes WalletConnect's pino logger produced in production; all
   // reported synthetic: true, none carried a message worth triaging.
   it.each([
@@ -51,6 +67,22 @@ describe('getIsIgnoredCapturedException', () => {
       value: '\'Foo\' captured as exception with keys: level, time',
       mechanism: { synthetic: true },
     })).toBe(true)
+  })
+
+  it('drops Coinbase Wallet SDK failing its own COOP header check', () => {
+    expect(getIsIgnoredCapturedException({
+      value: 'Error checking Cross-Origin-Opener-Policy: Failed to fetch',
+      mechanism: { synthetic: true },
+    })).toBe(true)
+  })
+
+  // Logged when the check finds same-origin,
+  // which would break the Smart Wallet popup, so it must still reach us.
+  it('keeps Coinbase Wallet SDK reporting a same-origin COOP header', () => {
+    expect(getIsIgnoredCapturedException({
+      value: 'Coinbase Wallet SDK requires the Cross-Origin-Opener-Policy header to not be set to \'same-origin\'.',
+      mechanism: { synthetic: true },
+    })).toBe(false)
   })
 
   it('keeps ordinary application errors', () => {

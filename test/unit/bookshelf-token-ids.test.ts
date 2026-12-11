@@ -132,4 +132,65 @@ describe('bookshelf token IDs', () => {
     expect(store.tokenIdsByNFTClassId).toEqual({})
     expect(store.nftClassIds).toEqual([])
   })
+
+  it('rejects writing back ownership when the caller signal aborts mid-query', async () => {
+    const abortController = new AbortController()
+    mockFetchNFTBalanceOf.mockImplementationOnce(async () => {
+      abortController.abort()
+      return 1
+    })
+    mockFetchNFTIdByIndex.mockResolvedValueOnce('0')
+    mockFetchNFTClassMetadataById.mockResolvedValueOnce({ '@type': 'Book' })
+
+    const didWrite = await store.fetchNFTByNFTClassIdAndOwnerWalletAddressThroughContract(
+      BOOK,
+      WALLET,
+      { signal: abortController.signal },
+    )
+
+    expect(didWrite).toBe(false)
+    expect(mockFetchNFTIdByIndex).not.toHaveBeenCalled()
+    expect(store.tokenIdsByNFTClassId).toEqual({})
+    expect(store.nftClassIds).toEqual([])
+  })
+
+  it('rejects writing back ownership when the caller signal aborts during token ID fetch', async () => {
+    const abortController = new AbortController()
+    mockFetchNFTBalanceOf.mockResolvedValueOnce(1)
+    mockFetchNFTIdByIndex.mockImplementationOnce(async () => {
+      abortController.abort()
+      return '7'
+    })
+    mockFetchNFTClassMetadataById.mockResolvedValueOnce({ '@type': 'Book' })
+
+    const didWrite = await store.fetchNFTByNFTClassIdAndOwnerWalletAddressThroughContract(
+      BOOK,
+      WALLET,
+      { signal: abortController.signal },
+    )
+
+    expect(didWrite).toBe(false)
+    expect(store.tokenIdsByNFTClassId).toEqual({})
+    expect(store.nftClassIds).toEqual([])
+  })
+
+  it('rejects writing back ownership when the caller signal aborts during metadata fetch', async () => {
+    const abortController = new AbortController()
+    mockFetchNFTBalanceOf.mockResolvedValueOnce(1)
+    mockFetchNFTIdByIndex.mockResolvedValueOnce('7')
+    mockFetchNFTClassMetadataById.mockImplementationOnce(async () => {
+      abortController.abort()
+      return { '@type': 'Book' }
+    })
+
+    const didWrite = await store.fetchNFTByNFTClassIdAndOwnerWalletAddressThroughContract(
+      '0xuncached',
+      WALLET,
+      { signal: abortController.signal },
+    )
+
+    expect(didWrite).toBe(false)
+    expect(store.tokenIdsByNFTClassId).toEqual({})
+    expect(store.nftClassIds).toEqual([])
+  })
 })

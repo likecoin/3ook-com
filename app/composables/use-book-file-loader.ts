@@ -141,7 +141,9 @@ export default function () {
         }
         catch (error) {
           if (controller.signal.aborted) throw error
-          console.error(error)
+          // Recoverable Cache API rejections (e.g. iOS WebKit storage pressure) must warn,
+          // not console.error, so error tracking does not log them as book load failures.
+          console.warn(error)
         }
       }
       if (!res) {
@@ -180,12 +182,11 @@ export default function () {
             cachePutPromise = cache.put(req, resToCache)
               .then(() => true)
               .catch((error) => {
-                // A foreground retry aborts this mid-put; that rejection is
-                // expected, so return before logging (console.error is captured
-                // as an exception) and skip the delete that would clobber it.
+                // A foreground retry aborts this mid-put; that rejection is expected,
+                // so skip logging and the cleanup delete that would clobber the retry.
                 if (controller.signal.aborted) return false
-                console.error(error)
-                return caches.delete(cacheKey).catch(console.error).then(() => false)
+                console.warn(error)
+                return caches.delete(cacheKey).catch(console.warn).then(() => false)
               })
           }
           catch (error) {
@@ -193,7 +194,7 @@ export default function () {
             // it to the outer handler instead of swallowing it, matching the
             // cache-read path.
             if (controller.signal.aborted) throw error
-            console.error(error)
+            console.warn(error)
           }
         }
       }

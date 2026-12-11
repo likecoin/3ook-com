@@ -218,6 +218,7 @@
                 <PricingPlanSelect
                   v-model="selectedPlan"
                   :tier="selectedTier"
+                  :is-yearly-hidden="isYearlyHidden"
                   :trial-period-days="trialPeriodDays"
                   :is-paid-trial-override="isPaidTrialOverride"
                   :trial-price-string="trialPriceString"
@@ -560,6 +561,11 @@ const {
 const selectedPlan = useVModel(props, 'modelValue', emit, {
   passive: true,
   defaultValue: 'yearly',
+})
+
+// The plan select only drops the hidden option; move the selection off it too.
+watchImmediate(() => props.isYearlyHidden, (isYearlyHidden) => {
+  if (isYearlyHidden) selectedPlan.value = 'monthly'
 })
 
 // A logged-in Plus member owns Plus already, so the Plus tab is informational —

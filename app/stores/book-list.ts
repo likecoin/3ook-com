@@ -1,3 +1,5 @@
+import { FetchError } from 'ofetch'
+
 export const useBookListStore = defineStore('book-list', () => {
   const itemsMap = ref<Map<string, BookListItem>>(new Map<string, BookListItem>())
   const isLoading = ref(false)
@@ -76,18 +78,35 @@ export const useBookListStore = defineStore('book-list', () => {
     itemsMap.value.set(itemId, item)
   }
 
-  async function removeItem(nftClassId: string, priceIndex: number) {
+  async function deleteItem(nftClassId: string, priceIndex: number) {
     await $fetch('/api/book-list', {
       method: 'DELETE',
       body: {
         nftClassId,
         priceIndex,
       },
+    }).catch((error) => {
+      // A 404 means the item is already gone, e.g. removed by a double tap.
+      if (!(error instanceof FetchError && error.statusCode === 404)) throw error
     })
 
     // Remove from local state after successful API call
     const itemId = getBookListItemId(nftClassId, priceIndex)
     itemsMap.value.delete(itemId)
+  }
+
+  // Repeated taps on the same item share one DELETE request.
+  const pendingRemovals = new Map<string, Promise<void>>()
+
+  function removeItem(nftClassId: string, priceIndex: number) {
+    const itemId = getBookListItemId(nftClassId, priceIndex)
+    let removal = pendingRemovals.get(itemId)
+    if (!removal) {
+      removal = deleteItem(nftClassId, priceIndex)
+        .finally(() => pendingRemovals.delete(itemId))
+      pendingRemovals.set(itemId, removal)
+    }
+    return removal
   }
 
   function clearItems() {

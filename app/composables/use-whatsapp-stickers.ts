@@ -72,16 +72,12 @@ export function useWhatsAppStickers() {
         resolve(result)
       }
       pendingRequest = { id: requestId, settle }
-      try {
-        postToNative({
-          type: 'addWhatsAppStickerPack',
-          requestId,
-          manifestUrl: `${baseURL}/sticker-packs/${encodeURIComponent(packId)}/manifest.json`,
-        })
-      }
-      catch (error) {
-        settle(errorResult('unknown', error instanceof Error ? error.message : String(error)))
-      }
+      const isPosted = postToNative({
+        type: 'addWhatsAppStickerPack',
+        requestId,
+        manifestUrl: `${baseURL}/sticker-packs/${encodeURIComponent(packId)}/manifest.json`,
+      })
+      if (!isPosted) settle(errorResult('unknown', 'Failed to post to native'))
     })
   }
 
