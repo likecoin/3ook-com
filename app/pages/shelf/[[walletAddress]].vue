@@ -1153,7 +1153,7 @@ async function handleBookshelfItemTTSPlusRequired({
   useLogEvent('bookshelf_tts_plus_reading_only_click', { nft_class_id: nftClassId })
   isTTSPlusPaywallHostMounted.value = true
   await nextTick()
-  ttsPlusPaywallHost.value?.openPlusPaywall({ nftClassId, utmSource: 'bookshelf', redirectRoute })
+  ttsPlusPaywallHost.value?.openPlusPaywall({ nftClassId, utmSource: 'shelf', redirectRoute })
 }
 
 function handleBookshelfItemDownload({

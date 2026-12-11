@@ -676,6 +676,7 @@ const plusReadingTagRoute = computed(() =>
         query: {
           ll_medium: 'plus-reading-tag',
           ll_source: 'product-page',
+          ll_content: nftClassId.value,
         },
       }),
 )
@@ -1577,9 +1578,9 @@ async function handlePurchaseButtonClick() {
         nftClassId: nftClassId.value,
         bookPrice: selectedPricingItem.value.price,
         selectedPricingItemIndex: selectedPricingItemIndex.value,
-        utmSource: 'upsell_plus',
-        utmCampaign: `upsell_plus_${nftClassId.value}`,
-        utmMedium: 'product_page',
+        utmSource: 'product-page',
+        utmMedium: 'upsell-plus-modal',
+        utmContent: nftClassId.value,
         from: from.value || undefined,
         isAudioHidden: bookInfo.isAudioHidden.value,
       })
@@ -1736,6 +1737,7 @@ async function handlePlusReadButtonClick() {
       query: {
         ll_medium: 'plus-reading-cta',
         ll_source: 'product-page',
+        ll_content: nftClassId.value,
       },
     }))
     return

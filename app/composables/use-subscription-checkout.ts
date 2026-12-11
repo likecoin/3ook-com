@@ -1,13 +1,27 @@
 import type { UpsellPlusModalSubscribeEventPayload } from '~/components/UpsellPlusModal.props'
+import type { AnalyticsEntry } from '~/composables/use-analytics'
 import type { CheckoutUIMode } from '~/composables/use-plus-session-api'
 import type { PlusCheckoutPlacement } from '~~/shared/constants/analytics'
 import { usePlusCheckoutStore } from '~/stores/plus-checkout'
 import { getLikerPlusStatusFromPlan } from '~~/shared/utils/subscription'
 
 // The modal emits the payload; the opener adds the placement, which is
-// analytics-only and never reaches checkout metadata.
-export type StartSubscriptionOptions = UpsellPlusModalSubscribeEventPayload & {
+// analytics-only and never reaches checkout metadata. `utmSource`/`utmMedium`
+// are page defaults; an opener acting in-page passes its surface as `entry`.
+export type StartSubscriptionOptions = Omit<UpsellPlusModalSubscribeEventPayload, 'utmContent'> & {
   checkoutPlacement?: PlusCheckoutPlacement
+  entry?: AnalyticsEntry
+}
+
+// Paywalls and upsells open in-page, so the surface they name is an entry
+// that outranks whatever `ll_*` the current URL still carries.
+export function toEntrySubscription({
+  utmSource,
+  utmMedium,
+  utmContent,
+  ...payload
+}: UpsellPlusModalSubscribeEventPayload): StartSubscriptionOptions {
+  return { ...payload, entry: { utmSource, utmMedium, utmContent } }
 }
 
 export function useSubscriptionCheckout() {
@@ -91,6 +105,7 @@ export function useSubscriptionCheckout() {
     utmCampaign,
     utmMedium,
     utmSource,
+    entry,
     checkoutPlacement,
     coupon = getRouteQuery('coupon'),
     plan = 'yearly',
@@ -201,7 +216,7 @@ export function useSubscriptionCheckout() {
         // IAP equivalent of Stripe checkout metadata. Drop empty attribution values so
         // we never overwrite an attribute with a blank.
         const from = getRouteQuery('from')
-        const analyticsParams = getAnalyticsParameters()
+        const analyticsParams = getAnalyticsParameters({ utmSource, utmMedium, entry })
         const attributes: Record<string, string> = {}
         const setAttribute = (key: string, value?: string | null) => {
           if (value) attributes[key] = value
@@ -220,10 +235,12 @@ export function useSubscriptionCheckout() {
         setAttribute('gaSessionId', analyticsParams.gaSessionId)
         setAttribute('gadClickId', analyticsParams.gadClickId)
         setAttribute('gadSource', analyticsParams.gadSource)
-        setAttribute('utmSource', analyticsParams.utmSource || utmSource)
-        setAttribute('utmMedium', analyticsParams.utmMedium || utmMedium)
+        setAttribute('utmSource', analyticsParams.utmSource)
+        setAttribute('utmMedium', analyticsParams.utmMedium)
         setAttribute('utmCampaign', analyticsParams.utmCampaign || utmCampaign)
-        setAttribute('utmContent', analyticsParams.utmContent)
+        // Names the book behind this purchase's entry, so a blank must clear one
+        // left by an earlier, abandoned purchase; '' is the tombstone.
+        attributes.utmContent = analyticsParams.utmContent || ''
         setAttribute('utmTerm', analyticsParams.utmTerm)
         // First-touch gets no tombstone (unlike plusGiftClassId above): RevenueCat's
         // per-subscriber stickiness is wanted here, and blanking it on a later
@@ -341,7 +358,7 @@ export function useSubscriptionCheckout() {
         isProcessingSubscription.value = false
         return
       }
-      const analyticsParams = getAnalyticsParameters()
+      const analyticsParams = getAnalyticsParameters({ utmSource, utmMedium, entry })
       if (isLikerPlus.value) {
         useLogEvent('begin_checkout', eventPayloadWithCoupon)
         await plusSessionAPI.updateLikerPlusSubscription({
@@ -380,8 +397,6 @@ export function useSubscriptionCheckout() {
           giftNFTClassId: isYearly ? nftClassId : undefined,
           ...analyticsParams,
           utmCampaign: analyticsParams.utmCampaign || utmCampaign,
-          utmMedium: analyticsParams.utmMedium || utmMedium,
-          utmSource: analyticsParams.utmSource || utmSource,
           coupon,
           uiMode,
         }

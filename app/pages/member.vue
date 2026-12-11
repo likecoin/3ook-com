@@ -10,7 +10,6 @@
     :is-processing-subscription="checkout.isProcessingSubscription.value"
     :trial-period-days="trialPeriodDays"
     :must-collect-payment-method="mustCollectPaymentMethod"
-    utm-campaign="pricing_page"
     utm-source="website"
     utm-medium="web"
     :coupon="coupon"
@@ -507,6 +506,7 @@ async function handleSubscribe(payload: {
   utmCampaign?: string
   utmMedium?: string
   utmSource?: string
+  utmContent?: string
 }) {
   // The affiliate gift book is a Plus promo — don't attach it to Civic.
   const isCivicTier = payload.tier === 'civic'

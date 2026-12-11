@@ -9,6 +9,7 @@ export interface UpsellPlusModalSubscribeEventPayload {
   utmCampaign?: string
   utmMedium?: string
   utmSource?: string
+  utmContent?: string
   coupon?: string
   redirectRoute?: RouteLocationAsRelativeGeneric
 }
@@ -39,6 +40,7 @@ export interface UpsellPlusModalProps {
   utmCampaign?: string
   utmMedium?: string
   utmSource?: string
+  utmContent?: string
   selectedPricingItemIndex?: number
   from?: string
   onSubscribe?: (payload: UpsellPlusModalSubscribeEventPayload) => void

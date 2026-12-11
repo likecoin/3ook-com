@@ -269,6 +269,7 @@ export function useEntryLinkTagProperties() {
   return {
     ll_medium: getRouteQuery('ll_medium') || undefined,
     ll_source: getRouteQuery('ll_source') || undefined,
+    ll_content: getRouteQuery('ll_content') || undefined,
     // A carried tag names the last tagged link this reader followed, not the
     // surface that produced this event — segment on it before trusting either.
     is_ll_medium_carried: isLLMediumCarried,

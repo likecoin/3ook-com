@@ -44,6 +44,22 @@ describe('usePostHogAttribution', () => {
     expect(linkTags.ll_source).toBe('product-page')
   })
 
+  it('collapses ll_content into last-touch utm_content', () => {
+    mockQuery.value = { ll_medium: 'plus-reading-cta', ll_content: 'likenft1abc' }
+    const { lastTouch, externalAttribution, linkTags } = usePostHogAttribution()
+    expect(lastTouch.utm_content).toBe('likenft1abc')
+    expect(lastTouch.ll_content).toBeUndefined()
+    expect(externalAttribution.utm_content).toBeUndefined()
+    expect(linkTags.ll_content).toBe('likenft1abc')
+  })
+
+  it('keeps an external utm_content over ll_content', () => {
+    mockQuery.value = { utm_content: 'ad-creative', ll_content: 'likenft1abc' }
+    const { lastTouch, externalAttribution } = usePostHogAttribution()
+    expect(lastTouch.utm_content).toBe('ad-creative')
+    expect(externalAttribution.utm_content).toBe('ad-creative')
+  })
+
   it('still normalizes srsltid to google/organic as external attribution', () => {
     mockQuery.value = { srsltid: 'xyz' }
     const { lastTouch, externalAttribution, linkTags } = usePostHogAttribution()

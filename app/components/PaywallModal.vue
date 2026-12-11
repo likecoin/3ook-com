@@ -23,6 +23,7 @@
         :utm-campaign="props.utmCampaign"
         :utm-medium="props.utmMedium"
         :utm-source="props.utmSource"
+        :utm-content="props.utmContent"
         :coupon="props.coupon"
         @subscribe="emit('subscribe', $event)"
         @update:model-value="emit('update:modelValue', $event)"
@@ -70,6 +71,7 @@ const emit = defineEmits<{
     utmCampaign?: string
     utmMedium?: string
     utmSource?: string
+    utmContent?: string
   }]
   'update:modelValue': [value: SubscriptionPlan]
 }>()

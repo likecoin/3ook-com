@@ -91,7 +91,7 @@
 
         <UButton
           :label="$t('account_page_faq')"
-          to="https://docs.3ook.com?utm_source=3ookcom&utm_medium=referral&utm_campaign=3ookcom_account"
+          to="https://docs.3ook.com?utm_source=3ookcom&utm_medium=referral&utm_campaign=3ookcom-account"
           target="_blank"
           variant="link"
           leading-icon="i-material-symbols-question-mark-rounded"
@@ -221,7 +221,7 @@ watchImmediate(hasLoggedIn, async (loggedIn) => {
     if (isCustomVoiceAction) {
       if (!user.value?.isLikerPlus) {
         if (canStartSubscribeFlow.value) {
-          subscription.openPaywallModal({ utmSource: 'custom_voice', checkoutPlacement: 'account-custom-voice' })
+          subscription.openPaywallModal({ utmSource: 'account-page', utmMedium: 'custom-voice', checkoutPlacement: 'account-custom-voice' })
         }
         return
       }

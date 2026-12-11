@@ -563,7 +563,7 @@ const {
     // One campaign per month, so a share of August's chart is countable
     // apart from September's, not pooled under a single evergreen name.
     const month = getLibraryChartMonthFromTagId(tagId.value)
-    url.searchParams.set('utm_campaign', month ? `library_chart_${month}` : 'library_chart')
+    url.searchParams.set('utm_campaign', month ? `library-chart-${month}` : 'library-chart')
     return url.toString()
   },
   shareText: computed(() => $t('library_chart_share_text', { title: tagName.value })),

@@ -33,8 +33,8 @@ function openPlusPaywall({ nftClassId, utmSource, redirectRoute }: PlusPaywallOp
   }
   openPaywallModal({
     utmSource,
-    utmCampaign: nftClassId,
-    utmMedium: 'tts_plus_reading_only',
+    utmMedium: 'tts-paywall',
+    utmContent: nftClassId,
     checkoutPlacement: 'tts-plus-reading-only',
     redirectRoute: redirectRoute || {
       name: route.name,

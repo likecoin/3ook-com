@@ -184,7 +184,7 @@
                       variant="soft"
                       :label="$t('tts_custom_voice_upgrade_button')"
                       icon="i-material-symbols-lock-outline"
-                      @click="subscription.openPaywallModal({ utmSource: 'tts_custom_voice', checkoutPlacement: 'tts-custom-voice', redirectRoute: buildSubscribeRedirectRoute() })"
+                      @click="subscription.openPaywallModal({ utmSource: 'reader', utmMedium: 'custom-voice', checkoutPlacement: 'tts-custom-voice', redirectRoute: buildSubscribeRedirectRoute() })"
                     />
                   </div>
 
@@ -489,9 +489,9 @@ function handleTrialExhausted(source: 'server_402' | 'client_gate') {
     return
   }
   subscription.openPaywallModal({
-    utmSource: 'epub_reader',
-    utmCampaign: props.nftClassId,
-    utmMedium: 'tts',
+    utmSource: 'reader',
+    utmMedium: 'tts-player',
+    utmContent: props.nftClassId,
     checkoutPlacement: 'tts-trial-limit',
     redirectRoute: buildSubscribeRedirectRoute(),
   })
@@ -1110,9 +1110,9 @@ watch(shouldShowTrialChip, (shown) => {
 function handleTrialChipClick() {
   useLogEvent('tts_trial_chip_click', buildChipEventPayload())
   subscription.openPaywallModal({
-    utmSource: 'epub_reader',
-    utmCampaign: props.nftClassId,
-    utmMedium: 'tts_chip',
+    utmSource: 'reader',
+    utmMedium: 'tts-chip',
+    utmContent: props.nftClassId,
     checkoutPlacement: 'tts-trial-chip',
     redirectRoute: buildSubscribeRedirectRoute(),
   })

@@ -12,7 +12,7 @@ export function useLikeCoinV3MigrationSite() {
     const url = new URL(baseURL)
     if (locale.value === 'en') url.pathname = '/en'
     url.searchParams.set('utm_medium', '3ookcom')
-    if (utmSource) url.searchParams.set('utm_source', `3ookcom_${utmSource}`)
+    if (utmSource) url.searchParams.set('utm_source', `3ookcom-${utmSource}`)
     return url.toString()
   })
 

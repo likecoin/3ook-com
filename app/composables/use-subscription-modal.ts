@@ -2,6 +2,7 @@ import type { RouteLocationAsRelativeGeneric } from 'vue-router'
 import { PaywallModal, UpsellPlusModal } from '#components'
 import type { PaywallModalProps } from '~/components/PaywallModal.props'
 import type { UpsellPlusModalProps } from '~/components/UpsellPlusModal.props'
+import { toEntrySubscription } from '~/composables/use-subscription-checkout'
 import type { PlusCheckoutPlacement } from '~~/shared/constants/analytics'
 
 type OpenPaywallModalOptions = PaywallModalProps & {
@@ -65,7 +66,7 @@ export function useSubscriptionModal() {
     return {
       isLikerPlus: isLikerPlus.value,
       likerPlusPeriod: likerPlusPeriod.value,
-      onSubscribe: payload => startSubscription({ ...payload, checkoutPlacement: 'book-upsell-modal' }),
+      onSubscribe: payload => startSubscription({ ...toEntrySubscription(payload), checkoutPlacement: 'book-upsell-modal' }),
       ...getIAPOverrides('yearly'),
     }
   }
@@ -99,7 +100,7 @@ export function useSubscriptionModal() {
         // Stripe flow either navigates away (closing the tab's page) or, on error,
         // leaves the paywall in place to retry. A successful in-app/embedded flow
         // changes the route, which closes the modal via the navigate guard above.
-        startSubscription({ ...payload, redirectRoute, checkoutPlacement })
+        startSubscription({ ...toEntrySubscription(payload), redirectRoute, checkoutPlacement })
       },
     }
     return paywallModal.open(paywallModalProps.value).result

@@ -3,11 +3,12 @@ import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { useRuntimeConfig } from '#imports'
 import type { FetchLikerPlusCheckoutLinkPayload } from '~/composables/use-plus-session-api'
 import { IAP_PURCHASE_TIMEOUT_CODE, type IAPPurchaseResult } from '~/composables/use-native-iap'
-import { useSubscriptionCheckout } from '~/composables/use-subscription-checkout'
+import { toEntrySubscription, useSubscriptionCheckout } from '~/composables/use-subscription-checkout'
 
 const {
   mockAnalyticsParams,
   mockFetchCheckoutLink,
+  mockGetAnalyticsParameters,
   mockHandleError,
   mockHasLoggedIn,
   mockIsApp,
@@ -30,6 +31,7 @@ const {
     paymentId: string
     priceId?: string
   }> => ({ paymentId: '' })),
+  mockGetAnalyticsParameters: vi.fn((_options?: unknown) => ({}) as Record<string, string | undefined>),
   mockHandleError: vi.fn(),
   mockHasLoggedIn: { value: true },
   mockIsApp: { value: true },
@@ -80,7 +82,7 @@ mockNuxtImport('useRouteQuery', () => () => () => '')
 mockNuxtImport('useToast', () => () => ({ add: mockToastAdd }))
 mockNuxtImport('useBlockingModal', () => () => ({ open: vi.fn(), close: vi.fn() }))
 mockNuxtImport('useAnalytics', () => () => ({
-  getAnalyticsParameters: () => mockAnalyticsParams.value,
+  getAnalyticsParameters: mockGetAnalyticsParameters,
 }))
 mockNuxtImport('useAppDetection', () => () => ({ isApp: mockIsApp }))
 mockNuxtImport('useNativeIAP', () => () => ({
@@ -108,6 +110,7 @@ function getLoggedEvent(eventName: string) {
 
 beforeEach(() => {
   mockAnalyticsParams.value = {}
+  mockGetAnalyticsParameters.mockReset().mockImplementation(() => mockAnalyticsParams.value)
   mockIsLikerPlus.value = false
   mockIsPlanPeriodUpgrade.value = false
   mockUser.value = { likerId: 'liker1' }
@@ -177,6 +180,15 @@ describe('useSubscriptionCheckout IAP first-touch attributes', () => {
     expect(attributes.utmSource).toBe('plus-modal')
   })
 
+  it('resolves attribution with the entry and page defaults kept apart', async () => {
+    mockAnalyticsParams.value = { utmSource: 'reader', utmMedium: 'tts-paywall', utmContent: 'likenft1abc' }
+    const entry = { utmSource: 'reader', utmMedium: 'tts-paywall', utmContent: 'likenft1abc' }
+    const { startSubscription } = useSubscriptionCheckout()
+    await startSubscription({ plan: 'yearly', utmSource: 'website', utmMedium: 'web', entry })
+    expect(mockGetAnalyticsParameters).toHaveBeenCalledWith({ utmSource: 'website', utmMedium: 'web', entry })
+    expect(getPurchasedAttributes()).toMatchObject(entry)
+  })
+
   it('omits the acquisition channel rather than blanking it', async () => {
     mockAnalyticsParams.value = { utmSource: 'plus-modal' }
     const { startSubscription } = useSubscriptionCheckout()
@@ -186,6 +198,19 @@ describe('useSubscriptionCheckout IAP first-touch attributes', () => {
     // an earlier one resolved — unlike attributionSource below, it gets no tombstone.
     expect('mediaSource' in attributes).toBe(false)
     expect('campaign' in attributes).toBe(false)
+  })
+})
+
+describe('useSubscriptionCheckout IAP utmContent', () => {
+  it('clears a book left by an abandoned purchase when the next entry names none', async () => {
+    const { startSubscription } = useSubscriptionCheckout()
+    mockAnalyticsParams.value = { utmSource: 'reader', utmMedium: 'tts-paywall', utmContent: 'likenft1bbb' }
+    mockPurchase.mockResolvedValueOnce({ status: 'cancelled', message: '' })
+    await startSubscription({ plan: 'yearly' })
+    mockAnalyticsParams.value = { utmSource: 'account-page', utmMedium: 'custom-voice' }
+    await startSubscription({ plan: 'yearly' })
+    expect(mockPurchase.mock.calls[0]![0].attributes.utmContent).toBe('likenft1bbb')
+    expect(mockPurchase.mock.calls[1]![0].attributes.utmContent).toBe('')
   })
 })
 
@@ -247,6 +272,21 @@ describe('useSubscriptionCheckout embedded checkout replay payload', () => {
       initialUtmSource: 'facebookads',
       utmCampaign: '120210000000000000',
     })
+  })
+
+  it('sends the resolved attribution, not the caller values, to Stripe', async () => {
+    mockAnalyticsParams.value = { utmSource: 'product-page', utmMedium: 'plus-reading-cta', utmContent: 'likenft1abc' }
+    const { startSubscription } = useSubscriptionCheckout()
+    await startSubscription({ plan: 'yearly', utmSource: 'website', utmMedium: 'web' })
+    expect(mockGetAnalyticsParameters).toHaveBeenCalledWith({ utmSource: 'website', utmMedium: 'web', entry: undefined })
+    expect(getCheckoutRequest()).toMatchObject(mockAnalyticsParams.value)
+  })
+
+  it('leaves utm_campaign unset when neither the session nor the caller has one', async () => {
+    mockAnalyticsParams.value = { utmCampaign: '' }
+    const { startSubscription } = useSubscriptionCheckout()
+    await startSubscription({ plan: 'yearly', utmSource: 'website', utmMedium: 'web' })
+    expect(getCheckoutRequest().utmCampaign).toBeUndefined()
   })
 
   it('falls back to hosted without a publishable key', async () => {
@@ -388,5 +428,21 @@ describe('useSubscriptionCheckout IAP purchase timeout', () => {
     expect(mockRefreshSessionInfo).not.toHaveBeenCalled()
     expect(mockHandleError).toHaveBeenCalledTimes(1)
     expect(mockNavigateTo).not.toHaveBeenCalled()
+  })
+})
+
+describe('toEntrySubscription', () => {
+  it('moves a paywall\'s own surface into the entry and keeps the rest', () => {
+    expect(toEntrySubscription({
+      plan: 'yearly',
+      utmSource: 'reader',
+      utmMedium: 'tts-paywall',
+      utmContent: 'likenft1bbb',
+      utmCampaign: 'spring',
+    })).toEqual({
+      plan: 'yearly',
+      utmCampaign: 'spring',
+      entry: { utmSource: 'reader', utmMedium: 'tts-paywall', utmContent: 'likenft1bbb' },
+    })
   })
 })
