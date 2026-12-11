@@ -313,6 +313,8 @@ export default function () {
             url: sanitizedURL,
             description: $t('error_book_file_loading_failed'),
             isTimeout: true,
+            // Already recorded by book_file_load_timeout above.
+            isLogError: false,
           },
         })
       }

@@ -57,3 +57,30 @@ describe('handleError', () => {
     expect(warnSpy).not.toHaveBeenCalled()
   })
 })
+
+describe('handleError isLogError opt-out', () => {
+  it('skips logging an error that opts out but still shows the modal', async () => {
+    const { handleError } = useErrorHandler()
+    await handleError(createError({
+      statusCode: 504,
+      message: 'Book file load timed out',
+      data: { description: 'error_book_file_loading_failed', isLogError: false },
+    }))
+    expect(errorSpy).not.toHaveBeenCalled()
+    expect(warnSpy).not.toHaveBeenCalled()
+    expect(mockOpen).toHaveBeenCalledWith(expect.objectContaining({
+      description: 'error_book_file_loading_failed',
+    }))
+  })
+
+  it('lets a custom handler log an error that opts out', async () => {
+    const { handleError } = useErrorHandler()
+    await handleError(createError({
+      message: 'EVM_RPC_UNAVAILABLE',
+      data: { isLogError: false },
+    }), {
+      customHandlerMap: { EVM_RPC_UNAVAILABLE: { description: 'unavailable', isLogError: true } },
+    })
+    expect(errorSpy).toHaveBeenCalledOnce()
+  })
+})
