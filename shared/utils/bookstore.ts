@@ -40,6 +40,12 @@ export function normalizeBookKeyword(keyword: string): string {
   return keyword.trim().replace(/^#+/, '').trim()
 }
 
+// Empty unless it is a four-digit year, the only form the year listing can look up.
+export function normalizePublishedYear(year: string | number): string {
+  const value = String(year).trim()
+  return /^[1-9]\d{3}$/.test(value) ? value : ''
+}
+
 export function getBookstoreScopedKey(key: string, isLibrary: boolean) {
   return isLibrary ? `library:${key}` : key
 }
