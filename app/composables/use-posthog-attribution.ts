@@ -1,6 +1,6 @@
 // Mirrors the normalization in `useAnalytics.getAnalyticsParameters()` so
 // PostHog ends up with the same normalized values the backend (Airtable) gets:
-// `ll_source`/`ll_medium` collapse into `utm_source`/`utm_medium`, and
+// the `ll_*` link tags collapse into their `utm_*` counterparts, and
 // `srsltid` becomes `utm_source=google` + `utm_medium=organic`.
 // getAnalyticsParameters ALSO applies a native install-referrer fallback that
 // this helper intentionally omits — install attribution reaches PostHog via the
@@ -18,12 +18,13 @@ export const POSTHOG_ATTRIBUTION_KEYS = [
 ] as const
 
 // Internal in-product link tags. They still collapse into last-touch
-// `utm_source`/`utm_medium` (the backend/Stripe contract depends on it), but
+// `utm_*` (the backend/Stripe contract depends on it), but
 // must never seed `initial_utm_*`: a direct or organic visitor clicking an
 // in-product upsell would lose their real acquisition source to a page name.
 export const POSTHOG_LINK_TAG_KEYS = [
   'll_source',
   'll_medium',
+  'll_content',
 ] as const
 
 export interface PostHogAttribution {
@@ -56,12 +57,14 @@ export function usePostHogAttribution(): PostHogAttribution {
 
   const utmSource = externalUTMSource || linkTags.ll_source
   const utmMedium = externalUTMMedium || linkTags.ll_medium
+  const utmContent = externalAttribution.utm_content || linkTags.ll_content
   // `ll_*` stay out of the registered set: super properties are frozen at SDK
   // init and never refreshed on client-side navigation, so registering them
   // would stamp every later event with the entry URL's slot instead of its own.
   const lastTouch: Record<string, string> = { ...externalAttribution }
   if (utmSource) lastTouch.utm_source = utmSource
   if (utmMedium) lastTouch.utm_medium = utmMedium
+  if (utmContent) lastTouch.utm_content = utmContent
 
   return { lastTouch, externalAttribution, linkTags }
 }

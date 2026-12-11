@@ -219,3 +219,24 @@ describe('getIsInternalLLSource', () => {
     expect(getIsInternalLLSource(undefined)).toBe(false)
   })
 })
+
+describe('getAnalyticsParameters utmContent', () => {
+  it('falls back to the ll_content link tag', () => {
+    mockQuery.value = { ll_medium: 'plus-reading-cta', ll_content: 'likenft1abc' }
+    expect(useAnalytics().getAnalyticsParameters().utmContent).toBe('likenft1abc')
+  })
+
+  it('keeps an external utm_content over ll_content', () => {
+    mockQuery.value = { utm_content: 'ad-creative', ll_content: 'likenft1abc' }
+    expect(useAnalytics().getAnalyticsParameters().utmContent).toBe('ad-creative')
+  })
+
+  it('keeps an install referrer utm_content over ll_content', () => {
+    mockQuery.value = { ll_content: 'likenft1abc' }
+    mockGetInstallAttribution.mockReturnValue({
+      attribution: { utm_content: 'install-creative' },
+      installedAt: Date.now(),
+    })
+    expect(useAnalytics().getAnalyticsParameters().utmContent).toBe('install-creative')
+  })
+})

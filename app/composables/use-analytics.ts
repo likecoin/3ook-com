@@ -139,7 +139,7 @@ export function useAnalytics() {
     // `ll_source`, so folding those into `live` would never let install fill.
     const utmMediumResolved = withInstall(resolvedUtmMedium, 'utm_medium') || getRouteQuery('ll_medium') || utmMedium
     const utmSourceResolved = withInstall(resolvedUtmSource, 'utm_source') || getRouteQuery('ll_source') || utmSource
-    const utmContent = withInstall(getRouteQuery('utm_content'), 'utm_content')
+    const utmContent = withInstall(getRouteQuery('utm_content'), 'utm_content') || getRouteQuery('ll_content')
     const utmTerm = withInstall(getRouteQuery('utm_term'), 'utm_term')
     const gadClickId = withInstall(getRouteQuery('gclid'), 'gclid', true)
     const gadSource = withInstall(getRouteQuery('gad_source'), 'gad_source', true)
