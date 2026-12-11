@@ -676,6 +676,7 @@ const plusReadingTagRoute = computed(() =>
         query: {
           ll_medium: 'plus-reading-tag',
           ll_source: 'product-page',
+          ll_content: nftClassId.value,
         },
       }),
 )
@@ -1736,6 +1737,7 @@ async function handlePlusReadButtonClick() {
       query: {
         ll_medium: 'plus-reading-cta',
         ll_source: 'product-page',
+        ll_content: nftClassId.value,
       },
     }))
     return

@@ -613,6 +613,7 @@ function handleCoverClick() {
       query: {
         ll_medium: 'plus-reading-locked',
         ll_source: 'shelf',
+        ll_content: props.nftClassId,
       },
     }))
     return
