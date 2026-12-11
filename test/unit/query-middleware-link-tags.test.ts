@@ -126,3 +126,33 @@ describe('query.global carried link tags', () => {
     })
   })
 })
+
+describe('query.global ll_content carry-on', () => {
+  const bookTags = { ll_medium: 'plus-reading-cta', ll_source: 'product-page', ll_content: 'likenft1abc' }
+
+  beforeEach(() => {
+    mockNavigateTo.mockClear()
+    runMiddleware({}, {})
+    mockNavigateTo.mockClear()
+  })
+
+  function getCarriedQuery() {
+    return mockNavigateTo.mock.calls[0]?.[0]?.query
+  }
+
+  it('carries the book along with its surface tags', () => {
+    runMiddleware({}, bookTags, { toPath: '/plus/checkout' })
+    expect(getCarriedQuery()).toMatchObject(bookTags)
+  })
+
+  it('drops the book when the target tags its own surface', () => {
+    runMiddleware({ ll_medium: 'tts-plus-tag', ll_source: 'product-page' }, bookTags, { toPath: '/member' })
+    expect(getCarriedQuery()?.ll_content).toBeUndefined()
+  })
+
+  it('drops the book when the target sets only ll_source', () => {
+    runMiddleware({ ll_source: 'shelf' }, bookTags, { toPath: '/member' })
+    expect(getCarriedQuery()).toMatchObject({ ll_medium: 'plus-reading-cta' })
+    expect(getCarriedQuery()?.ll_content).toBeUndefined()
+  })
+})

@@ -40,6 +40,9 @@ export default defineNuxtRouteMiddleware((to, from) => {
       carryQuery[key] = from.query[key]
     }
   }
+  // `ll_content` names the book behind the inherited `ll_medium`/`ll_source`,
+  // so a link that tags its own surface must not pick up the previous book.
+  if (to.query.ll_medium || to.query.ll_source) delete carryQuery.ll_content
 
   // `useEntryLinkTagProperties()` names the surface an event came from off the
   // route, so it has to know which tags this navigation merely inherited.

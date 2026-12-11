@@ -6,6 +6,7 @@ export const CARRY_ON_QUERY_KEYS = [
   'from',
   'gad_source',
   'gclid',
+  'll_content',
   'll_medium',
   'll_source',
   'maintenance',
