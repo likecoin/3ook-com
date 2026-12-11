@@ -1,6 +1,5 @@
 <template>
-  <!-- Single root so the parent's classes fall through despite the modal sibling;
-       grid keeps the lone cover stretched so its vertical centering still works. -->
+  <!-- Single root so the parent's classes fall through despite the modal sibling. -->
   <div class="grid">
     <div
       v-if="carouselItems.length > 1"
@@ -61,11 +60,13 @@
       </UCarousel>
     </div>
 
+    <!-- Centered, not stretched: a taller row would widen the placeholder through its aspect ratio,
+         overlapping the book info. -->
     <BookCover
       v-else
+      class="self-center w-full"
       :src="props.coverSrc"
       :alt="props.alt"
-      :is-vertical-center="true"
       :has-shadow="props.hasShadow"
       :priority="true"
       @click="handleSingleCoverClick"

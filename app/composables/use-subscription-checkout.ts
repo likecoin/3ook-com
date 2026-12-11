@@ -243,9 +243,11 @@ export function useSubscriptionCheckout() {
         // as with plusGiftClassId. See useAnalytics.
         attributes.attributionSource = analyticsParams.attributionSource || ''
 
+        const purchasingLikerId = user.value.likerId
+        const hasPriorEntitlement = isCivicTier ? isCivicMember.value : isLikerPlus.value
         const result = await purchaseViaIAP({
           period: plan,
-          likerId: user.value.likerId,
+          likerId: purchasingLikerId,
           attributes,
           tier,
         })
@@ -263,7 +265,10 @@ export function useSubscriptionCheckout() {
           })
           return
         }
-        if (result.status !== 'success') {
+        // A lost native reply doesn't mean the store didn't charge,
+        // so check the session like a success would before failing the purchase.
+        const isTimedOut = result.code === IAP_PURCHASE_TIMEOUT_CODE
+        if (result.status !== 'success' && !isTimedOut) {
           throw createError({
             statusCode: 502,
             message: result.message || 'In-app purchase failed',
@@ -274,6 +279,24 @@ export function useSubscriptionCheckout() {
         }
         blockingModal.open({ title: $t('common_processing') })
         const isPlusConfirmed = await pollSessionUntilPlus(tier)
+        // The session can't confirm an in-place upgrade, which starts out entitled,
+        // nor a purchase made before the user switched accounts.
+        if (
+          isTimedOut
+          && (
+            hasPriorEntitlement
+            || !isPlusConfirmed
+            || user.value?.likerId !== purchasingLikerId
+          )
+        ) {
+          useLogEvent('subscription_checkout_error', { error_code: result.code })
+          toast.add({
+            title: $t('plus_checkout_iap_timeout_title'),
+            description: $t('plus_checkout_iap_timeout_description'),
+            color: 'warning',
+          })
+          return
+        }
         // Only once the backend has actually granted Plus: asking on the store's
         // purchase result would catch the user while the app still shows them as a
         // non-subscriber, since the webhook can lag. A slow webhook means no prompt.

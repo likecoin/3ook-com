@@ -2,7 +2,13 @@ import { setUser as setSentryUser } from '@sentry/nuxt'
 import { v5 as uuidv5 } from 'uuid'
 import { sha256 } from 'viem'
 import type { User } from '#auth-utils'
-import type { PlusUpsellSlot, PlusUpsellSource, TTSSampleAction, TTSSamplePlacement } from '~~/shared/constants/analytics'
+import {
+  getIsInternalLLSource,
+  type PlusUpsellSlot,
+  type PlusUpsellSource,
+  type TTSSampleAction,
+  type TTSSamplePlacement,
+} from '~~/shared/constants/analytics'
 import type { RegionCode } from '~~/shared/types/user-settings'
 import { getEffectiveLikerPlusTier } from '~~/shared/utils/subscription'
 
@@ -656,6 +662,21 @@ export function useSetLogUser(user: User | null, locale: string, region?: Region
         for (const key of [...POSTHOG_ATTRIBUTION_KEYS, ...POSTHOG_LINK_TAG_KEYS]) {
           const last = posthog.get_property(key)
           if (typeof last === 'string' && last) lastTouch[key] = last
+        }
+        // Pre-split clients held internal `ll_source` values in `initial_utm_*`;
+        // skip the whole group so $set_once never freezes them onto the person.
+        const storedInitialUTMSource = posthog.get_property('initial_utm_source')
+        const hasInternalInitialUTMSource = (
+          typeof storedInitialUTMSource === 'string'
+          && getIsInternalLLSource(storedInitialUTMSource)
+        )
+        const firstTouchKeys: readonly string[] = hasInternalInitialUTMSource
+          ? [
+              ...POSTHOG_ATTRIBUTION_KEYS.filter(key => !key.startsWith('utm_')),
+              ...POSTHOG_LINK_TAG_KEYS,
+            ]
+          : [...POSTHOG_ATTRIBUTION_KEYS, ...POSTHOG_LINK_TAG_KEYS]
+        for (const key of firstTouchKeys) {
           const first = posthog.get_property(`initial_${key}`)
           if (typeof first === 'string' && first) firstTouch[`initial_${key}`] = first
         }

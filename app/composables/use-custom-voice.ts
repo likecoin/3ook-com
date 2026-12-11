@@ -1,3 +1,4 @@
+import { FetchError } from 'ofetch'
 import type { CustomVoiceData } from '~~/shared/types/custom-voice'
 
 let inflightFetch: Promise<void> | null = null
@@ -95,7 +96,10 @@ export function useCustomVoice() {
     if (isLoading.value) return
     isLoading.value = true
     try {
-      await $fetch('/api/user/custom-voice', { method: 'DELETE' })
+      await $fetch('/api/user/custom-voice', { method: 'DELETE' }).catch((error) => {
+        // A 404 means the voice is already gone, e.g. deleted from another tab.
+        if (!(error instanceof FetchError && error.statusCode === 404)) throw error
+      })
       customVoice.value = null
       isLoaded.value = true
     }

@@ -2,21 +2,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { useRuntimeConfig } from '#imports'
 import type { FetchLikerPlusCheckoutLinkPayload } from '~/composables/use-plus-session-api'
+import { IAP_PURCHASE_TIMEOUT_CODE, type IAPPurchaseResult } from '~/composables/use-native-iap'
 import { useSubscriptionCheckout } from '~/composables/use-subscription-checkout'
 
 const {
   mockAnalyticsParams,
   mockFetchCheckoutLink,
+  mockHandleError,
   mockHasLoggedIn,
   mockIsApp,
   mockIsIAPSupported,
   mockIsLikerPlus,
+  mockIsPlanPeriodUpgrade,
   mockLogEvent,
   mockLogin,
   mockNavigateTo,
   mockPurchase,
   mockRefreshSessionInfo,
   mockSetSession,
+  mockToastAdd,
+  mockUser,
 } = vi.hoisted(() => ({
   mockAnalyticsParams: { value: {} as Record<string, string | undefined> },
   mockFetchCheckoutLink: vi.fn(async (_payload: FetchLikerPlusCheckoutLinkPayload): Promise<{
@@ -25,18 +30,22 @@ const {
     paymentId: string
     priceId?: string
   }> => ({ paymentId: '' })),
+  mockHandleError: vi.fn(),
   mockHasLoggedIn: { value: true },
   mockIsApp: { value: true },
   mockIsIAPSupported: { value: true },
   mockIsLikerPlus: { value: false },
+  mockIsPlanPeriodUpgrade: { value: false },
   mockLogEvent: vi.fn(),
   mockLogin: vi.fn(),
   mockNavigateTo: vi.fn(),
-  mockPurchase: vi.fn(async (_options: { attributes: Record<string, string> }) => (
-    { status: 'success' as const, message: '' }
+  mockPurchase: vi.fn(async (_options: { attributes: Record<string, string> }): Promise<IAPPurchaseResult> => (
+    { status: 'success', message: '' }
   )),
   mockRefreshSessionInfo: vi.fn(),
   mockSetSession: vi.fn(),
+  mockToastAdd: vi.fn(),
+  mockUser: { value: { likerId: 'liker1' } },
 }))
 
 vi.mock('~/stores/plus-checkout', () => ({
@@ -48,7 +57,7 @@ mockNuxtImport('useSubscription', () => () => ({
   getTierPrice: () => 39.99,
   isLikerPlus: mockIsLikerPlus,
   isCivicMember: { value: false },
-  isPlanPeriodUpgrade: () => false,
+  isPlanPeriodUpgrade: () => mockIsPlanPeriodUpgrade.value,
   hasLoggedIn: mockHasLoggedIn,
   getCheckoutCurrency: () => 'usd',
 }))
@@ -64,11 +73,11 @@ mockNuxtImport('useAccountStore', () => () => ({
 }))
 mockNuxtImport('useUserSession', () => () => ({
   loggedIn: mockHasLoggedIn,
-  user: { value: { likerId: 'liker1' } },
+  user: mockUser,
 }))
 mockNuxtImport('useLocaleRoute', () => () => (route: unknown) => route)
 mockNuxtImport('useRouteQuery', () => () => () => '')
-mockNuxtImport('useToast', () => () => ({ add: vi.fn() }))
+mockNuxtImport('useToast', () => () => ({ add: mockToastAdd }))
 mockNuxtImport('useBlockingModal', () => () => ({ open: vi.fn(), close: vi.fn() }))
 mockNuxtImport('useAnalytics', () => () => ({
   getAnalyticsParameters: () => mockAnalyticsParams.value,
@@ -79,10 +88,11 @@ mockNuxtImport('useNativeIAP', () => () => ({
   purchase: mockPurchase,
 }))
 mockNuxtImport('usePlusEligibility', () => () => ({ isCivicOfferable: { value: true } }))
-mockNuxtImport('useErrorHandler', () => () => ({ handleError: vi.fn() }))
+mockNuxtImport('useErrorHandler', () => () => ({ handleError: mockHandleError }))
 mockNuxtImport('useLogEvent', () => mockLogEvent)
 mockNuxtImport('requestNativeStoreReview', () => () => {})
 mockNuxtImport('navigateTo', () => mockNavigateTo)
+mockNuxtImport('sleep', () => async () => {})
 
 function getPurchasedAttributes() {
   return mockPurchase.mock.calls[0]![0].attributes
@@ -99,13 +109,17 @@ function getLoggedEvent(eventName: string) {
 beforeEach(() => {
   mockAnalyticsParams.value = {}
   mockIsLikerPlus.value = false
+  mockIsPlanPeriodUpgrade.value = false
+  mockUser.value = { likerId: 'liker1' }
   mockLogEvent.mockClear()
+  mockHandleError.mockClear()
+  mockToastAdd.mockClear()
   mockHasLoggedIn.value = true
   mockLogin.mockReset()
   mockNavigateTo.mockReset()
   mockIsApp.value = true
   mockIsIAPSupported.value = true
-  mockPurchase.mockClear()
+  mockPurchase.mockReset().mockResolvedValue({ status: 'success', message: '' })
   mockSetSession.mockClear()
   mockFetchCheckoutLink.mockReset().mockResolvedValue({
     clientSecret: 'cs_test_1',
@@ -309,5 +323,70 @@ describe('useSubscriptionCheckout guest login', () => {
     const { startSubscription } = useSubscriptionCheckout()
     await expect(startSubscription({ plan: 'yearly' })).resolves.toBeUndefined()
     expect(mockPurchase).not.toHaveBeenCalled()
+  })
+})
+
+describe('useSubscriptionCheckout IAP purchase timeout', () => {
+  beforeEach(() => {
+    mockPurchase.mockResolvedValue({
+      status: 'error',
+      code: IAP_PURCHASE_TIMEOUT_CODE,
+      message: 'Purchase timed out',
+    })
+  })
+
+  it('reaches the success page when the session shows the purchase went through', async () => {
+    const { startSubscription } = useSubscriptionCheckout()
+    await startSubscription({ plan: 'yearly' })
+    expect(mockNavigateTo).toHaveBeenCalledWith(expect.objectContaining({ name: 'plus-success' }))
+    expect(mockToastAdd).not.toHaveBeenCalled()
+    expect(mockHandleError).not.toHaveBeenCalled()
+  })
+
+  it('shows a retryable warning instead of an error when Plus never lands', async () => {
+    mockRefreshSessionInfo.mockReset()
+    const { startSubscription } = useSubscriptionCheckout()
+    await startSubscription({ plan: 'yearly' })
+    expect(mockRefreshSessionInfo).toHaveBeenCalled()
+    expect(mockNavigateTo).not.toHaveBeenCalled()
+    expect(mockHandleError).not.toHaveBeenCalled()
+    expect(mockToastAdd).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'plus_checkout_iap_timeout_title',
+      color: 'warning',
+    }))
+    expect(getLoggedEvent('subscription_checkout_error')).toEqual({ error_code: IAP_PURCHASE_TIMEOUT_CODE })
+  })
+
+  it('does not treat an existing subscription as a confirmed upgrade', async () => {
+    mockIsLikerPlus.value = true
+    mockIsPlanPeriodUpgrade.value = true
+    const { startSubscription } = useSubscriptionCheckout()
+    await startSubscription({ plan: 'yearly' })
+    expect(mockNavigateTo).not.toHaveBeenCalled()
+    expect(mockToastAdd).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'plus_checkout_iap_timeout_title',
+    }))
+  })
+
+  it('does not credit a purchase to an account signed in after it started', async () => {
+    mockRefreshSessionInfo.mockReset().mockImplementation(() => {
+      mockUser.value = { likerId: 'liker2' }
+      mockIsLikerPlus.value = true
+    })
+    const { startSubscription } = useSubscriptionCheckout()
+    await startSubscription({ plan: 'yearly' })
+    expect(mockNavigateTo).not.toHaveBeenCalled()
+    expect(mockToastAdd).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'plus_checkout_iap_timeout_title',
+    }))
+  })
+
+  it('still reports other store failures as errors', async () => {
+    mockPurchase.mockResolvedValue({ status: 'error', message: 'Store unavailable' })
+    const { startSubscription } = useSubscriptionCheckout()
+    await startSubscription({ plan: 'yearly' })
+    expect(mockRefreshSessionInfo).not.toHaveBeenCalled()
+    expect(mockHandleError).toHaveBeenCalledTimes(1)
+    expect(mockNavigateTo).not.toHaveBeenCalled()
   })
 })

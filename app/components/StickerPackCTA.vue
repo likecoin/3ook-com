@@ -119,7 +119,6 @@
 
 <script setup lang="ts">
 import type { StickerPack } from '~~/shared/types/sticker-pack'
-import type { StickerPackErrorCode, StickerPackResult } from '~/composables/use-whatsapp-stickers'
 
 const props = defineProps<{ pack: StickerPack }>()
 
@@ -130,45 +129,13 @@ const toast = useToast()
 const { appPlatform } = useAppDetection()
 const mode = useStickerPackCTAMode()
 const { isPending, addPack } = useWhatsAppStickers()
+const getStickerPackResultToast = useStickerPackResultToast()
 const { appStoreUrl, googlePlayUrl, params: downloadParams } = useAppDownloadUrls('sticker_pack')
 
 const packId = computed(() => props.pack.manifest.identifier)
 const pageURL = computed(() => (
   `${config.public.baseURL}${localePath({ name: 'stickers-packId', params: { packId: packId.value } })}`
 ))
-
-const ERROR_MESSAGE_KEYS: Partial<Record<StickerPackErrorCode, string>> = {
-  whatsapp_not_installed: 'sticker_pack_error_whatsapp_not_installed',
-  download_failed: 'sticker_pack_error_download_failed',
-}
-
-function getToastOptions({ status, code }: StickerPackResult) {
-  switch (status) {
-    case 'handedOff':
-      return {
-        title: $t('sticker_pack_status_handed_off'),
-        duration: 8000,
-        icon: 'i-material-symbols-info-rounded',
-        color: 'info' as const,
-      }
-    case 'added':
-      return {
-        title: $t('sticker_pack_status_added'),
-        duration: 3000,
-        icon: 'i-material-symbols-check-circle',
-        color: 'success' as const,
-      }
-    case 'error':
-      return {
-        title: $t(ERROR_MESSAGE_KEYS[code || 'unknown'] || 'sticker_pack_error_generic'),
-        duration: 8000,
-        icon: 'i-material-symbols-error-circle-rounded',
-        color: 'error' as const,
-      }
-    default:
-      return undefined
-  }
-}
 
 let toastId: string | number | undefined
 
@@ -208,7 +175,7 @@ async function handleAdd() {
   const packResult = await addPack(packId.value)
   // Leaving the page settles the request too, which says nothing about the pack.
   if (isUnmounted) return
-  const toastOptions = getToastOptions(packResult)
+  const toastOptions = getStickerPackResultToast(packResult)
   toastId = toastOptions && toast.add(toastOptions).id
   useLogEvent('sticker_pack_result', {
     ...getEventParams(),

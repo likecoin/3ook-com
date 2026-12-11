@@ -177,6 +177,17 @@ describe('StickerPackCTA in app', () => {
     ])
   })
 
+  it('stays quiet when another sticker pack request is already running', async () => {
+    const wrapper = await mountCTA()
+    await tapAdd(wrapper)
+    await sendResult({ status: 'error', code: 'busy' })
+
+    expect(mockToast.add).not.toHaveBeenCalled()
+    expect(getLoggedEvents('sticker_pack_result')).toEqual([
+      { pack_id: 'test', platform: 'ios', status: 'error', code: 'busy' },
+    ])
+  })
+
   it('reports no result when the page is left mid-request', async () => {
     const wrapper = await mountCTA()
     await tapAdd(wrapper)

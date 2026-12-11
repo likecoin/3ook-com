@@ -126,6 +126,14 @@ describe('BookstoreItem', () => {
     expect(getPlusRowClasses(wrapper)).not.toContain('-order-1')
   })
 
+  it('hides the price when asked to', async () => {
+    const wrapper = await mountSuspended(BookstoreItem, {
+      props: { nftClassId: NFT_CLASS_ID, price: 9.99, isPriceHidden: true },
+    })
+
+    expect(wrapper.text()).not.toContain('US$')
+  })
+
   it('shows a Plus member the member price over the struck-through list price', async () => {
     setUser({ isLikerPlus: true, likerPlusPeriod: 'month' })
     const wrapper = await mountSuspended(BookstoreItem, {

@@ -140,3 +140,147 @@ describe('useBookFileLoader custom message caching', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
+
+describe('useBookFileLoader Cache API error handling', () => {
+  let warnSpy: ReturnType<typeof vi.spyOn>
+  let errorSpy: ReturnType<typeof vi.spyOn>
+
+  function stubFailingCaches({
+    open,
+    match = vi.fn(async () => undefined),
+    put = vi.fn(async () => {}),
+    delete: deleteMock = vi.fn(async () => true),
+  }: {
+    open?: () => Promise<unknown>
+    match?: () => Promise<Response | undefined>
+    put?: () => Promise<void>
+    delete?: () => Promise<boolean>
+  } = {}) {
+    vi.stubGlobal('caches', {
+      open: open ?? vi.fn(async () => ({ match, put })),
+      keys: vi.fn(async () => []),
+      delete: deleteMock,
+    })
+    return { deleteMock }
+  }
+
+  beforeEach(() => {
+    warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  it('warns and falls back to network when cache.match rejects', async () => {
+    const cacheError = new TypeError('Internal error')
+    stubFailingCaches({
+      match: vi.fn(async () => {
+        throw cacheError
+      }),
+    })
+    const fetchMock = stubFetch()
+    const { loadFileAsBuffer, isLoadedFromCache } = useBookFileLoader()
+
+    const buffer = await loadFileAsBuffer(URL_WITH_MESSAGE, { cacheKey: CACHE_KEY })
+    expect(new Uint8Array(buffer!)).toEqual(new Uint8Array([1, 2, 3]))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(isLoadedFromCache.value).toBe(false)
+    expect(warnSpy).toHaveBeenCalledWith(cacheError)
+    expect(errorSpy).not.toHaveBeenCalled()
+  })
+
+  it('warns and still returns buffer when caches.open rejects on read and write', async () => {
+    const cacheError = new TypeError('Internal error')
+    stubFailingCaches({
+      open: vi.fn(async () => {
+        throw cacheError
+      }),
+    })
+    const fetchMock = stubFetch()
+    const { loadFileAsBuffer } = useBookFileLoader()
+
+    const buffer = await loadFileAsBuffer(URL_WITH_MESSAGE, { cacheKey: CACHE_KEY })
+    expect(new Uint8Array(buffer!)).toEqual(new Uint8Array([1, 2, 3]))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(warnSpy).toHaveBeenCalledTimes(2)
+    expect(warnSpy).toHaveBeenNthCalledWith(1, cacheError)
+    expect(warnSpy).toHaveBeenNthCalledWith(2, cacheError)
+    expect(errorSpy).not.toHaveBeenCalled()
+  })
+
+  it('warns and deletes cache entry without logging error when cache.put rejects', async () => {
+    const putError = new TypeError('Internal error')
+    const { deleteMock } = stubFailingCaches({
+      put: vi.fn(async () => {
+        throw putError
+      }),
+    })
+    stubFetch()
+    const { loadFileAsBuffer } = useBookFileLoader()
+
+    const buffer = await loadFileAsBuffer(URL_WITH_MESSAGE, { cacheKey: CACHE_KEY })
+    expect(new Uint8Array(buffer!)).toEqual(new Uint8Array([1, 2, 3]))
+    await vi.waitFor(() => expect(deleteMock).toHaveBeenCalledWith(CACHE_KEY))
+    expect(warnSpy).toHaveBeenCalledWith(putError)
+    expect(errorSpy).not.toHaveBeenCalled()
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('warns when cleanup caches.delete also rejects after cache.put failure', async () => {
+    const putError = new TypeError('Internal error')
+    const deleteError = new TypeError('Internal error')
+    stubFailingCaches({
+      put: vi.fn(async () => {
+        throw putError
+      }),
+      delete: vi.fn(async () => {
+        throw deleteError
+      }),
+    })
+    stubFetch()
+    const { loadFileAsBuffer } = useBookFileLoader()
+
+    const buffer = await loadFileAsBuffer(URL_WITH_MESSAGE, { cacheKey: CACHE_KEY })
+    expect(new Uint8Array(buffer!)).toEqual(new Uint8Array([1, 2, 3]))
+    await vi.waitFor(() => expect(warnSpy).toHaveBeenCalledTimes(2))
+    expect(warnSpy).toHaveBeenNthCalledWith(1, putError)
+    expect(warnSpy).toHaveBeenNthCalledWith(2, deleteError)
+    expect(errorSpy).not.toHaveBeenCalled()
+  })
+
+  it('skips warning and cleanup delete when cache.put rejects after abort', async () => {
+    let rejectPut!: (reason?: unknown) => void
+    let onPutStarted!: () => void
+    const putStarted = new Promise<void>((resolve) => {
+      onPutStarted = resolve
+    })
+    const { deleteMock } = stubFailingCaches({
+      put: vi.fn(() => {
+        onPutStarted()
+        return new Promise<void>((_, reject) => {
+          rejectPut = reject
+        })
+      }),
+    })
+
+    let streamController!: ReadableStreamDefaultController<Uint8Array>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        streamController = controller
+      },
+    }))))
+
+    const { loadFileAsBuffer, abortLoad } = useBookFileLoader()
+    const loadPromise = loadFileAsBuffer(URL_WITH_MESSAGE, { cacheKey: CACHE_KEY })
+
+    await putStarted
+    abortLoad()
+    rejectPut(new DOMException('Aborted', 'AbortError'))
+    streamController.close()
+
+    await loadPromise
+    // Flush the fire-and-forget cache.put catch microtask.
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(warnSpy).not.toHaveBeenCalled()
+    expect(errorSpy).not.toHaveBeenCalled()
+    expect(deleteMock).not.toHaveBeenCalled()
+  })
+})
