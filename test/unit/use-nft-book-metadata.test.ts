@@ -317,4 +317,44 @@ describe('use-nft-book-metadata', () => {
     // never-evicting Pinia maps this composable replaces.
     expect(entry?.options).toBeNull()
   })
+
+  it('rechecks a cached delisted recommendation against origin', async () => {
+    const nftClassId = nextClassId()
+    setBookstoreInfo(queryCache, nftClassId, null)
+    mockFetchAggregated.mockResolvedValue(makeAggregatedResponse())
+
+    await prefetchRecommendedBookstoreInfo(queryCache, [nftClassId])
+    await flushMicrotasks()
+
+    expect(mockFetchAggregated).toHaveBeenCalledOnce()
+    expect(mockFetchAggregated).toHaveBeenCalledWith(nftClassId, expect.objectContaining({ nocache: true }))
+    expect(getIsBookDelistedFromCache(queryCache, nftClassId)).toBe(false)
+  })
+
+  it.each([
+    ['withheld', null],
+    ['hidden', { ...bookstoreInfo, isHidden: true }],
+  ])('rechecks an uncached recommendation the CDN reports %s', async (_label, staleInfo) => {
+    const nftClassId = nextClassId()
+    mockFetchAggregated
+      .mockResolvedValueOnce(makeAggregatedResponse({ bookstoreInfo: staleInfo }))
+      .mockResolvedValueOnce(makeAggregatedResponse())
+
+    await prefetchRecommendedBookstoreInfo(queryCache, [nftClassId])
+    await flushMicrotasks()
+
+    expect(mockFetchAggregated).toHaveBeenCalledTimes(2)
+    expect(getIsBookDelistedFromCache(queryCache, nftClassId)).toBe(false)
+  })
+
+  it('resolves an uncached listed recommendation once, without an origin recheck', async () => {
+    const nftClassId = nextClassId()
+    mockFetchAggregated.mockResolvedValue(makeAggregatedResponse())
+
+    await prefetchRecommendedBookstoreInfo(queryCache, [nftClassId])
+    await flushMicrotasks()
+
+    expect(mockFetchAggregated).toHaveBeenCalledOnce()
+    expect(mockFetchAggregated.mock.calls[0]![1]).not.toHaveProperty('nocache')
+  })
 })

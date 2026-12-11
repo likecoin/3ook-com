@@ -81,8 +81,10 @@ export const useAccountStore = defineStore('account', () => {
 
   // Pass to signMessage so wagmi re-reads the chain from the connector,
   // avoiding a mismatch when Magic cached chainId 0 during connect.
-  function getActiveConnector() {
-    return getConnection($wagmiConfig).connector
+  async function ensureActiveConnector() {
+    const { connector } = getConnection($wagmiConfig)
+    await ensureWalletConnectChain(connector, chainId.value)
+    return connector
   }
 
   // The deferred reconnect() in plugins/wagmi.ts can land inside our await
@@ -258,7 +260,7 @@ export const useAccountStore = defineStore('account', () => {
                   magicDIDToken,
                   ts: Date.now(),
                 }, null, 2)
-                const signature = await signMessageAsync({ message, connector: getActiveConnector() })
+                const signature = await signMessageAsync({ message, connector: await ensureActiveConnector() })
                 const res = await userAccountSessionAPI.migrateMagicEmailUser({
                   wallet: walletAddress,
                   signature,
@@ -309,7 +311,7 @@ export const useAccountStore = defineStore('account', () => {
     email?: string
     loginMethod: string
     magicUserId?: string
-    magicDIDToken?: string
+    magicDIDToken: string
   }) {
     let tempAccountId = generateAccountIdFromWalletAddress(walletAddress)
     try {
@@ -368,7 +370,7 @@ export const useAccountStore = defineStore('account', () => {
           null,
           2,
         )
-        const signature = await signMessageAsync({ message, connector: getActiveConnector() })
+        const signature = await signMessageAsync({ message, connector: await ensureActiveConnector() })
 
         await $fetch('/api/register', {
           method: 'POST',
@@ -565,7 +567,13 @@ export const useAccountStore = defineStore('account', () => {
       // Check if the wallet address or email is already registered
       let isRegistered = await checkIsRegistered({ walletAddress, email, magicDIDToken, loginMethod })
       if (!isRegistered) {
-        // If not registered, proceed to registration
+        // The API only registers accounts verified through Magic's OTP,
+        // so stop here rather than open a form whose submission it would refuse.
+        if (!magicDIDToken) {
+          throw createError(loginMethod === 'magic'
+            ? { statusCode: 401, message: 'MAGIC_SESSION_EXPIRED' }
+            : { statusCode: 403, data: { description: $t('account_register_error_wallet_not_allowed') } })
+        }
         isRegistered = await register({ walletAddress, email, loginMethod, magicUserId, magicDIDToken })
         if (!isRegistered) {
           // User canceled the registration
@@ -596,7 +604,7 @@ export const useAccountStore = defineStore('account', () => {
       )
 
       blockingModal.patch({ title: $t('account_signing_in') })
-      const signature = await signMessageAsync({ message, connector: getActiveConnector() })
+      const signature = await signMessageAsync({ message, connector: await ensureActiveConnector() })
 
       blockingModal.patch({ title: $t('account_logging_in') })
       await apiFetch('/login', {

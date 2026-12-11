@@ -23,6 +23,7 @@
         :ll-source="llSource"
         :is-library="isLibrary"
         :is-plus-discount-hidden="isPlusDiscountHidden"
+        :is-price-hidden="isPriceHidden"
         @open="handleBookOpen($event, index)"
       />
     </ul>
@@ -46,6 +47,7 @@ const props = withDefaults(defineProps<{
   isCompact?: boolean
   // Passed through to each card; undefined leaves the card to its own referral check.
   isPlusDiscountHidden?: boolean
+  isPriceHidden?: boolean
 }>(), {
   title: '',
   llMedium: undefined,
@@ -53,26 +55,20 @@ const props = withDefaults(defineProps<{
   isLibrary: false,
   isCompact: false,
   isPlusDiscountHidden: undefined,
+  isPriceHidden: false,
   maxRows: 0,
   feed: undefined,
 })
 
 const queryCache = useQueryCache()
-const isAdultContentEnabled = useAdultContentSetting()
-const { getIsRegionRestricted } = useBookRegionGate()
+const { getIsBookVisible } = useBookVisibility()
 
-// The feed's candidate pools carry no `isHidden` flag, so live bookstore info is
-// the only place hidden books can be dropped. Unresolved info keeps the book —
-// a slow or failed metadata fetch must not blank the grid.
-const visibleNFTClassIds = computed(() => props.nftClassIds.filter((nftClassId) => {
-  const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, nftClassId)
-  // null is a resolved "no listing"; undefined is merely unresolved.
-  if (bookstoreInfo === null) return false
-  if (bookstoreInfo?.isHidden) return false
-  if (!isAdultContentEnabled.value && bookstoreInfo?.isAdultOnly) return false
-  if (getIsRegionRestricted(bookstoreInfo?.restrictedTerritories)) return false
-  return true
-}))
+const visibleNFTClassIds = computed(() => props.nftClassIds.filter(getIsBookVisible))
+
+// The cards resolve their listing only on scroll, too late to keep a rejected book out.
+watch(() => props.nftClassIds.join(), () => {
+  prefetchBookstoreInfo(queryCache, props.nftClassIds)
+}, { immediate: true })
 
 const { gridClasses, getGridItemClassesByIndex, getVisibleCount, hasRowTrimming } = usePaginatedGrid({
   itemsCount: computed(() => visibleNFTClassIds.value.length),

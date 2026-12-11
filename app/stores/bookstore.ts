@@ -188,6 +188,9 @@ export const useBookstoreStore = defineStore('bookstore', () => {
     try {
       entry.isFetching = true
       const result = await fetchBookstoreForYouProducts({ isLibrary })
+      // The cached feed outlives an approval change, so publishing it before its
+      // bookstore info lands would show a rejected book until the gate drops it.
+      await prefetchRecommendedBookstoreInfo(queryCache, result.records.map(getCandidateClassId))
       if (!getIsEntryCurrent()) return
       entry.items = result.records
       entry.offset = undefined
@@ -214,11 +217,8 @@ export const useBookstoreStore = defineStore('bookstore', () => {
     const queryKey = getBookstoreScopedKey(query, isLibrary)
     const items
       = (bookstoreSearchResultsByQueryMap.value[queryKey]?.items || [])
-        .filter((item) => {
-          // Reactive cache read: the filter re-runs as book infos land.
-          const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, item.classId)
-          return bookstoreInfo !== null && !bookstoreInfo?.isHidden
-        })
+        // Reactive cache read: the filter re-runs as book infos land.
+        .filter(item => !getIsBookDelistedFromCache(queryCache, item.classId))
     return {
       items,
       isFetchingItems: bookstoreSearchResultsByQueryMap.value[queryKey]?.isFetching || false,
@@ -245,8 +245,8 @@ export const useBookstoreStore = defineStore('bookstore', () => {
   }
 
   async function updateSearchResults(queryKey: string, items: BookstoreSearchResults['items'], nextKey: string | undefined, isRefresh: boolean) {
-    // Search rows come from Airtable or the indexer, neither of which carries
-    // restrictedTerritories, so publishing them before their bookstore info lands
+    // Search rows from Airtable or the indexer carry no restrictedTerritories,
+    // so publishing them before their bookstore info lands
     // would show a geoblocked book until the region gate could drop it.
     await prefetchBookstoreInfo(queryCache, items.map(item => item.classId))
 
@@ -323,14 +323,38 @@ export const useBookstoreStore = defineStore('bookstore', () => {
     }
   }
 
+  async function fetchPublisherNFTClasses(walletAddress: string): Promise<NFTClassListingItem[]> {
+    const listings = await fetchAllBookstoreListingsByOwnerWalletAddress(walletAddress, { ts: getTimestampRoundedToMinute() })
+    // Each listing is the book's full info, so seed it to spare one request per row.
+    // Info already there may be fresher than this CDN-cached list, as may a pending review,
+    // but any other cached absence predates the listing.
+    for (const listing of listings) {
+      if (
+        getBookstoreInfoByNFTClassIdFromCache(queryCache, listing.classId)
+        || getIsBookstorePendingReviewFromCache(queryCache, listing.classId)
+      ) continue
+      setBookstoreInfo(queryCache, listing.classId, listing)
+    }
+    return listings.map(({ classId, name, productImageUrl, datePublished }) => ({
+      address: classId,
+      name,
+      metadata: { image: productImageUrl, datePublished },
+    }))
+  }
+
   // The whole catalogue, sorted, is held here and paged out locally, so each
   // page only waits on its own rows' bookstore info, not the full catalogue's.
   const sortedOwnerWalletItemsByQueryKey = new Map<string, BookstoreSearchResults['items']>()
 
-  async function fetchOwnerWalletSearch(walletAddress: string, queryKey: string, isRefresh: boolean) {
+  async function fetchOwnerWalletSearch(
+    fetchNFTClasses: (walletAddress: string) => Promise<NFTClassListingItem[]>,
+    walletAddress: string,
+    queryKey: string,
+    isRefresh: boolean,
+  ) {
     let sortedItems = sortedOwnerWalletItemsByQueryKey.get(queryKey)
     if (isRefresh || !sortedItems) {
-      const nftClasses = await fetchAllNFTClassesByOwnerWalletAddress(walletAddress)
+      const nftClasses = await fetchNFTClasses(walletAddress)
       sortedItems = sortNFTClassesByDatePublished(nftClasses)
         .map(nftClass => ({
           classId: normalizeNFTClassId(nftClass.address),
@@ -349,7 +373,7 @@ export const useBookstoreStore = defineStore('bookstore', () => {
   }
 
   async function fetchSearchResults(
-    type: 'q' | 'author' | 'publisher' | 'owner_wallet' | 'genre' | 'keyword',
+    type: 'q' | 'author' | 'publisher' | 'owner_wallet' | 'publisher_wallet' | 'genre' | 'keyword',
     searchTerm: string,
     {
       isRefresh = false,
@@ -372,9 +396,11 @@ export const useBookstoreStore = defineStore('bookstore', () => {
       else if (type === 'keyword') {
         await fetchProductListingSearch(fetchBookstoreCMSPublicationsByKeyword, searchTerm, queryKey, { isRefresh, isLibrary })
       }
-      else if (type === 'owner_wallet') {
+      // A bare wallet lists what it owns on chain, a publisher's page what it lists in the store.
+      else if (type === 'owner_wallet' || type === 'publisher_wallet') {
         if (checkIsEVMAddress(searchTerm)) {
-          await fetchOwnerWalletSearch(searchTerm, queryKey, isRefresh)
+          const fetchNFTClasses = type === 'publisher_wallet' ? fetchPublisherNFTClasses : fetchAllNFTClassesByOwnerWalletAddress
+          await fetchOwnerWalletSearch(fetchNFTClasses, searchTerm, queryKey, isRefresh)
         }
       }
       else {
@@ -391,7 +417,7 @@ export const useBookstoreStore = defineStore('bookstore', () => {
   // The affiliate store view unions the affiliate's hand-picked classIds with the
   // first page of books from each affiliate publisher wallet, deduped into one
   // flat list reusing the search-results pipeline. No pagination: publisher
-  // overflow is reached via the per-publisher owner_wallet link in the header.
+  // overflow is reached via the per-publisher link in the header.
   async function fetchAffiliateBooks(likerId: string, { isRefresh = false, isLibrary = false }: BookstoreSearchOptions = {}) {
     const queryKey = getBookstoreScopedKey(`affiliate:${likerId}`, isLibrary)
 

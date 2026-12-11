@@ -46,25 +46,40 @@
       <h1
         :class="[
           'min-w-0 text-4xl tablet:text-5xl laptop:text-[3.5rem] text-highlighted font-black leading-tight wrap-anywhere',
-          accountDescription ? 'tablet:pt-3.5' : 'tablet:row-span-2 tablet:self-center',
+          accountDescriptionSegments.length ? 'tablet:pt-3.5' : 'tablet:row-span-2 tablet:self-center',
         ]"
         v-text="storeEntity.displayName"
       />
       <ExpandableContent
-        v-if="accountDescription"
+        v-if="accountDescriptionSegments.length"
         class="col-span-full tablet:col-span-1 tablet:col-start-2 mt-3.5 tablet:mt-1.5 max-w-155"
       >
-        <p
-          class="text-muted tablet:text-lg whitespace-pre-line"
-          v-text="accountDescription"
-        />
+        <p class="text-muted tablet:text-lg whitespace-pre-line wrap-anywhere">
+          <template
+            v-for="(segment, index) in accountDescriptionSegments"
+            :key="index"
+          >
+            <a
+              v-if="segment.href"
+              class="underline hover:text-highlighted"
+              :href="segment.href"
+              target="_blank"
+              rel="nofollow ugc noopener noreferrer"
+              v-text="segment.text"
+            />
+            <span
+              v-else
+              v-text="segment.text"
+            />
+          </template>
+        </p>
       </ExpandableContent>
     </header>
 
     <!--
     Affiliate publisher drill-down: header chrome, not a grid section.
     The affiliate view loads only each publisher's first page,
-    so link to the full owner_wallet listing.
+    so link to each publisher's full listing.
     -->
     <section
       v-if="affiliateLikerId && affiliatePublishers.length"
@@ -82,7 +97,7 @@
         >
           <PillButton
             :label="publisher.name"
-            :to="localeRoute({ name: listingRouteName, query: { owner_wallet: publisher.wallet } })"
+            :to="getAffiliatePublisherRoute(publisher)"
           />
         </li>
       </ul>
@@ -411,8 +426,7 @@ const isPlusDiscountHidden = computed(() => {
 })
 if (import.meta.client) {
   watch(storefrontReferrerLikerId, (likerId) => {
-    if (!likerId || getAffiliateStoreConfigByLikerIdFromCache(queryCache, likerId)) return
-    fetchAffiliateStoreConfigThroughCache(queryCache, likerId).catch(() => {})
+    prefetchAffiliateStoreConfig(queryCache, likerId)
   }, { immediate: true })
 }
 
@@ -420,14 +434,19 @@ if (import.meta.client) {
 const queryWelcome = computed(() => getRouteQuery('welcome', ''))
 
 // Publisher drill-down links rendered as header chrome — the affiliate view only
-// loads each publisher's first page, so these point at the full owner_wallet list.
+// loads each publisher's first page, so these point at the full list.
 const affiliatePublisherWallets = computed(() =>
   (affiliateConfig.value?.active ? affiliateConfig.value.affiliatePublisherWallets : []))
-const affiliatePublisherInfoQueries = useLikerInfosByWalletAddressesQuery(affiliatePublisherWallets)
-const affiliatePublishers = computed(() => affiliatePublisherWallets.value.map((wallet, index) => ({
-  wallet,
-  name: affiliatePublisherInfoQueries.value[index]?.data?.displayName || shortenWalletAddress(wallet),
-})))
+const { publishers: affiliatePublishers } = useAffiliatePublishers(affiliatePublisherWallets)
+const { getPublisherStoreRoute } = usePublisherStoreRoute()
+function getAffiliatePublisherRoute(publisher: typeof affiliatePublishers.value[number]) {
+  return getPublisherStoreRoute({
+    ...publisher,
+    listingRouteName: listingRouteName.value,
+    // Entering another publisher's page would otherwise drop this affiliate as the referrer.
+    referrer: routeUserId.value ? formatLikerIdHandle(routeUserId.value) : undefined,
+  })
+}
 // Gate on a real voice so we never promise narration the affiliate doesn't offer.
 const isAffiliateCTAVisible = computed(() =>
   !!affiliateLikerId.value && !isPlusOrDevicePlus.value && affiliateHasVoices.value,
@@ -836,9 +855,8 @@ const baseProducts = computed<BookstoreItemList>(() => {
     staking.items.forEach((item) => {
       const bookInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, item.nftClassId)
       // The indexer ranks every book NFT on chain, listed here or not, so drop the
-      // ones the bookstore resolved as absent (never listed, or pending review).
-      if (bookInfo === null) return
-      if (bookInfo?.isHidden) return
+      // ones the bookstore does not list publicly.
+      if (getIsBookDelistedFromCache(queryCache, item.nftClassId)) return
       if (shouldFilterAdultOnly(bookInfo)) return
       if (getIsRegionRestricted(bookInfo?.restrictedTerritories)) return
       items.push({
@@ -866,8 +884,9 @@ const baseProducts = computed<BookstoreItemList>(() => {
   // feed's Airtable-sourced pools carry neither — hence the cache fallback here.
   if (isForYouTagId.value) {
     items = filterKeepingIdentity(items, (item) => {
-      const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, item.classId || item.id || '')
-      return !bookstoreInfo?.isHidden
+      const nftClassId = item.classId || item.id || ''
+      const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, nftClassId)
+      return !getIsBookDelistedFromCache(queryCache, nftClassId)
         && !getIsRegionRestricted(bookstoreInfo?.restrictedTerritories)
     })
   }
@@ -997,12 +1016,17 @@ const entityDescription = computed(() => {
 
 // The account's own description introduces its storefront; an `?author=` or
 // `?publisher=` filter describes that entity from book metadata instead.
-const accountDescription = computed(() => (entity.value ? '' : storeEntity.value?.description || ''))
-const storeDescription = computed(() => entityDescription.value || accountDescription.value)
+const rawAccountDescription = computed(() => (entity.value ? '' : storeEntity.value?.description || ''))
+const plainAccountDescription = computed(() => stripDescriptionLinks(rawAccountDescription.value))
+const accountDescriptionSegments = computed<DescriptionSegment[]>(() => {
+  if (!isApp.value) return parseDescriptionLinks(rawAccountDescription.value)
+  return plainAccountDescription.value ? [{ text: plainAccountDescription.value }] : []
+})
+const storeDescription = computed(() => entityDescription.value || plainAccountDescription.value)
 
 const structuredDataEntity = computed(() => {
   if (entity.value) return entity.value
-  if (accountDescription.value) return { type: 'Organization' as const, name: storeEntity.value?.displayName || '' }
+  if (plainAccountDescription.value) return { type: 'Organization' as const, name: storeEntity.value?.displayName || '' }
   return null
 })
 

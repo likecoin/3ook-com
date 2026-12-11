@@ -210,7 +210,7 @@ export default function (
   const hasBookstoreInfo = computed(() => !!bookstoreInfo.value)
 
   // Holding the listing beats the flag: the owner and moderators receive their own
-  // pending-review book, so it is never withheld from them whatever a later
+  // pending-review or rejected book, so it is never withheld from them whatever a later
   // anonymous refresh of the same class reports.
   const isWithheldPendingReview = computed(() => {
     return !bookstoreInfo.value
@@ -247,7 +247,8 @@ export default function (
   })
 
   const isDownloadable = computed(() => {
-    return !bookstoreInfo.value?.hideDownload || false
+    // A withheld listing hides its DRM setting too, so a buyer's copy stays locked.
+    return !isWithheldPendingReview.value && !bookstoreInfo.value?.hideDownload
   })
 
   const audioAccess = computed(() => getBookAudioAccess(bookstoreInfo.value))

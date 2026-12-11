@@ -37,7 +37,7 @@
                 :aria-label="$t('reader_page_input_label')"
                 :style="{ width: `${Math.max(3, String(totalPages).length)}ch` }"
                 @change="onPageInputChange"
-                @keydown.enter="($event.target as HTMLInputElement)?.blur()"
+                @keydown.enter.prevent="($event.target as HTMLInputElement)?.blur()"
               >
               <span class="max-phone:hidden text-sm text-muted whitespace-nowrap">/ {{ totalPages }}</span>
             </div>

@@ -1,4 +1,5 @@
 import type { LikerInfoResponseData } from '~~/shared/types/api'
+import { BOOKSTORE_API_BASE_PATH, MAX_BOOKSTORE_PAGE_SIZE } from '~~/shared/utils/bookstore'
 
 export function getLikeCoinAPIFetch() {
   const config = useRuntimeConfig()
@@ -42,6 +43,14 @@ export function fetchUserRegisterCheck({
   const fetch = getLikeCoinAPIFetch()
   return fetch(`/users/new/check`, {
     method: 'POST',
+    // Lets ofetch retry the AbortError that iOS 15.1 raises in place of TimeoutError.
+    timeout: API_FETCH_TIMEOUT_MS,
+    // Read-only, so safe to replay, but only when the request got no response:
+    // a 4xx carries the verdict (e.g. EMAIL_ALREADY_USED) and a 5xx won't recover.
+    retry: API_MAX_RETRIES,
+    onResponseError({ options }) {
+      options.retry = false
+    },
     body: {
       user: accountId,
       evmWallet: walletAddress,
@@ -141,4 +150,37 @@ export interface FetchBuyerMessageResponseData {
 export function fetchPurchaseMessagesByNFTClassId(nftClassId: string) {
   const fetch = getLikeCoinAPIFetch()
   return fetch<FetchBuyerMessageResponseData>(`/likernft/book/purchase/${nftClassId}/messages`)
+}
+
+export interface FetchBookstoreListResponseData {
+  list: BookstoreInfo[]
+  nextKey: number | null
+}
+
+// Walks every page, as the indexer counterpart does, guarding against a cycling cursor.
+export async function fetchAllBookstoreListingsByOwnerWalletAddress(
+  walletAddress: string,
+  { ts }: { ts?: number } = {},
+) {
+  const fetch = getLikeCoinAPIFetch()
+  const listings: BookstoreInfo[] = []
+  const visitedKeys = new Set<number>()
+  let key: number | null = null
+  do {
+    if (key !== null) visitedKeys.add(key)
+    const result: FetchBookstoreListResponseData = await fetch<FetchBookstoreListResponseData>(`${BOOKSTORE_API_BASE_PATH}/list`, {
+      query: {
+        // Matched as an exact string upstream, where wallets are stored checksummed.
+        wallet: checksumEVMAddress(walletAddress),
+        // A fully unlisted book still belongs on its publisher's own page.
+        unlisted: '1',
+        limit: MAX_BOOKSTORE_PAGE_SIZE,
+        key: key ?? undefined,
+        ts,
+      },
+    })
+    listings.push(...result.list)
+    key = result.nextKey
+  } while (key !== null && !visitedKeys.has(key))
+  return listings
 }

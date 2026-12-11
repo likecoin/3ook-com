@@ -55,6 +55,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.restoreAllMocks()
   delete window.ReactNativeWebView
   delete window.__nativeBridge
 })
@@ -95,6 +96,20 @@ describe('useIntercom trackEvent', () => {
 
     expect(() => useIntercom().trackEvent('sign_up')).not.toThrow()
     expect(mockIntercom).not.toHaveBeenCalled()
+  })
+})
+
+describe('useIntercom show', () => {
+  it('falls back to email when posting to native throws', () => {
+    enableNativeBridge()
+    mockNativePostMessage.mockImplementationOnce(() => {
+      throw new TypeError('null is not an object')
+    })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+
+    expect(useIntercom().show()).toEqual({ method: 'link' })
+    expect(open).toHaveBeenCalledWith(expect.stringMatching(/^mailto:/), '_blank')
   })
 })
 

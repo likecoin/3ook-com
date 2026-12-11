@@ -28,6 +28,13 @@ export async function fetchAffiliateStoreConfigThroughCache(
   return refreshQueryData(queryCache, getAffiliateStoreConfigQueryOptions(likerId))
 }
 
+// Entries are always stale, so a config already in hand is skipped rather than refetched.
+export function prefetchAffiliateStoreConfig(queryCache: QueryCache, likerId: string) {
+  if (import.meta.server || !likerId) return
+  if (getAffiliateStoreConfigByLikerIdFromCache(queryCache, likerId)) return
+  fetchAffiliateStoreConfigThroughCache(queryCache, likerId).catch(() => {})
+}
+
 export function getAffiliateStoreConfigByLikerIdFromCache(
   queryCache: QueryCache,
   likerId: string,

@@ -58,6 +58,22 @@
 
     <AccountCreatorCard />
 
+    <section v-if="isStickersItemVisible">
+      <UCard :ui="{ body: '!p-0' }">
+        <UButton
+          :label="$t('stickers_page_title')"
+          :to="localeRoute({ name: 'stickers' })"
+          variant="link"
+          leading-icon="i-material-symbols-add-reaction-outline-rounded"
+          trailing-icon="i-material-symbols-arrow-forward-rounded"
+          color="neutral"
+          size="lg"
+          block
+          :ui="{ base: 'px-4 py-3' }"
+        />
+      </UCard>
+    </section>
+
     <section class="space-y-3">
       <UCard :ui="{ body: '!p-0 divide-y-1 divide-(--ui-border) *:first:rounded-b-none' }">
         <UButton
@@ -123,6 +139,8 @@
 </template>
 
 <script setup lang="ts">
+import { useMounted } from '@vueuse/core'
+import { getListedStickerPacks } from '~~/shared/constants/sticker-packs'
 import {
   AccountDeleteConfirmModal,
   CustomVoiceUploadModal,
@@ -134,9 +152,17 @@ const accountStore = useAccountStore()
 const localeRoute = useLocaleRoute()
 const { handleError } = useErrorHandler()
 const toast = useToast()
-const { isApp } = useAppDetection()
+const { isApp, isNativeBridge } = useAppDetection()
 const { canStartSubscribeFlow } = useNativeIAP()
 const intercom = useIntercom()
+
+// The server cannot see the native bridge, so wait for mount to avoid a hydration mismatch.
+const isMounted = useMounted()
+const isStickersItemVisible = computed(() => (
+  isMounted.value
+  && isNativeBridge.value
+  && getListedStickerPacks().length > 0
+))
 
 const { loadStripeConnectStatus, refreshStripeConnectStatus } = useStripeConnectManagement()
 const { isPaymentPastDue, retryLikerPlusPayment } = usePlusManagement()
@@ -149,6 +175,8 @@ const blockingModal = useBlockingModal()
 const subscription = useSubscriptionModal()
 
 const route = useRoute()
+
+useStickerPackDownloadLink()
 
 watchImmediate(hasLoggedIn, async (loggedIn) => {
   // This handler calls Nuxt-context APIs (navigateTo, accountStore.refreshSessionInfo)

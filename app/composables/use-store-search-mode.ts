@@ -15,7 +15,7 @@ export async function useStoreSearchMode() {
   // /library shares the store pages, so its descriptions name the Li3rary.
   const isLibraryTab = computed(() => (getRouteBaseNameString() || '').startsWith('library'))
 
-  const querySearchTerm = computed(() => getRouteQuery('q', ''))
+  const querySearchTerm = computed(() => getRouteQuery('q', '').trim())
   const queryAuthorName = computed(() => getRouteQuery('author', ''))
   const queryPublisherName = computed(() => getRouteQuery('publisher', ''))
   const queryOwnerWallet = computed(() => getRouteQuery('owner_wallet', ''))
@@ -158,7 +158,7 @@ export async function useStoreSearchMode() {
     if (querySearchTerm.value) return `q:${querySearchTerm.value}`
     if (queryAuthorName.value) return `author:${queryAuthorName.value}`
     if (queryPublisherName.value) return `publisher:${queryPublisherName.value}`
-    if (ownerWallet.value) return `owner_wallet:${ownerWallet.value}`
+    if (ownerWallet.value) return `${queryOwnerWallet.value ? 'owner_wallet' : 'publisher_wallet'}:${ownerWallet.value}`
     if (queryGenre.value) return `genre:${queryGenre.value}`
     if (queryKeyword.value) return `keyword:${queryKeyword.value}`
     return ''

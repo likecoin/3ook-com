@@ -244,7 +244,7 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
 
     const isRefresh = shouldRefresh || !hasFetched.value
     if (!walletAddress || isFetching.value || (!isRefresh && !nextKey.value)) {
-      return
+      return []
     }
 
     // A forced refresh fetches `nocache`, so overwrite cached settings and
@@ -263,7 +263,7 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
         nocache: isRefresh,
         limit,
       })
-      if (isStale()) return
+      if (isStale()) return []
 
       if (isRefresh) refreshedNFTClassIds = new Set()
 
@@ -273,6 +273,7 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
       // collapses a class the wallet owns N copies of into a single row, but
       // nothing in the response contract guarantees that.
       const progressFetchNFTClassIds = new Set<string>()
+      const fetchedTokenNFTClassIds = new Set<string>()
       res.data.forEach((nftClass) => {
         const nftClassId = nftClass.address.toLowerCase() as `0x${string}`
 
@@ -281,6 +282,7 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
           nftClassIds.value.push(nftClassId)
         }
         if (nftClass.token_id) {
+          fetchedTokenNFTClassIds.add(nftClassId)
           const existing = refreshedNFTClassIds.has(nftClassId)
             ? tokenIdsByNFTClassId.value[nftClassId] ?? []
             : []
@@ -316,24 +318,26 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
       })
 
       await bookSettingsStore.fetchBatchSettings(Array.from(progressFetchNFTClassIds), { force: shouldForceRefreshCache })
-      if (isStale()) return
+      if (isStale()) return []
 
       nextKey.value = getIndexerNextKey(res, limit)
       persistedWalletAddress.value = normalizedWalletAddress ?? null
       lastError.value = null
+      return Array.from(fetchedTokenNFTClassIds)
     }
     catch (error) {
-      if (isStale()) return
+      if (isStale()) return []
       const statusCode = getErrorStatusCode(error)
       if (statusCode === 404) {
         // NOTE: For a new wallet address, the API will return 404
         nextKey.value = undefined
         persistedWalletAddress.value = normalizedWalletAddress ?? null
         lastError.value = null
-        return
+        return []
       }
       console.warn('Failed to fetch bookshelf items:', error)
       lastError.value = { statusCode: statusCode ?? 0, statusMessage: getErrorMessage(error) }
+      return []
     }
     finally {
       if (!isStale()) {
@@ -366,8 +370,9 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
   async function fetchNFTByNFTClassIdAndOwnerWalletAddressThroughContract(
     nftClassId: string,
     ownerWalletAddress: string,
-    { isRefresh = false }: { isRefresh?: boolean } = {},
+    { isRefresh = false, signal }: { isRefresh?: boolean, signal?: AbortSignal } = {},
   ) {
+    if (signal?.aborted) return false
     const normalizedNFTClassId = nftClassId.toLowerCase()
 
     const hasNFTClass = nftClassIds.value.includes(normalizedNFTClassId)
@@ -375,24 +380,27 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
     const existingMetadata = getNFTClassMetadataByIdFromCache(queryCache, normalizedNFTClassId)
 
     if (!isRefresh && hasNFTClass && existingTokenIds?.length && existingMetadata) {
-      return
+      return false
     }
 
     const generation = resetGeneration
+    // A reset or aborted caller means the copy belongs to an expired wallet or polling run.
+    const isStale = () => generation !== resetGeneration || !!signal?.aborted
     const nftBalance = await likeNFTClassContract.fetchNFTBalanceOf(nftClassId, ownerWalletAddress)
-    if (!nftBalance) return
+    if (!nftBalance || isStale()) return false
 
     const tokenId = await likeNFTClassContract.fetchNFTIdByNFTClassIdAndWalletAddressAndIndex(nftClassId, ownerWalletAddress, 0)
+    if (isStale()) return false
 
     let nftClassMetadata = existingMetadata
     if (!nftClassMetadata || isRefresh) {
       nftClassMetadata = await likeNFTClassContract.fetchNFTClassMetadataById(nftClassId)
+      if (isStale()) return false
       if (nftClassMetadata) {
         setNFTClassData(queryCache, normalizedNFTClassId, { metadata: nftClassMetadata })
       }
     }
-    // A reset (logout or wallet switch) mid-query means the copy belongs to the previous wallet.
-    if (generation !== resetGeneration) return
+    if (isStale()) return false
 
     if (nftClassMetadata) {
       if (!nftClassIds.value.includes(normalizedNFTClassId)) {
@@ -401,8 +409,10 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
 
       if (tokenId) {
         tokenIdsByNFTClassId.value[normalizedNFTClassId] = [tokenId]
+        return true
       }
     }
+    return false
   }
 
   // Drops a copy the book file was refused for, e.g. one given away since the

@@ -3,7 +3,8 @@
     v-model="selectedPlan"
     v-bind="iapOverrides"
     class="min-h-screen"
-    :is-civic-visible="true"
+    :is-civic-visible="isCivicVisible"
+    :is-yearly-hidden="couponOffer?.isYearlyHidden"
     :initial-tier="initialTier"
     :fallback-title="heroTitle"
     :is-processing-subscription="checkout.isProcessingSubscription.value"
@@ -155,7 +156,7 @@
     >
       <div class="flex flex-col items-center gap-3">
         <UButton
-          :label="$t('pricing_page_login_cta_button')"
+          :label="$t(couponOffer?.loginCtaLabelKey ?? 'pricing_page_login_cta_button')"
           icon="i-material-symbols-login-rounded"
           size="xl"
           block
@@ -185,7 +186,7 @@ import type { ResolvableArray, ResolvableLink } from '@unhead/vue'
 
 import type { PricingPagePromoPricing } from '~/components/PricingPageContent.props'
 import type { AffiliatePublicConfig } from '~~/shared/types/affiliate'
-import { getAffiliatePricingPageContent, getPricingPageCampaign } from '~/composables/use-pricing-page-campaign'
+import { getAffiliatePricingPageContent, getPricingPageCampaign, getPricingPageCouponOffer } from '~/composables/use-pricing-page-campaign'
 import { formatLikerIdHandle, normalizeLikerId } from '~~/shared/utils/liker-id'
 
 import { getPlusTrialPeriod, type PlusTrialPeriodInput } from '~/utils/plus-trial'
@@ -206,6 +207,7 @@ const baseURL = config.public.baseURL
 
 const { canStartSubscribeFlow } = useNativeIAP()
 const { isIAPSupported, getIAPOverrides } = useIAPPricingOverrides()
+const { isApp } = useAppDetection()
 const { loggedIn: hasLoggedIn } = useUserSession()
 const accountStore = useAccountStore()
 const { ensureLoggedIn } = useLoginGuard()
@@ -282,6 +284,7 @@ watchImmediate(affiliateLikerId, () => {
 })
 
 const affiliateContent = computed(() => getAffiliatePricingPageContent(affiliateLikerId.value))
+const campaignId = computed(() => getRouteQuery('utm_term') || getRouteQuery('utm_campaign'))
 
 const productGroup = 'plus'
 const monthlyProductId = 'plus-monthly'
@@ -382,13 +385,12 @@ useHead({
     { property: 'product:category', content: 6028 }, // Media Viewing Software
   ],
   link: computed(() => {
-    const campaignId = getRouteQuery('utm_term') || getRouteQuery('utm_campaign')
     const links: ResolvableArray<ResolvableLink> = [
       { rel: 'canonical', href: canonicalURL.value },
     ]
     // Preload only where the backdrop paints:
     // a campaign hero replaces it, but an affiliate outranks the campaign.
-    if (campaignId && (affiliateContent.value || !getPricingPageCampaign(campaignId))) {
+    if (campaignId.value && (affiliateContent.value || !getPricingPageCampaign(campaignId.value))) {
       links.push({
         rel: 'preload',
         as: 'image',
@@ -429,8 +431,20 @@ const isAffiliateGiftRedeemable = computed(() => {
 
 const coupon = computed(() => getRouteQuery('coupon') as string | undefined)
 
+// Store IAP can't apply a Stripe coupon, so in-app the offer would promise
+// a price the purchase won't charge. isApp (not isIAPSupported) keeps the
+// check SSR-stable, so the plan box doesn't hydrate-mismatch in the shell.
+const couponOffer = computed(() => {
+  if (isApp.value) return undefined
+  return getPricingPageCouponOffer(campaignId.value, coupon.value)
+})
+const isCivicVisible = computed(() => !couponOffer.value?.isCivicHidden)
+
 const promoPricing = computed<PricingPagePromoPricing | undefined>(() => {
   if (!coupon.value) return undefined
+  // Checkout charges by the coupon in the URL, so its own offer outranks
+  // the pricing of a referrer carried over from an earlier page.
+  if (couponOffer.value?.promoPricing) return couponOffer.value.promoPricing
   const effect = affiliateContent.value?.couponEffect
   if (!effect) return undefined
 
@@ -508,6 +522,14 @@ async function handleSubscribe(payload: {
   })
 }
 
+// Neither logging in here nor a query-only navigation onto the offer remounts
+// the page, so either would leave a Plus member on a plan box with nothing to buy.
+watch([isLikerPlus, isCivicVisible], async ([isPlus, isCivicShown]) => {
+  if (isPlus && !isCivicShown) {
+    await navigateTo(localeRoute({ name: 'account' }))
+  }
+})
+
 onMounted(async () => {
   if (!canStartSubscribeFlow.value) {
     await navigateTo(localeRoute({ name: 'store' }))
@@ -515,7 +537,8 @@ onMounted(async () => {
   }
   // Passing 'civic' keeps Plus (non-Civic) members on the page so they can
   // see the Civic upgrade; only Civic members are redirected to the account.
-  await checkout.redirectIfSubscribed({ tier: 'civic' })
+  // With Civic hidden there is no upgrade to show, so Plus members leave too.
+  await checkout.redirectIfSubscribed({ tier: isCivicVisible.value ? 'civic' : 'plus' })
   // A Plus member who can't upgrade to Civic here (store-billed, shared-seat,
   // trial, or a shell without Civic IAP) has no purchasable action on this page —
   // send them to the account page rather than strand them on a disabled Plus box.
