@@ -55,6 +55,7 @@ export function useAffiliateConfig(affiliateId: MaybeRefOrGetter<string | undefi
 
   return {
     config: loadedConfig,
+    isLoading: readonly(isLoading),
     fetchConfig,
   }
 }

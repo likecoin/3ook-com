@@ -2,9 +2,20 @@
   <div class="relative">
     <!-- Alerts section, don't put them in <main/> -->
     <section
-      v-if="isStoreIntroBannerVisible || isLibraryIntroBannerVisible || isAffiliateCTAVisible || isWelcomeBannerVisible"
+      v-if="isChristmasCampaignBannerVisible || isChristmasCampaignSlotReserved || isStoreIntroBannerVisible || isLibraryIntroBannerVisible || isAffiliateCTAVisible || isWelcomeBannerVisible"
       class="section-container flex flex-col gap-2"
     >
+      <ChristmasCampaignBanner
+        v-if="isChristmasCampaignBannerVisible"
+        :key="upsellSource"
+        :source="upsellSource"
+      />
+      <div
+        v-else-if="isChristmasCampaignSlotReserved"
+        :class="['rounded-xl bg-skeleton', CHRISTMAS_CAMPAIGN_BANNER_HEIGHT_CLASS]"
+        aria-hidden="true"
+      />
+
       <StoreIntroBanner v-if="isStoreIntroBannerVisible" />
 
       <LibraryIntroBanner v-if="isLibraryIntroBannerVisible" />
@@ -484,6 +495,7 @@ const { isDismissed: isStoreIntroBannerDismissed } = useStoreIntroBanner()
 const isMounted = useMounted()
 const isStoreIntroBannerVisible = computed(() =>
   isMounted.value
+  && !isIntroBannerSuppressed.value
   && !isStoreIntroBannerDismissed.value
   && !isApp.value
   && !isLibraryTab.value
@@ -510,7 +522,78 @@ const isOwnerWalletPlusCTAVisible = computed(() =>
 
 // The chart is its own landing page with its own heading,
 // so the library's standing intro banner would just push it below the fold.
-const isLibraryIntroBannerVisible = computed(() => isLibraryTab.value && !isSearchMode.value && !entity.value && !isLibraryChartTag.value)
+// The banner renders nothing before mount anyway; gating here too lets it wait on the campaign banner's call.
+const isLibraryIntroBannerVisible = computed(() => (
+  isMounted.value
+  && !isIntroBannerSuppressed.value
+  && isLibraryTab.value
+  && !isSearchMode.value
+  && !entity.value
+  && !isLibraryChartTag.value
+))
+
+const upsellSource = computed(() => (isLibraryTab.value ? 'library' : 'store'))
+// Gated on mount, so the time window is read off the reader's clock rather than a server render's;
+// the clock ticks so a tab left open across either edge of the window follows it.
+// A storefront stays the publisher's, and the chart keeps its own landing above the fold.
+const now = useNow({ interval: 60_000 })
+// /member reads any `from` as an affiliate, bare or `@`, and may drop the web trial for it,
+// so wait for that affiliate's config; a failed lookup leaves the trial alone there too.
+// In the app the store's intro offer applies instead.
+const trialAffiliateFrom = computed(() => {
+  const from = getRouteQuery('from')
+  if (isApp.value || !from || checkIsFromLikerLand(from)) return undefined
+  return formatLikerIdHandle(from)
+})
+const {
+  config: trialAffiliateConfig,
+  isLoading: isTrialAffiliateConfigLoading,
+} = useAffiliateConfig(trialAffiliateFrom)
+const { canStartSubscribeFlow } = useNativeIAP()
+const isChristmasCampaignBannerPlaceable = computed(() => (
+  !isSearchMode.value
+  && !isStorefront.value
+  && !isLibraryChartTag.value
+  && !isWelcomeBannerVisible.value
+))
+const christmasCampaignBannerState = computed(() => {
+  if (!isMounted.value || !isChristmasCampaignBannerPlaceable.value) return 'hidden'
+  return getChristmasCampaignBannerState({
+    canStartSubscribeFlow: canStartSubscribeFlow.value,
+    isPlus: isPlusOrDevicePlus.value,
+    isExpiredLikerPlus: !!user.value?.isExpiredLikerPlus,
+    isAffiliateConfigLoading: !!trialAffiliateFrom.value && isTrialAffiliateConfigLoading.value,
+    isAffiliateGiftOnTrialDisabled: (
+      trialAffiliateConfig.value?.active === true
+      && trialAffiliateConfig.value.giftOnTrial === false
+      && !!trialAffiliateConfig.value.giftBooks?.length
+    ),
+    now: now.value.getTime(),
+  })
+})
+const isChristmasCampaignBannerVisible = computed(() => christmasCampaignBannerState.value === 'shown')
+// The server holds the banner's place when it may well show, so mounting it pushes nothing down.
+// The slot is an empty skeleton, so no banner reaches the HTML,
+// and useState hands the server's call to hydration so both render the same slot.
+const christmasCampaignSlotHint = useState('christmas-campaign-slot-hint', () => getChristmasCampaignBannerState({
+  canStartSubscribeFlow: true,
+  isPlus: !!user.value?.isLikerPlus,
+  isExpiredLikerPlus: !!user.value?.isExpiredLikerPlus,
+}) !== 'hidden')
+const isChristmasCampaignSlotReserved = computed(() => getIsChristmasCampaignSlotReserved({
+  isMounted: isMounted.value,
+  isPlaceable: isChristmasCampaignBannerPlaceable.value,
+  hasServerHint: christmasCampaignSlotHint.value,
+  hasAffiliateFrom: !!trialAffiliateFrom.value,
+}))
+const isIntroBannerSuppressed = computed(() => getIsIntroBannerSuppressed(christmasCampaignBannerState.value))
+const sharedIntroBannerSuppressed = useIsIntroBannerSuppressed()
+watchImmediate(isIntroBannerSuppressed, (value) => {
+  sharedIntroBannerSuppressed.value = value
+})
+onBeforeUnmount(() => {
+  sharedIntroBannerSuppressed.value = false
+})
 
 const {
   STAKING_TAG_DEFAULT,
