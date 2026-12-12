@@ -4,7 +4,7 @@
   "publisher": "3ook.com",
   "trayImage": "tray.png",
   "animated": true,
-  "imageDataVersion": "1",
+  "imageDataVersion": "2",
   "publisherWebsite": "https://3ook.com",
   "stickers": [
     { "image": "01.webp", "emojis": ["🎅"], "accessibilityText": "聖誕帽（有字）" },
