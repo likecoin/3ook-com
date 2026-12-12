@@ -7,8 +7,8 @@ const END = Date.parse(FREE_TRIAL_UNTIL)
 const NON_MEMBER = { canStartSubscribeFlow: true, isPlus: false, isExpiredLikerPlus: false }
 
 describe('getChristmasCampaignBannerState', () => {
-  it('runs from 2026-12-14 to 2027-01-01, Hong Kong time', () => {
-    expect(START).toBe(Date.UTC(2026, 11, 13, 16))
+  it('runs from 2026-12-01 to 2027-01-01, Hong Kong time', () => {
+    expect(START).toBe(Date.UTC(2026, 10, 30, 16))
     expect(END).toBe(Date.UTC(2026, 11, 31, 16))
   })
 
