@@ -47,6 +47,9 @@ export const stickerPacks: StickerPack[] = [
     manifest: qAgentFestiveManifest as StickerPackManifest,
     isListed: false,
     libraryPath: '/library?q=Q版特工',
+    signal: {
+      packURL: 'https://signal.art/addstickers/#pack_id=133b0b87181a7f92a7ba407480cfe0bd&pack_key=eb194343f9d668854d4e6173a9d7fbf6fef21acd48110c7e699280d43e405f2f',
+    },
   },
   {
     manifest: kin1Manifest as StickerPackManifest,
