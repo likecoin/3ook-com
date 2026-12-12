@@ -322,9 +322,6 @@ const isPaidTrial = computed(() => resolveIsPaidTrial(
   isCivic.value ? false : props.isPaidTrialOverride,
 ))
 const convertedTrialPrice = computed(() => convertToDisplayCurrency(props.trialPrice))
-// An explicit store free trial (isPaidTrialOverride === false) must not show the
-// "$X for N days" price hint — it's genuinely free.
-const isFreeTrialOffer = computed(() => props.isPaidTrialOverride === false)
 
 // The yearly "save X%" badge, hidden when there's no real saving (avoids "save 0%").
 const yearlyDiscountBadge = computed(() => {
@@ -382,13 +379,7 @@ const plans = computed(() => {
     const isMonthly = value === 'monthly'
     let hint: string | undefined
     if (!isPaidTrial.value && effectiveTrialPeriodDays.value && (isMonthly || props.isAllowYearlyTrial)) {
-      hint = isFreeTrialOffer.value
-        ? $t('plan_select_free_trial_hint', { days: effectiveTrialPeriodDays.value })
-        : $t('plan_select_trial_for_price_hint', {
-            days: effectiveTrialPeriodDays.value,
-            currency: currency.value,
-            price: convertToDisplayCurrency(props.trialPrice),
-          })
+      hint = $t('plan_select_free_trial_hint', { days: effectiveTrialPeriodDays.value })
     }
 
     const badgeText = isMonthly

@@ -220,3 +220,7 @@ export const PLUS_BOOK_PURCHASE_DISCOUNT = 0.2 // 20% discount
 export const DEFAULT_TRIAL_PERIOD_DAYS = 7
 export const PAID_TRIAL_PERIOD_DAYS_THRESHOLD = 7
 export const PAID_TRIAL_PRICE = 1
+// Web trials are free from FREE_TRIAL_FROM (inclusive) until FREE_TRIAL_UNTIL (exclusive).
+// Keep in sync with PLUS_FREE_TRIAL_FROM / PLUS_FREE_TRIAL_UNTIL in likecoin-api-public, which decides the actual charge.
+export const FREE_TRIAL_FROM = '2026-12-14T00:00:00+08:00'
+export const FREE_TRIAL_UNTIL = '2027-01-01T00:00:00+08:00'

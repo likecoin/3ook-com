@@ -802,7 +802,6 @@
   "plan_select_monthly_equivalent": "≈ {price}/mo",
   "plan_select_then_price_hint": "then",
   "plan_select_trial_days_unit": "first {days} days",
-  "plan_select_trial_for_price_hint": "{currency} ${price} for {days} days, then",
   "plus_checkout_back_button": "Back",
   "plus_checkout_cancel_button": "Cancel checkout",
   "plus_checkout_error_description": "Something went wrong while loading the checkout page. Please try again.",

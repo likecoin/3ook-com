@@ -849,32 +849,33 @@ const plusReadingBorrowLabel = computed(() => {
   }
   return $t('product_page_borrow_from_library_button_label')
 })
-// The paid trial is the cheapest way in. The app subscribes through the stores,
-// whose intro offers differ, so it keeps the plain label.
-const plusReadingTrialPrice = computed(() => {
-  if (isApp.value || !isPlusReadingUpsellEligible.value) return null
+// Trial days the borrow CTA may advertise; 0 when it must keep the plain label.
+// The app subscribes through the stores, whose intro offers differ.
+const plusReadingTrialPeriodDays = computed(() => {
+  if (isApp.value || !isPlusReadingUpsellEligible.value) return 0
   // A `?trial=` override is not carried to /member, so it gets no price here.
-  if (getRouteQuery('trial')) return null
+  if (getRouteQuery('trial')) return 0
   // /member may drop the trial for a referring affiliate, so wait for its config.
   const affiliateConfig = linkAffiliateConfig.value
-  if (isAffiliateFrom.value && !affiliateConfig) return null
-  const { trialPeriodDays } = getPlusTrialPeriod({
+  if (isAffiliateFrom.value && !affiliateConfig) return 0
+  return getPlusTrialPeriod({
     isExpiredLikerPlus: isExpiredLikerPlus.value,
     isAffiliateGiftOnTrialDisabled: (
       affiliateConfig?.active === true
       && affiliateConfig.giftOnTrial === false
       && !!affiliateConfig.giftBooks?.length
     ),
-  })
-  if (!resolveIsPaidTrial(trialPeriodDays)) return null
-  return `${subscriptionCurrency.value}$${convertToDisplayCurrency(PAID_TRIAL_PRICE)}`
+  }).trialPeriodDays
 })
 const plusReadingCTALabel = computed(() => {
   if (isBookBorrowed.value) return $t('product_page_read_button_label')
-  if (!plusReadingTrialPrice.value) return plusReadingBorrowLabel.value
+  if (!plusReadingTrialPeriodDays.value) return plusReadingBorrowLabel.value
+  // A free trial makes the borrow itself free.
+  if (!resolveIsPaidTrial(plusReadingTrialPeriodDays.value)) return $t('product_page_borrow_for_free_button_label')
+  // The paid trial is the cheapest way in.
   return $t('product_page_plus_reading_cta_with_trial_price', {
     label: plusReadingBorrowLabel.value,
-    price: plusReadingTrialPrice.value,
+    price: `${subscriptionCurrency.value}$${convertToDisplayCurrency(PAID_TRIAL_PRICE)}`,
   })
 })
 

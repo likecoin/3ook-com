@@ -802,7 +802,6 @@
   "plan_select_monthly_equivalent": "約 {price}/月",
   "plan_select_then_price_hint": "其後",
   "plan_select_trial_days_unit": "首 {days} 日",
-  "plan_select_trial_for_price_hint": "首 {days} 日 {currency} ${price}，其後",
   "plus_checkout_back_button": "返回",
   "plus_checkout_cancel_button": "取消結帳",
   "plus_checkout_error_description": "載入結帳頁面時發生錯誤，請稍後再試。",
