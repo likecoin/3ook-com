@@ -136,6 +136,7 @@ const { handleError } = useErrorHandler()
 const isOnline = useOnline()
 const { dismissStoreIntroBanner } = useStoreIntroBanner()
 const { dismissLibraryIntroBanner } = useLibraryIntroBanner()
+const isIntroBannerSuppressed = useIsIntroBannerSuppressed()
 
 // /store and /library share this parent; the route name selects the mode.
 const routeName = computed(() => getRouteBaseNameString() || 'store')
@@ -192,9 +193,12 @@ async function handleTagClick(tagValue?: string) {
     return
   }
 
-  // Engaging with a category means the intro has served its purpose.
-  if (isLibraryTab.value) dismissLibraryIntroBanner()
-  else dismissStoreIntroBanner()
+  // Engaging with a category means the intro has served its purpose,
+  // unless the campaign banner stood in for it and it was never shown.
+  if (!isIntroBannerSuppressed.value) {
+    if (isLibraryTab.value) dismissLibraryIntroBanner()
+    else dismissStoreIntroBanner()
+  }
 
   useLogEvent(isLibraryTab.value ? 'library_tag_click' : 'store_tag_click', { tag_id: tagValue })
 
