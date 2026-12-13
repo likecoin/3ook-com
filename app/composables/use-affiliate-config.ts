@@ -39,11 +39,16 @@ export function useAffiliateConfig(affiliateId: MaybeRefOrGetter<string | undefi
     watchImmediate(() => toValue(affiliateId), () => fetchConfig())
   }
 
+  // `undefined` until this caller's affiliate is settled, then its config, or null if the lookup failed.
+  const settledConfig = computed(() => {
+    const fromValue = toValue(affiliateId)
+    if (!fromValue || !parseLikerIdHandle(fromValue)) return null
+    return fromValue in results.value ? results.value[fromValue] : undefined
+  })
+
   return {
-    config: computed(() => {
-      const fromValue = toValue(affiliateId)
-      return fromValue ? results.value[fromValue] ?? null : null
-    }),
+    config: computed(() => settledConfig.value ?? null),
+    settledConfig,
     fetchConfig,
   }
 }
