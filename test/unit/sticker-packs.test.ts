@@ -78,6 +78,18 @@ describe('sticker packs', () => {
     expect(pack.manifest.stickers.at(-1)).toEqual({ image: '30.webp', emojis: ['🎊'], accessibilityText: '彩炮' })
     expect(getListedStickerPacks()).not.toContain(pack)
   })
+
+  it('fiction-society pack stays unlisted with its settings', () => {
+    const pack = getStickerPack('fiction-society')!
+    expect(pack).toMatchObject({
+      isListed: false,
+      manifest: { name: '愛虛構秘密會社社長', publisher: '3ook.com', animated: true },
+    })
+    expect(pack.manifest.stickers).toHaveLength(30)
+    expect(pack.manifest.stickers[0]).toEqual({ image: '01.webp', emojis: ['😂'], accessibilityText: '笑到喊' })
+    expect(pack.manifest.stickers.at(-1)).toEqual({ image: '30.webp', emojis: ['📖'], accessibilityText: '睇書' })
+    expect(getListedStickerPacks()).not.toContain(pack)
+  })
 })
 
 describe('validateStickerPack', () => {
