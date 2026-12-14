@@ -83,6 +83,8 @@ describe('sticker packs', () => {
     const pack = getStickerPack('fiction-society')!
     expect(pack).toMatchObject({
       isListed: false,
+      ogImage: 'og.jpg',
+      signal: { packURL: expect.stringMatching(/^https:\/\/signal\.art\/addstickers\/#pack_id=/) },
       manifest: { name: '愛虛構秘密會社社長', publisher: '3ook.com', animated: true },
     })
     expect(pack.manifest.stickers).toHaveLength(30)

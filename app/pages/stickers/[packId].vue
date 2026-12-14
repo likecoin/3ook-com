@@ -111,7 +111,8 @@ const libraryRoute = computed(() => {
 
 const pageDescription = $t('sticker_pack_page_description', { name })
 const canonicalURL = `${config.public.baseURL}${localePath({ name: 'stickers-packId', params: { packId: identifier } })}`
-const ogImageURL = `${config.public.baseURL}/images/og/default.jpg`
+const ogImagePath = pack.ogImage ? getStickerPackAssetPath(pack, pack.ogImage) : '/images/og/default.jpg'
+const ogImageURL = `${config.public.baseURL}${ogImagePath}`
 
 useHead({
   title: name,
@@ -120,6 +121,7 @@ useHead({
     { property: 'og:title', content: name },
     { property: 'og:description', content: pageDescription },
     { property: 'og:image', content: ogImageURL },
+    { name: 'twitter:card', content: 'summary_large_image' },
     { property: 'og:url', content: canonicalURL },
     { property: 'og:type', content: 'website' },
     ...(pack.isListed ? [] : [{ name: 'robots', content: 'noindex, nofollow' }]),
