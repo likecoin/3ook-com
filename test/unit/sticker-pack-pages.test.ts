@@ -124,6 +124,15 @@ describe('sticker pack page', () => {
     expect(head.meta).toContainEqual({ property: 'og:title', content: '<b>Demo</b> 📚' })
   })
 
+  it.each([
+    [undefined, 'https://3ook.com/images/og/default.jpg'],
+    ['og.jpg', 'https://3ook.com/sticker-packs/demo/og.jpg'],
+  ])('with ogImage %s, previews %s', async (ogImage, content) => {
+    mockState.packs = [createPack({ ogImage })]
+    await mountSuspended(StickerPackPage)
+    expect(getHead().meta).toContainEqual({ property: 'og:image', content })
+  })
+
   it('is noindex while unlisted', async () => {
     mockState.packs = [createPack({ isListed: false })]
     await mountSuspended(StickerPackPage)

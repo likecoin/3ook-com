@@ -63,6 +63,7 @@ export const stickerPacks: StickerPack[] = [
   {
     manifest: fictionSocietyManifest as StickerPackManifest,
     isListed: false,
+    ogImage: 'og.jpg',
   },
 ]
 
