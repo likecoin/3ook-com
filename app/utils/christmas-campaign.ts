@@ -65,6 +65,25 @@ export function getIsChristmasCampaignSlotReserved({
 // Shared with the slot so the banner lands in it without a jump.
 export const CHRISTMAS_CAMPAIGN_BANNER_HEIGHT_CLASS = 'h-35 tablet:h-44 laptop:h-56'
 
+export type LimitedOfferBadge = 'paid-trial' | 'christmas-free-trial'
+
+// A free trial only counts as a limited offer while the campaign runs, so its label carries the end date.
+export function getLimitedOfferBadge({
+  isPaidTrial,
+  trialPeriodDays,
+  isExcluded,
+  now = Date.now(),
+}: {
+  isPaidTrial: boolean
+  trialPeriodDays?: number
+  isExcluded: boolean
+  now?: number
+}): LimitedOfferBadge | undefined {
+  if (isExcluded) return undefined
+  if (isPaidTrial) return 'paid-trial'
+  return trialPeriodDays && getIsInFreeTrialWindow(now) ? 'christmas-free-trial' : undefined
+}
+
 export function getChristmasCampaignBannerQuery({
   isApp,
   source,
