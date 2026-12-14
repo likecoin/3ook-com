@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 
+import { getBookCategoryGroupBySlug, getGenreBySlug } from '~~/shared/constants/book-categories'
 import { checkIsEVMAddress } from '~~/shared/utils'
 import { normalizeBookKeyword, normalizePublishedYear } from '~~/shared/utils/bookstore'
 
@@ -85,3 +86,28 @@ export const StoreGenreQuerySchema = v.object({
   ...PaginationFields,
   ...LibraryFilterField,
 })
+
+const optionalQueryValueField = v.pipe(
+  v.optional(v.union([v.string(), v.array(v.string())])),
+  v.transform(val => (Array.isArray(val) ? val[0] : val) || ''),
+)
+
+export const StoreCategoryQuerySchema = v.pipe(
+  v.object({
+    group: v.pipe(
+      v.union([v.string(), v.array(v.string())]),
+      v.transform(val => (Array.isArray(val) ? val[0] : val) || ''),
+      v.check(val => !!getBookCategoryGroupBySlug(val), 'INVALID_CATEGORY_GROUP'),
+    ),
+    genre: optionalQueryValueField,
+    // Set when the caller has no cursor for page 2, e.g. page 1 came from a cache
+    // whose cursor already expired.
+    after_first: optionalQueryValueField,
+    ...PaginationFields,
+    ...LibraryFilterField,
+  }),
+  v.check(
+    ({ group, genre }) => !genre || !!getGenreBySlug(getBookCategoryGroupBySlug(group)!, genre),
+    'INVALID_CATEGORY_GENRE',
+  ),
+)

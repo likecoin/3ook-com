@@ -21,3 +21,11 @@ export const STORE_PUBLISHER_ROUTE_NAMES: string[] = [
   ...STORE_LISTING_ROUTE_NAMES.map(getStorePublisherRouteName),
   STORE_PUBLISHER_ROOT_ROUTE_NAME,
 ]
+
+// Category browsing at /<tab>/category[/<group>[/<genre>]]. The fixed `category`
+// segment keeps these from colliding with the single-segment CMS tag slugs.
+export const STORE_CATEGORY_ROUTE_PATH = 'category/:group?/:genre?'
+
+export function getStoreCategoryRouteName(listingRouteName: StoreListingRouteName | string) {
+  return `${listingRouteName}-category`
+}

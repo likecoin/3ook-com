@@ -104,6 +104,8 @@
     </section>
 
     <main class="section-container flex flex-col items-center grow pt-6 pb-16">
+      <StoreCategoryStrip v-if="isCategoryStripEligible" />
+
       <section
         v-if="isLibraryChartTag"
         class="w-full mb-6 self-start text-left"
@@ -490,6 +492,16 @@ const isStoreIntroBannerVisible = computed(() =>
   && !isSearchMode.value
   && !isWelcomeBannerVisible.value
   && !isPlusOrDevicePlus.value
+  && !getStoreTagIdFromRoute(route),
+)
+
+// The category strip experiment enrols only visitors on the web store's default listing.
+const isCategoryStripEligible = computed(() =>
+  isMounted.value
+  && !isApp.value
+  && !isLibraryTab.value
+  && !isSearchMode.value
+  && !storeEntity.value
   && !getStoreTagIdFromRoute(route),
 )
 

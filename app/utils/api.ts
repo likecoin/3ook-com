@@ -205,3 +205,35 @@ export function getEncryptedArweaveLinkAPIEndpoint() {
   const config = useRuntimeConfig()
   return `${config.public.likeCoinAPIEndpoint}/arweave/v2/link`
 }
+
+export function fetchBookstoreCategoryProducts({
+  group,
+  genre,
+  offset,
+  isAfterFirstPage = false,
+  isLibrary = false,
+  limit = MAX_BOOKSTORE_PAGE_SIZE,
+}: {
+  group: string
+  genre?: string
+  offset?: string
+  // Page 2 without a cursor: page 1 came from a cache whose cursor expired.
+  isAfterFirstPage?: boolean
+  isLibrary?: boolean
+  limit?: number
+}) {
+  return apiFetch<FetchBookstoreCMSProductsResponseData>('/store/category', {
+    query: {
+      group,
+      genre: genre || undefined,
+      offset,
+      after_first: !offset && isAfterFirstPage ? '1' : undefined,
+      limit,
+      library: isLibrary ? '1' : undefined,
+    },
+  })
+}
+
+export function fetchBookstoreCategoryCounts() {
+  return apiFetch<{ counts: Record<string, number> }>('/store/category-counts')
+}

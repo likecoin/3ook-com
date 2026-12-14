@@ -11,7 +11,9 @@ import { STICKER_PACK_CACHE_CONTROL, getListedStickerPacks } from './shared/cons
 import {
   NFT_CLASS_ID_ROUTE_REGEX,
   STORE_PUBLISHER_ROOT_ROUTE_NAME,
+  STORE_CATEGORY_ROUTE_PATH,
   STORE_PUBLISHER_ROUTE_PATH,
+  getStoreCategoryRouteName,
   getStorePublisherRouteName,
 } from './shared/constants/store-routes'
 import { TTS_AUDIO_CACHE, TTS_AUDIO_DOWNLOAD_CACHE } from './shared/constants/tts-cache'
@@ -305,6 +307,13 @@ export default defineNuxtConfig({
         throw new Error('[pages:extend] /store listing or product route not found; the tag path cannot be registered')
       }
       listingRoute.path = ':tagId?'
+
+      // The category page file registers as /store/category; widen it to take the group and genre.
+      const categoryRoute = storePage.children.find(child => child.name === getStoreCategoryRouteName('store'))
+      if (!categoryRoute) {
+        throw new Error('[pages:extend] /store/category route not found; category browsing cannot be registered')
+      }
+      categoryRoute.path = STORE_CATEGORY_ROUTE_PATH
       for (const child of productRoutes) {
         // The scanner formats dynamic params as ':nftClassId()'; tolerate both forms.
         child.path = child.path.replace(/:nftClassId(\(\))?/, `:nftClassId(${NFT_CLASS_ID_ROUTE_REGEX})`)
@@ -335,6 +344,11 @@ export default defineNuxtConfig({
             file: resolve('app/pages/store/index.vue'),
           },
           getPublisherRoute('library'),
+          {
+            name: getStoreCategoryRouteName('library'),
+            path: STORE_CATEGORY_ROUTE_PATH,
+            file: resolve('app/pages/store/category.vue'),
+          },
           {
             name: 'library-nftClassId',
             path: `:nftClassId(${NFT_CLASS_ID_ROUTE_REGEX})`,

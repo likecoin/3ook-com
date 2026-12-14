@@ -391,6 +391,57 @@ export async function fetchAirtableCMSPublicationsByGenre(
   return fetchAirtableCMSPublicationsByFormula(filterByFormula, { pageSize, offset })
 }
 
+// A group listing spans several genres; one genre keeps the single-genre formula.
+export function getFormulaForGenres(genres: ReadonlyArray<string>): string {
+  const conditions = genres.map(genre => `{Genre}="${sanitizeAirtableGenre(genre)}"`)
+  return conditions.length === 1 ? conditions[0]! : `OR(${conditions.join(', ')})`
+}
+
+export async function fetchAirtableCMSPublicationsByGenres(
+  genres: ReadonlyArray<string>,
+  {
+    pageSize = 100,
+    offset,
+    isLibrary = false,
+  }: FetchAirtableCMSPublicationsOptions = {},
+): Promise<FetchBookstoreCMSProductsResponseData> {
+  const filterByFormula = getScopedSearchFormula(getFormulaForGenres(genres), { isLibrary })
+  return fetchAirtableCMSPublicationsByFormula(filterByFormula, { pageSize, offset })
+}
+
+// Airtable has no count API, so walk the search view reading only the Genre field.
+// Bounded by page count so a stuck cursor can't loop forever.
+const GENRE_COUNT_MAX_PAGES = 100
+
+export async function fetchAirtableCMSGenreCounts(): Promise<Record<string, number>> {
+  const config = useRuntimeConfig()
+  const fetch = getAirtableCMSFetch()
+  const counts: Record<string, number> = {}
+  let offset: string | undefined
+  for (let page = 0; page < GENRE_COUNT_MAX_PAGES; page += 1) {
+    const results = await fetch<FetchAirtableCMSProductsByTagIdResponseData>(
+      `/${config.public.airtableCMSPublicationsTableId}/listRecords`,
+      {
+        method: 'POST',
+        body: {
+          view: 'search',
+          pageSize: 100,
+          fields: ['Genre'],
+          filterByFormula: '{Genre}',
+          offset,
+        },
+        retry: 1,
+      },
+    )
+    for (const { fields } of results.records) {
+      if (fields.Genre) counts[fields.Genre] = (counts[fields.Genre] || 0) + 1
+    }
+    if (!results.offset || results.offset === offset) break
+    offset = results.offset
+  }
+  return counts
+}
+
 export async function fetchAirtableCMSPublicationsByYear(
   year: string,
   {

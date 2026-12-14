@@ -101,6 +101,7 @@ export const INTERNAL_LL_SOURCES = [
   'bookstore',
   'bookstore-item',
   'button',
+  'category',
   'copy-link',
   'cs',
   'epub_reader',

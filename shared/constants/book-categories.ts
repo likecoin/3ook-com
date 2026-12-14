@@ -61,3 +61,66 @@ const GENRE_TO_I18N_MAP = new Map<string, string>(
 export function getGenreI18nKey(genre: string): string | undefined {
   return GENRE_TO_I18N_MAP.get(genre)
 }
+
+export type BookCategoryGenre = typeof BOOK_CATEGORIES[number]['value']
+
+// Browse folds the 54 genres into a few groups, so each has enough books to browse.
+// Listed by size, which is the order the directory and the homepage strip show them in.
+export const BOOK_CATEGORY_GROUPS = [
+  { slug: 'fiction', genres: ['Fiction', 'Comics & Graphic Novels', 'Humor'] },
+  { slug: 'society-politics', genres: ['Social Science', 'Political Science', 'Law', 'True Crime'] },
+  { slug: 'history-biography', genres: ['History', 'Biography & Autobiography'] },
+  { slug: 'mind-growth', genres: ['Self-Help', 'Psychology', 'Family & Relationships', 'Mind, Body, Spirit'] },
+  { slug: 'religion-philosophy', genres: ['Religion', 'Bibles', 'Philosophy'] },
+  { slug: 'literature', genres: ['Literary Collections', 'Literary Criticism', 'Poetry', 'Drama'] },
+  { slug: 'business', genres: ['Business & Economics'] },
+  {
+    slug: 'lifestyle-travel',
+    genres: [
+      'Travel',
+      'Sports & Recreation',
+      'Health & Fitness',
+      'Cooking',
+      'House & Home',
+      'Gardening',
+      'Pets',
+      'Transportation',
+      'Crafts & Hobbies',
+      'Games & Activities',
+    ],
+  },
+  { slug: 'children-teens', genres: ['Juvenile Fiction', 'Juvenile Nonfiction', 'Young Adult Fiction', 'Young Adult Nonfiction'] },
+  { slug: 'language-education', genres: ['Language Study', 'Language Arts & Disciplines', 'Education', 'Study Aids', 'Reference'] },
+  {
+    slug: 'science-technology',
+    genres: ['Science', 'Technology & Engineering', 'Medical', 'Nature', 'Computers', 'Mathematics'],
+  },
+  {
+    slug: 'arts-design',
+    genres: ['Art', 'Music', 'Architecture', 'Photography', 'Design', 'Performing Arts', 'Antiques & Collectibles'],
+  },
+] as const satisfies ReadonlyArray<{ slug: string, genres: ReadonlyArray<BookCategoryGenre> }>
+
+export type BookCategoryGroup = typeof BOOK_CATEGORY_GROUPS[number]
+export type BookCategoryGroupSlug = BookCategoryGroup['slug']
+
+export function getBookCategoryGroupI18nKey(slug: BookCategoryGroupSlug): string {
+  return `book_category_group.${slug.replaceAll('-', '_')}`
+}
+
+export function getBookCategoryGroupBySlug(slug: string): BookCategoryGroup | undefined {
+  return BOOK_CATEGORY_GROUPS.find(group => group.slug === slug)
+}
+
+export function getBookCategoryGroupByGenre(genre: string): BookCategoryGroup | undefined {
+  return BOOK_CATEGORY_GROUPS.find(group => (group.genres as ReadonlyArray<string>).includes(genre))
+}
+
+// URL-safe genre slug, e.g. 'Mind, Body, Spirit' → 'mind-body-spirit'.
+export function getGenreSlug(genre: string): string {
+  return genre.toLowerCase().replaceAll('&', 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+}
+
+export function getGenreBySlug(group: BookCategoryGroup, slug: string): BookCategoryGenre | undefined {
+  return group.genres.find(genre => getGenreSlug(genre) === slug)
+}
