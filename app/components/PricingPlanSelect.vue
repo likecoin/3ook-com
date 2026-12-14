@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-2 laptop:gap-3">
     <header
       v-if="hasPlanChoice"
-      class="flex items-center justify-between mb-1 laptop:hidden"
+      class="flex flex-wrap items-center justify-between gap-2 mb-1 laptop:hidden"
     >
       <slot name="header-left" />
 

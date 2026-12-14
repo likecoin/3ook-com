@@ -200,10 +200,10 @@
               <div
                 v-if="canStartSubscribeFlow"
                 :key="selectedTier"
-                :class="{ 'bg-theme-cyan p-3 rounded-xl text-theme-black': isPaidTrialChrome }"
+                :class="{ 'bg-theme-cyan p-3 rounded-xl text-theme-black': limitedOfferBadge }"
               >
                 <header
-                  v-if="isPaidTrialChrome"
+                  v-if="limitedOfferBadge"
                   class="hidden laptop:flex items-center gap-2 mb-3 text-theme-black"
                 >
                   <UIcon
@@ -212,7 +212,7 @@
                   />
                   <span
                     class="font-bold"
-                    v-text="$t('subscribe_plus_alert_limited_offer')"
+                    v-text="limitedOfferLabel"
                   />
                 </header>
                 <PricingPlanSelect
@@ -220,7 +220,7 @@
                   :tier="selectedTier"
                   :is-yearly-hidden="isYearlyHidden"
                   :trial-period-days="trialPeriodDays"
-                  :is-paid-trial-override="isPaidTrialOverride"
+                  :is-paid-trial-override="isPaidTrial"
                   :trial-price-string="trialPriceString"
                   :monthly-price-string="monthlyPriceString"
                   :yearly-price-string="yearlyPriceString"
@@ -230,7 +230,7 @@
                 >
                   <template #header-left>
                     <div
-                      v-if="isPaidTrialChrome"
+                      v-if="limitedOfferBadge"
                       class="flex items-center gap-1.5 text-theme-black"
                     >
                       <UIcon
@@ -238,8 +238,8 @@
                         :size="20"
                       />
                       <span
-                        class="text-sm font-bold"
-                        v-text="$t('subscribe_plus_alert_limited_offer')"
+                        class="text-sm font-bold whitespace-nowrap"
+                        v-text="limitedOfferLabel"
                       />
                     </div>
                   </template>
@@ -581,11 +581,22 @@ const isPlusCurrentPlan = computed(() =>
   isPlusMemberOnPlusTab.value && !isPlusPeriodUpgrade.value,
 )
 
-const isPaidTrial = computed(() => resolveIsPaidTrial(props.trialPeriodDays, props.isPaidTrialOverride))
+// Ticks so the badge and the plan select follow the campaign window on a page left open.
+const now = useNow({ interval: 60_000 })
+const isPaidTrial = computed(() => resolveIsPaidTrial(props.trialPeriodDays, props.isPaidTrialOverride, now.value.getTime()))
 // Civic has no trial, and an existing member is never in a trial-acquisition flow,
-// so the paid-trial celebration chrome never applies to either.
-const isPaidTrialChrome = computed(() =>
-  isPaidTrial.value && !isCivicTierSelected.value && !isPlusMemberOnPlusTab.value)
+// so the limited-offer chrome never applies to either.
+const limitedOfferBadge = computed(() => getLimitedOfferBadge({
+  isPaidTrial: isPaidTrial.value,
+  trialPeriodDays: props.trialPeriodDays,
+  isExcluded: isCivicTierSelected.value || isPlusMemberOnPlusTab.value,
+  now: now.value.getTime(),
+}))
+const limitedOfferLabel = computed(() => (
+  limitedOfferBadge.value === 'christmas-free-trial'
+    ? $t('christmas_campaign_limited_offer')
+    : $t('subscribe_plus_alert_limited_offer')
+))
 
 const route = useRoute()
 const getRouteBaseName = useRouteBaseName()

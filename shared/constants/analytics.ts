@@ -10,6 +10,7 @@ export const ANALYTICS_FLUSH_THROTTLE_MS = 30 * 1000
 // `plus_upsell_*` events regardless of which URL param carries the tag.
 // `plus-logo` is absent: it links out of the paywall, so it is an exit.
 export const PLUS_UPSELL_SLOTS = [
+  'app-banner',
   'color-mode',
   'custom-voice',
   'library-intro',
@@ -20,6 +21,7 @@ export const PLUS_UPSELL_SLOTS = [
   'store-intro',
   'tts-plus-explainer',
   'tts-plus-tag',
+  'web-banner',
 ] as const
 
 export const PLUS_UPSELL_SOURCES = [
