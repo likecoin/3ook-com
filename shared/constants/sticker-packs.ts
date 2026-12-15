@@ -41,7 +41,7 @@ export const stickerPacks: StickerPack[] = [
     isListed: false,
     libraryPath: '/library?q=Q版特工',
     signal: {
-      packURL: 'https://signal.art/addstickers/#pack_id=eb97f1f2379eb7541bf0e4d05a312f9a&pack_key=b2aeab396a39ff5695f7c49260b102d4f56d9d145aea44a3280bc928980389b2',
+      packURL: 'https://signal.art/addstickers/#pack_id=40105b328130416cc92f1bc13c117d16&pack_key=09ac2a59d54518182b5047b96ada69d56d5d6ec5fcf3785060873f8419a7e2bc',
     },
   },
   {
