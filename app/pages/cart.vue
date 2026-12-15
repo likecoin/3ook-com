@@ -57,7 +57,7 @@
       </header>
 
       <p
-        v-if="hasMixedCheckoutGroups"
+        v-if="!isApp && hasMixedCheckoutGroups"
         class="py-2 text-sm text-muted"
         v-text="$t('book_list_mixed_product_type_hint')"
       />
