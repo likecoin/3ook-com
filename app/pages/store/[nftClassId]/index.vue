@@ -1304,7 +1304,9 @@ const isSaveCTAVisible = computed(() =>
   && !isUserBookOwner.value
   && savePriceIndex.value !== undefined
   && bookInfo.isApprovedForSale.value
-  && !isDisplayOnly.value,
+  && !isDisplayOnly.value
+  && !bookInfo.isRegionUnsupported.value
+  && !isCartCTAVisible.value,
 )
 // The list status check and toggle must both target the edition Save adds.
 const bookListPriceIndex = computed(() =>
@@ -1385,6 +1387,28 @@ const formattedLogPayload = computed(() => {
   }
 })
 
+// Save adds an edition the app filtered out of selectedPricingItem,
+// so its list events describe that edition instead.
+const bookListLogPayload = computed(() => {
+  const payload = formattedLogPayload.value
+  if (!isSaveCTAVisible.value) return payload
+  const saveItem = bookInfo.pricingItems.value.find(item => item.index === savePriceIndex.value)
+  if (!saveItem) return payload
+  const currency = saveItem.currency || 'USD'
+  return {
+    ...payload,
+    currency,
+    value: saveItem.price,
+    items: payload.items.map(item => ({
+      ...item,
+      id: `${nftClassId.value}-${saveItem.index}`,
+      price: saveItem.price,
+      currency,
+      quantity: 1,
+    })),
+  }
+})
+
 const {
   isInBookList,
   isCheckingBookList,
@@ -1395,7 +1419,7 @@ const {
   nftClassId,
   priceIndex: bookListPriceIndex,
   bookName,
-  getLogPayload: () => formattedLogPayload.value,
+  getLogPayload: () => bookListLogPayload.value,
 })
 
 const { socialButtons, handleSocialButtonClick } = useBookSocialShare({

@@ -39,10 +39,17 @@ export function useBookListStatus(options: BookListStatusOptions) {
 
     isCheckingBookList.value = true
     try {
-      isInBookList.value = await bookListStore.checkItemExists(
-        nftClassId.value,
-        priceIndex.value,
-      )
+      // The edition can change mid-flight (e.g. the variant resolves after mount),
+      // and the skipped re-check would leave a stale result, so loop until it settles.
+      while (true) {
+        const checkedClassId = nftClassId.value
+        const checkedPriceIndex = priceIndex.value
+        const isInList = await bookListStore.checkItemExists(checkedClassId, checkedPriceIndex)
+        if (checkedClassId === nftClassId.value && checkedPriceIndex === priceIndex.value) {
+          isInBookList.value = isInList
+          break
+        }
+      }
     }
     catch (error) {
       // Silent error

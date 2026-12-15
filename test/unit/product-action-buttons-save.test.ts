@@ -106,6 +106,23 @@ describe('ProductActionButtons save button', () => {
   })
 })
 
+describe('ProductActionButtons list controls', () => {
+  it('never renders Save beside the checkout group\'s cart button', async () => {
+    const { wrapper } = await mountButtons({
+      isCheckoutVisible: true,
+      isCartCtaVisible: true,
+      isPreviewCtaVisible: true,
+    })
+    expect(wrapper.findAll(`button[aria-label="${SAVE_LABEL}"]`)).toHaveLength(1)
+    // The one list button is the checkout group's, right after Buy; Preview ends the row.
+    const [buyButton, cartButton, previewButton] = wrapper.findAll('button')
+    expect(buyButton!.text()).toBe(CHECKOUT_LABEL)
+    expect(cartButton!.attributes('aria-label')).toBe(SAVE_LABEL)
+    expect(previewButton!.attributes('aria-label')).toBeUndefined()
+    expect(wrapper.findAll('button')).toHaveLength(3)
+  })
+})
+
 describe('getSavePriceIndex', () => {
   it('returns the store-facing index of the first paid edition', () => {
     expect(getSavePriceIndex([{ index: 0, price: 0 }, { index: 1, price: 12 }])).toBe(1)

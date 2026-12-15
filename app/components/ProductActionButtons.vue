@@ -45,7 +45,7 @@
 
     <!-- [閱讀] for owners; otherwise [借閱][試閱][♡] side by side in the store, stacked in the library -->
     <div
-      v-if="isUserBookOwner || isPlusReadingCtaVisible || isPreviewCtaVisible || isSaveCtaVisible"
+      v-if="isUserBookOwner || isPlusReadingCtaVisible || isPreviewCtaVisible || isSaveShown"
       :class="['flex', { 'flex-col': isLibrary }, gapClass]"
     >
       <UButton
@@ -74,7 +74,7 @@
         :size="size"
         @click="emit('preview')"
       />
-      <template v-if="isSaveCtaVisible">
+      <template v-if="isSaveShown">
         <UTooltip
           v-if="isSaveIconOnly"
           :text="bookListButtonProps.label"
@@ -124,5 +124,9 @@ const emit = defineEmits<{
 const { t: $t } = useI18n()
 
 const gapClass = computed(() => (props.size === 'xl' ? 'gap-3' : 'gap-2'))
+// One list control per page: the checkout group's cart button wins over Save.
+const isSaveShown = computed(() =>
+  props.isSaveCtaVisible && !(props.isCheckoutVisible && props.isCartCtaVisible),
+)
 const isSaveIconOnly = computed(() => props.isPlusReadingCtaVisible || props.isPreviewCtaVisible)
 </script>
