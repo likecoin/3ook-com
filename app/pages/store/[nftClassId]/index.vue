@@ -1294,8 +1294,9 @@ const selectedPricingItem = computed(() => {
 const priceIndex = computed(() => selectedPricingItem.value?.index || 0)
 const isSelectedPricingItemFree = computed(() => selectedPricingItem.value?.price === 0)
 
-// The app drops paid editions from pricingItems, so Save reads the unfiltered list
-// to keep a paid book reachable without showing its price or checkout.
+// The app drops paid editions from pricingItems,
+// so Save reads the unfiltered list to keep a paid book reachable
+// without showing its price or checkout.
 const { isStoreVisibleInApp } = useStoreInAppExperiment()
 const savePriceIndex = computed(() => getSavePriceIndex(bookInfo.pricingItems.value))
 const isSaveCTAVisible = computed(() =>

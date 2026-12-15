@@ -1681,32 +1681,25 @@ onMounted(async () => {
   const tagValidation = await validateTagDeepLinkIfNeeded()
   if (tagValidation === 'navigated') return
 
-  // The library tab never waits for the variant; the store tab does, as its answer picks the tab.
-  // A publisher route is never redirected, so it logs once the variant is known, without blocking.
-  let targetName: 'library' | 'store' = 'library'
-  let viewEvent: 'library_view' | 'store_view' | undefined = 'library_view'
   if (!isLibraryTab.value && routeUserId.value) {
-    viewEvent = undefined
-    fetchIsStoreVisibleInApp().then(isVisible => nuxtApp.runWithContext(
-      () => useLogEvent(isVisible ? 'store_view' : 'library_view'),
-    ))
+    // A publisher route is never redirected,
+    // so it logs once the variant is known, without blocking.
+    fetchIsStoreVisibleInApp().then(isVisible => useLogEvent(isVisible ? 'store_view' : 'library_view'))
   }
-  else if (!isLibraryTab.value) {
-    targetName = (await fetchIsStoreVisibleInApp()) ? 'store' : 'library'
-    viewEvent = targetName === 'library' ? 'library_view' : 'store_view'
-  }
-
-  // The publisher route is a destination in its own right, not a tab to be
-  // redirected: an in-app visitor on /store/@<id> stays on that publisher.
-  if (!routeUserId.value && routeName.value !== targetName) {
+  else {
+    // The library tab never waits for the variant;
+    // the store tab does, as its answer picks the tab.
+    const targetName = !isLibraryTab.value && (await fetchIsStoreVisibleInApp()) ? 'store' : 'library'
     // Log before redirecting: this shared page component won't re-run onMounted
     // after navigateTo, so app users sent /store -> /library would never log.
-    useLogEvent(viewEvent!)
-    // Restore Nuxt context lost across the awaits before calling navigateTo/localeRoute.
-    await nuxtApp.runWithContext(() => navigateTo(localeRoute({ name: targetName, params: route.params, query: route.query }), { replace: true }))
-    return
+    useLogEvent(targetName === 'store' ? 'store_view' : 'library_view')
+    // The publisher route (here /library/@<id>) is a destination in its own right,
+    // not a tab to be redirected.
+    if (!routeUserId.value && routeName.value !== targetName) {
+      await navigateTo(localeRoute({ name: targetName, params: route.params, query: route.query }), { replace: true })
+      return
+    }
   }
-  if (viewEvent) useLogEvent(viewEvent)
 
   // Dropping an invalid tag resolves back to the default; the tagId watcher refetches.
   if (tagValidation === 'stripped') return

@@ -20,7 +20,7 @@ export interface BookListCopy {
 }
 
 // App Store guideline 3.1.1: the app must never present the book list as a cart,
-// so the app reads reading-list copy and hearts, chosen on `isApp` alone.
+// so it reads reading-list copy and hearts, chosen on `isApp` alone.
 export function useBookListCopy(): ComputedRef<BookListCopy> {
   const { t: $t } = useI18n()
   const { isApp } = useAppDetection()

@@ -41,7 +41,8 @@ export function useBookListStatus(options: BookListStatusOptions) {
     isCheckingBookList.value = true
     try {
       // The edition can change mid-flight (e.g. the variant resolves after mount),
-      // and the skipped re-check would leave a stale result, so loop until it settles.
+      // and the skipped re-check would leave a stale result,
+      // so loop until it settles.
       while (true) {
         const checkedClassId = nftClassId.value
         const checkedPriceIndex = priceIndex.value
@@ -102,8 +103,9 @@ export function useBookListStatus(options: BookListStatusOptions) {
       }
     }
     else {
-      // The web UI says "add to cart" and the app says "save to list", but the event
-      // stays `add_to_wishlist`: `add_to_cart` maps to Meta's AddToCart, reserved for checkout.
+      // The web says "add to cart" and the app "save to list",
+      // but the event stays `add_to_wishlist`:
+      // `add_to_cart` maps to Meta's AddToCart, reserved for checkout.
       useLogEvent('add_to_wishlist', getLogPayload())
       try {
         await bookListStore.addItem(
