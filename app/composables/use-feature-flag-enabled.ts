@@ -1,8 +1,8 @@
 import type { PostHog } from 'posthog-js'
 
-// Awaitable flag read for code paths that decide once (e.g. route guards)
-// instead of reacting. Resolves `fallback` on the server (PostHog is
-// client-only) and on timeout, so callers never hang on a blocked script.
+// Awaitable flag read for code paths that decide once (e.g. route guards), not reactively.
+// Resolves `fallback` on the server (PostHog is client-only) and on timeout,
+// so callers never hang on a blocked script.
 function fetchFeatureFlag<T>(
   read: (posthog: PostHog) => T,
   fallback: T,

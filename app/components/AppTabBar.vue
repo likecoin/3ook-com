@@ -190,7 +190,8 @@ const menuItems = computed(() => {
   })
 })
 
-// menuItems recomputes on every route change, and it gains or loses the store
-// tab as the experiment variant resolves, which reflows every position after it.
+// menuItems recomputes on every route change,
+// and it gains or loses the store tab as the experiment variant resolves,
+// which reflows every position after it.
 watch(menuItems, updateIndicator, { flush: 'post' })
 </script>

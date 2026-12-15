@@ -31,6 +31,14 @@ const APP_KEYS = [
   'product_page_app_add_to_book_list_button_label',
   'product_page_app_remove_from_book_list_button_label',
 ]
+// The list page, its items and the added toast show these to app readers
+// as they are, outside useBookListCopy.
+const SHARED_KEYS = [
+  'book_list_added_toast_view_button_label',
+  'book_list_empty_cta_button_label',
+  'book_list_header_item_label',
+  'book_list_item_remove_tooltip_text',
+]
 const LOCALES: Record<string, Record<string, string>> = { 'en': en, 'zh-Hant': zhHant }
 const CART_WORDING = /cart|checkout|購物車|結帳/i
 
@@ -77,6 +85,14 @@ describe('useBookListCopy', () => {
     for (const value of textValues) {
       expect(value).toBeTypeOf('string')
       expect(value).not.toMatch(CART_WORDING)
+    }
+  })
+
+  it.each(['en', 'zh-Hant'])('has no cart or checkout wording in the shared keys the app shows (%s)', (locale) => {
+    const messages = LOCALES[locale]!
+    for (const key of SHARED_KEYS) {
+      expect(messages[key], key).toBeTypeOf('string')
+      expect(messages[key], key).not.toMatch(CART_WORDING)
     }
   })
 
