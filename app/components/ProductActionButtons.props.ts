@@ -22,6 +22,8 @@ export interface ProductActionButtonsProps {
   plusReadingCtaIcon?: string
   plusReadingCtaVariant: 'outline' | 'solid'
   isPreviewCtaVisible: boolean
+  // App-only Save to list for a paid edition, which the app gives no checkout.
+  isSaveCtaVisible: boolean
   // The desktop card uses xl; the sticky bar keeps the default size.
   size?: 'xl'
 }

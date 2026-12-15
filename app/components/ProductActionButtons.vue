@@ -43,9 +43,9 @@
       </UTooltip>
     </UFieldGroup>
 
-    <!-- [閱讀] for owners; otherwise [借閱][試閱] side by side in the store, stacked in the library -->
+    <!-- [閱讀] for owners; otherwise [借閱][試閱][♡] side by side in the store, stacked in the library -->
     <div
-      v-if="isUserBookOwner || isPlusReadingCtaVisible || isPreviewCtaVisible"
+      v-if="isUserBookOwner || isPlusReadingCtaVisible || isPreviewCtaVisible || isSaveCtaVisible"
       :class="['flex', { 'flex-col': isLibrary }, gapClass]"
     >
       <UButton
@@ -74,6 +74,35 @@
         :size="size"
         @click="emit('preview')"
       />
+      <template v-if="isSaveCtaVisible">
+        <UTooltip
+          v-if="isSaveIconOnly"
+          :text="bookListButtonProps.label"
+        >
+          <UButton
+            variant="outline"
+            color="primary"
+            :icon="bookListButtonProps.icon"
+            :aria-label="bookListButtonProps.label"
+            :loading="isBookListLoading"
+            :disabled="bookListButtonProps.isDisabled"
+            :size="size"
+            @click="emit('bookList')"
+          />
+        </UTooltip>
+        <UButton
+          v-else
+          class="flex-1 justify-center"
+          variant="outline"
+          color="primary"
+          :icon="bookListButtonProps.icon"
+          :label="bookListButtonProps.label"
+          :loading="isBookListLoading"
+          :disabled="bookListButtonProps.isDisabled"
+          :size="size"
+          @click="emit('bookList')"
+        />
+      </template>
     </div>
   </div>
 </template>
@@ -95,4 +124,5 @@ const emit = defineEmits<{
 const { t: $t } = useI18n()
 
 const gapClass = computed(() => (props.size === 'xl' ? 'gap-3' : 'gap-2'))
+const isSaveIconOnly = computed(() => props.isPlusReadingCtaVisible || props.isPreviewCtaVisible)
 </script>

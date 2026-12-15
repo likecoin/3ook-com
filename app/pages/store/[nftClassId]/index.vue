@@ -403,7 +403,7 @@
             ]"
           >
             <section
-              v-if="(!isLibrary && pricingItems.length && !bookInfo.isRegionUnsupported.value) || isUserBookOwner || isPlusReadingCTAVisible"
+              v-if="(!isLibrary && pricingItems.length && !bookInfo.isRegionUnsupported.value) || isUserBookOwner || isPlusReadingCTAVisible || isSaveCTAVisible"
               ref="pricingSection"
               :class="[
                 'bg-white',
@@ -906,6 +906,7 @@ const productActionButtonProps = computed<ProductActionButtonsProps>(() => ({
   plusReadingCtaIcon: plusReadingCTAIcon.value,
   plusReadingCtaVariant: plusReadingCTAVariant.value,
   isPreviewCtaVisible: isPreviewCTAVisible.value,
+  isSaveCtaVisible: isSaveCTAVisible.value,
 }))
 const {
   generateBookStructuredData,
@@ -1292,6 +1293,24 @@ const selectedPricingItem = computed(() => {
 const priceIndex = computed(() => selectedPricingItem.value?.index || 0)
 const isSelectedPricingItemFree = computed(() => selectedPricingItem.value?.price === 0)
 
+// The app drops paid editions from pricingItems, so Save reads the unfiltered list
+// to keep a paid book reachable without showing its price or checkout.
+const { isStoreVisibleInApp } = useStoreInAppExperiment()
+const savePriceIndex = computed(() => getSavePriceIndex(bookInfo.pricingItems.value))
+const isSaveCTAVisible = computed(() =>
+  isApp.value
+  && isStoreVisibleInApp.value
+  && !isLibrary.value
+  && !isUserBookOwner.value
+  && savePriceIndex.value !== undefined
+  && bookInfo.isApprovedForSale.value
+  && !isDisplayOnly.value,
+)
+// The list status check and toggle must both target the edition Save adds.
+const bookListPriceIndex = computed(() =>
+  (isSaveCTAVisible.value ? savePriceIndex.value! : priceIndex.value),
+)
+
 const stickyEditionDropdownItems = computed(() => {
   return pricingItems.value.map((item, index) => ({
     label: item.label,
@@ -1374,7 +1393,7 @@ const {
   handleBookListButtonClickDebounced,
 } = useBookListStatus({
   nftClassId,
-  priceIndex,
+  priceIndex: bookListPriceIndex,
   bookName,
   getLogPayload: () => formattedLogPayload.value,
 })
