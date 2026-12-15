@@ -317,9 +317,9 @@
         />
       </div>
 
-      <!-- In-app browse hides the store, so point native users to the full catalogue as plain text. -->
+      <!-- An app reader without the store is pointed to the full catalogue as plain text. -->
       <p
-        v-if="isApp && !isSearchMode && itemsCount > 0 && !hasMoreItems"
+        v-if="!isStoreVisibleInApp && !isSearchMode && itemsCount > 0 && !hasMoreItems"
         class="w-full text-center text-sm text-muted py-8"
         v-text="$t('store_list_end_more_books_text')"
       />
@@ -1675,6 +1675,7 @@ async function fetchItems({ lazy = false, isRefresh = false } = {}): Promise<boo
   }
 }
 
+const router = useRouter()
 onMounted(async () => {
   // Validate before the tab redirect below: onMounted won't re-run after it,
   // so an invalid tag would otherwise never be cleaned on the target tab.
@@ -1689,7 +1690,11 @@ onMounted(async () => {
   else {
     // The library tab never waits for the variant;
     // the store tab does, as its answer picks the tab.
+    // The page's own route is frozen once it leaves, so read the router's.
+    const startRouteName = getRouteBaseNameString(router.currentRoute.value)
     const targetName = !isLibraryTab.value && (await fetchIsStoreVisibleInApp()) ? 'store' : 'library'
+    // The variant read can take seconds; a reader who left meanwhile stays where they went.
+    if (getRouteBaseNameString(router.currentRoute.value) !== startRouteName) return
     // Log before redirecting: this shared page component won't re-run onMounted
     // after navigateTo, so app users sent /store -> /library would never log.
     useLogEvent(targetName === 'store' ? 'store_view' : 'library_view')

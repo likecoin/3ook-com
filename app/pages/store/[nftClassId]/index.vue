@@ -1297,7 +1297,7 @@ const isSelectedPricingItemFree = computed(() => selectedPricingItem.value?.pric
 // The app drops paid editions from pricingItems,
 // so Save reads the unfiltered list to keep a paid book reachable
 // without showing its price or checkout.
-const { isStoreVisibleInApp } = useStoreInAppExperiment()
+const { isStoreVisibleInApp, fetchIsStoreVisibleInApp } = useStoreInAppExperiment()
 const savePriceIndex = computed(() => getSavePriceIndex(bookInfo.pricingItems.value))
 const isSaveCTAVisible = computed(() =>
   isApp.value
@@ -1549,14 +1549,21 @@ onMounted(async () => {
   // An SSR reject from the reader lands here with no toast of its own.
   catchPlusReadingRemovedRedirect({ nftClassId: nftClassId.value })
 
-  // The app hides the store, so send Plus-reading titles to the library.
+  // An app reader without the store reads Plus titles in the library.
+  // This runs on the client only, so the variant read can resolve here.
   if (!isLibrary.value && isApp.value && bookInfo.isPlusReadingEnabled.value) {
-    await navigateTo(localeRoute({
-      name: 'library-nftClassId',
-      params: { nftClassId: nftClassId.value },
-      query: route.query,
-    }), { replace: true })
-    return
+    const startPath = router.currentRoute.value.path
+    const isStoreVisible = await fetchIsStoreVisibleInApp()
+    // A reader who left during the variant read stays where they went.
+    if (router.currentRoute.value.path !== startPath) return
+    if (!isStoreVisible) {
+      await navigateTo(localeRoute({
+        name: 'library-nftClassId',
+        params: { nftClassId: nftClassId.value },
+        query: route.query,
+      }), { replace: true })
+      return
+    }
   }
 
   // The metadata fetch runs in callOnce, so it never reruns on the client and
