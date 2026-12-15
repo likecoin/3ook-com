@@ -691,6 +691,7 @@ const entryLinkTagProperties = useEntryLinkTagProperties()
 
 const isDesktopScreen = useDesktopScreen()
 const { isApp } = useAppDetection()
+const bookListCopy = useBookListCopy()
 
 const nftClassId = computed(() => getRouteParam('nftClassId'))
 // The product page renders the owner, so it opts into fetching their profile.
@@ -818,13 +819,13 @@ const isGiftCTAVisible = computed(() =>
 )
 const bookListButtonProps = computed(() => (isInBookList.value
   ? {
-      icon: 'i-material-symbols-shopping-cart-rounded',
-      label: $t('product_page_remove_from_book_list_button_label'),
+      icon: bookListCopy.value.savedIcon,
+      label: bookListCopy.value.removeLabel,
       isDisabled: false,
     }
   : {
-      icon: 'i-material-symbols-add-shopping-cart-rounded',
-      label: $t('product_page_add_to_book_list_button_label'),
+      icon: bookListCopy.value.addIcon,
+      label: bookListCopy.value.addLabel,
       // Checkout rejects an unapproved listing, so don't let it into the cart;
       // one already there stays removable.
       isDisabled: !bookInfo.isApprovedForSale.value,
