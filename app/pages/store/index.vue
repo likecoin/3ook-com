@@ -270,7 +270,7 @@
           :ll-medium="itemLLMedium"
           :should-show-plus-reading-icon="!isLibraryTab"
           :is-library="isLibraryTab && !getIsStoreBookInLibrary(item)"
-          :is-link-disabled="getIsStoreBookInApp(item)"
+          :is-link-disabled="getIsStoreBookLinkDisabled(item)"
           :tag="tagId"
           :ll-source="GRID_LL_SOURCE"
           :is-plus-discount-hidden="isPlusDiscountHidden"
@@ -382,6 +382,7 @@ const isAdultContentEnabled = useAdultContentSetting()
 // browsable, and its product page explains why it cannot be bought.
 const { getIsRegionRestricted } = useBookRegionGate()
 const { isApp } = useAppDetection()
+const { isStoreVisibleInApp, fetchIsStoreVisibleInApp } = useStoreInAppExperiment()
 const openStoreBookAppNotice = useStoreBookAppNotice()
 const intercom = useIntercom()
 // Effective Plus (canonical flag OR optimistic device-store entitlement) so a
@@ -1000,8 +1001,8 @@ function getIsStoreBookInLibrary(item: BookstoreItem): boolean {
   return isLibraryTextSearch.value && !getIsPlusReading(item)
 }
 
-function getIsStoreBookInApp(item: BookstoreItem): boolean {
-  return isApp.value && getIsStoreBookInLibrary(item)
+function getIsStoreBookLinkDisabled(item: BookstoreItem): boolean {
+  return !isStoreVisibleInApp.value && getIsStoreBookInLibrary(item)
 }
 
 const products = computed<BookstoreItemList>(() => {
@@ -1328,7 +1329,7 @@ const isAwaitingForYouStaking = ref(false)
 
 function handleBookstoreItemOpen(classId: string, index: number) {
   const item = products.value.items[index]
-  if (item && getIsStoreBookInApp(item)) openStoreBookAppNotice()
+  if (item && getIsStoreBookLinkDisabled(item)) openStoreBookAppNotice()
 
   // The click sits behind the same gate as the impression: a For You click has
   // no `*_books_view` to divide it by.
@@ -1675,15 +1676,18 @@ async function fetchItems({ lazy = false, isRefresh = false } = {}): Promise<boo
 }
 
 onMounted(async () => {
-  // /store and /library share this page. The app surfaces users to /library;
-  // web visitors stay on whichever tab they landed on.
-  const targetName = (isLibraryTab.value || isApp.value) ? 'library' : 'store'
-  const viewEvent = targetName === 'library' ? 'library_view' : 'store_view'
-
   // Validate before the tab redirect below: onMounted won't re-run after it,
   // so an invalid tag would otherwise never be cleaned on the target tab.
   const tagValidation = await validateTagDeepLinkIfNeeded()
   if (tagValidation === 'navigated') return
+
+  // /store and /library share this page; readers who can't see the store go to /library.
+  // Only the store tab outside a publisher route waits for the variant.
+  const isStoreVisible = (isLibraryTab.value || routeUserId.value)
+    ? isStoreVisibleInApp.value
+    : await fetchIsStoreVisibleInApp()
+  const targetName = (isLibraryTab.value || !isStoreVisible) ? 'library' : 'store'
+  const viewEvent = targetName === 'library' ? 'library_view' : 'store_view'
 
   // The publisher route is a destination in its own right, not a tab to be
   // redirected: an in-app visitor on /store/@<id> stays on that publisher.
@@ -1691,7 +1695,8 @@ onMounted(async () => {
     // Log before redirecting: this shared page component won't re-run onMounted
     // after navigateTo, so app users sent /store -> /library would never log.
     useLogEvent(viewEvent)
-    await navigateTo(localeRoute({ name: targetName, params: route.params, query: route.query }), { replace: true })
+    // Restore Nuxt context lost across the awaits before calling navigateTo/localeRoute.
+    await nuxtApp.runWithContext(() => navigateTo(localeRoute({ name: targetName, params: route.params, query: route.query }), { replace: true }))
     return
   }
   useLogEvent(viewEvent)
