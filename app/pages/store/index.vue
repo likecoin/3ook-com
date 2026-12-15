@@ -1681,25 +1681,32 @@ onMounted(async () => {
   const tagValidation = await validateTagDeepLinkIfNeeded()
   if (tagValidation === 'navigated') return
 
-  // /store and /library share this page; readers who can't see the store go to /library.
-  // Only the store tab outside a publisher route waits for the variant.
-  const isStoreVisible = (isLibraryTab.value || routeUserId.value)
-    ? isStoreVisibleInApp.value
-    : await fetchIsStoreVisibleInApp()
-  const targetName = (isLibraryTab.value || !isStoreVisible) ? 'library' : 'store'
-  const viewEvent = targetName === 'library' ? 'library_view' : 'store_view'
+  // The library tab never waits for the variant; the store tab does, as its answer picks the tab.
+  // A publisher route is never redirected, so it logs once the variant is known, without blocking.
+  let targetName: 'library' | 'store' = 'library'
+  let viewEvent: 'library_view' | 'store_view' | undefined = 'library_view'
+  if (!isLibraryTab.value && routeUserId.value) {
+    viewEvent = undefined
+    fetchIsStoreVisibleInApp().then(isVisible => nuxtApp.runWithContext(
+      () => useLogEvent(isVisible ? 'store_view' : 'library_view'),
+    ))
+  }
+  else if (!isLibraryTab.value) {
+    targetName = (await fetchIsStoreVisibleInApp()) ? 'store' : 'library'
+    viewEvent = targetName === 'library' ? 'library_view' : 'store_view'
+  }
 
   // The publisher route is a destination in its own right, not a tab to be
   // redirected: an in-app visitor on /store/@<id> stays on that publisher.
   if (!routeUserId.value && routeName.value !== targetName) {
     // Log before redirecting: this shared page component won't re-run onMounted
     // after navigateTo, so app users sent /store -> /library would never log.
-    useLogEvent(viewEvent)
+    useLogEvent(viewEvent!)
     // Restore Nuxt context lost across the awaits before calling navigateTo/localeRoute.
     await nuxtApp.runWithContext(() => navigateTo(localeRoute({ name: targetName, params: route.params, query: route.query }), { replace: true }))
     return
   }
-  useLogEvent(viewEvent)
+  if (viewEvent) useLogEvent(viewEvent)
 
   // Dropping an invalid tag resolves back to the default; the tagId watcher refetches.
   if (tagValidation === 'stripped') return
