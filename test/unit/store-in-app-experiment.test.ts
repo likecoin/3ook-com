@@ -80,4 +80,14 @@ describe('useStoreInAppExperiment', () => {
     await expect(fetchIsStoreVisibleInApp()).resolves.toBe(expected)
     expect(mockFetchVariant).toHaveBeenCalledWith('store-in-app')
   })
+
+  it('fetchIsStoreVisibleInApp agrees with a cached test variant without waiting for this session\'s flags', async () => {
+    mockState.isApp.value = true
+    mockState.variant.value = 'test'
+    const { fetchIsStoreVisibleInApp } = useStoreInAppExperiment()
+    // A slow flags request times out to null.
+    mockFetchVariant.mockResolvedValue(null)
+    await expect(fetchIsStoreVisibleInApp()).resolves.toBe(true)
+    expect(mockFetchVariant).not.toHaveBeenCalled()
+  })
 })

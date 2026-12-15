@@ -14,6 +14,9 @@ export function useStoreInAppExperiment() {
 
   async function fetchIsStoreVisibleInApp() {
     if (!isApp.value) return true
+    // PostHog answers the reactive read from persisted flags at once, while the
+    // awaited read waits for this session's request and may time out to null.
+    if (isStoreVisibleInApp.value) return true
     const variant = await fetchFeatureFlagVariant(STORE_IN_APP_EXPERIMENT_KEY)
     return variant === TEST_VARIANT
   }
