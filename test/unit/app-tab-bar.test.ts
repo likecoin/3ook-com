@@ -21,13 +21,11 @@ beforeEach(() => {
   mockState.routeName = ref('index')
 })
 
-const TAB_KEYS = ['store', 'library', 'shelf', 'account']
-
 type Wrapper = Awaited<ReturnType<typeof mountSuspended>>
 
+// Each tab links to its own route, so the last path segment names the tab.
 function getTabKey(link: ReturnType<Wrapper['find']>) {
-  const path = new URL(link.attributes('href')!, 'http://localhost').pathname
-  return TAB_KEYS.find(key => path.split('/').includes(key)) ?? path
+  return new URL(link.attributes('href')!, 'http://localhost').pathname.split('/').pop()
 }
 
 const getTabKeys = (wrapper: Wrapper) => wrapper.findAll('a').map(getTabKey)

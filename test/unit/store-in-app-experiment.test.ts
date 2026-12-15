@@ -69,13 +69,15 @@ describe('useStoreInAppExperiment', () => {
     expect(mockFetchVariant).not.toHaveBeenCalled()
   })
 
-  it('fetchIsStoreVisibleInApp resolves true only for "test" in the app', async () => {
+  it.each([
+    ['test', true],
+    ['control', false],
+    [null, false],
+  ] as const)('fetchIsStoreVisibleInApp resolves %s in the app to %s', async (variant, expected) => {
     mockState.isApp.value = true
     const { fetchIsStoreVisibleInApp } = useStoreInAppExperiment()
-    for (const [variant, expected] of [['test', true], ['control', false], [null, false]] as const) {
-      mockFetchVariant.mockResolvedValue(variant)
-      await expect(fetchIsStoreVisibleInApp()).resolves.toBe(expected)
-    }
+    mockFetchVariant.mockResolvedValue(variant)
+    await expect(fetchIsStoreVisibleInApp()).resolves.toBe(expected)
     expect(mockFetchVariant).toHaveBeenCalledWith('store-in-app')
   })
 })

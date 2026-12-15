@@ -46,11 +46,9 @@ describe('fetchFeatureFlagVariant', () => {
     await expect(fetchFeatureFlagVariant('store-in-app')).resolves.toBe('test')
   })
 
-  it('resolves null when the flag is boolean or undefined', async () => {
-    for (const value of [true, false, undefined]) {
-      mockPostHog.getFeatureFlag.mockReturnValue(value)
-      await expect(fetchFeatureFlagVariant('store-in-app')).resolves.toBeNull()
-    }
+  it.each([true, false, undefined])('resolves null when the flag is %s', async (value) => {
+    mockPostHog.getFeatureFlag.mockReturnValue(value)
+    await expect(fetchFeatureFlagVariant('store-in-app')).resolves.toBeNull()
   })
 
   it('resolves null after 3000 ms when PostHog never loads', async () => {
@@ -63,6 +61,16 @@ describe('fetchFeatureFlagVariant', () => {
   it('unsubscribes its onFeatureFlags listener once settled', async () => {
     mockPostHog.getFeatureFlag.mockReturnValue('test')
     await fetchFeatureFlagVariant('store-in-app')
+    expect(mockUnsubscribe).toHaveBeenCalledTimes(1)
+  })
+
+  it('unsubscribes its listener when it times out after subscribing', async () => {
+    // Loaded, but flags never arrive.
+    mockPostHog.onFeatureFlags.mockReset().mockReturnValue(mockUnsubscribe)
+    const promise = fetchFeatureFlagVariant('store-in-app')
+    expect(mockUnsubscribe).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(3000)
+    await expect(promise).resolves.toBeNull()
     expect(mockUnsubscribe).toHaveBeenCalledTimes(1)
   })
 })
