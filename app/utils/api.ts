@@ -205,3 +205,7 @@ export function getEncryptedArweaveLinkAPIEndpoint() {
   const config = useRuntimeConfig()
   return `${config.public.likeCoinAPIEndpoint}/arweave/v2/link`
 }
+
+export function fetchBookstoreCategoryCounts() {
+  return apiFetch<{ counts: Record<string, number> }>('/store/category-counts')
+}
