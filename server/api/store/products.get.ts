@@ -4,6 +4,7 @@ import {
   fetchBookstoreCMSProductsByTagId,
   fetchBookstorePopularListing,
   parseIsLibraryQuery,
+  parseQueryFlag,
   respondWithBookstoreAPI,
 } from '~~/server/utils/bookstore'
 import { StoreProductsQuerySchema } from '~~/server/schemas/store'
@@ -47,7 +48,7 @@ export default defineEventHandler(async (event) => {
     )
   }
   // Categories own their slugs, so they are checked before the CMS tag of the same id.
-  const categoryTag = getBookCategoryTag(tag)
+  const categoryTag = parseQueryFlag(query.category) ? getBookCategoryTag(tag) : undefined
   if (categoryTag) {
     return respondWithBookstoreAPI(
       event,

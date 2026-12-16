@@ -229,9 +229,14 @@ export async function fetchBookstorePopularListing(
   }
 }
 
+// Parse a `<name>=1` query flag, such as `library=1` or `category=1`.
+export function parseQueryFlag(value: string | string[] | undefined): boolean {
+  return (Array.isArray(value) ? value[0] : value) === '1'
+}
+
 // Parse the `library=1` query flag shared by the store listing endpoints.
 export function parseIsLibraryQuery(library: string | string[] | undefined): boolean {
-  return (Array.isArray(library) ? library[0] : library) === '1'
+  return parseQueryFlag(library)
 }
 
 // Parse a raw `limit` query value into a valid page size. An invalid/missing/empty

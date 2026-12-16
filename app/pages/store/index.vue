@@ -611,6 +611,7 @@ const {
   normalizedLocale,
   activeCMSTag,
   activeCategoryTag,
+  isStoreCategoryEnabled,
   mapTagIdToAPIStakingSortValue,
   tagName,
 } = useStoreTags({ routeName: listingRouteName, isLibraryTab })
@@ -1137,6 +1138,7 @@ const initialListingPreloadHref = (!isStakingTagId.value && !isForYouTagId.value
   ? getBookstoreCMSProductsPreloadHref(tagId.value, {
       ts: getTimestampRoundedToMinute(),
       isLibrary: isLibraryTab.value,
+      isCategoryEnabled: isStoreCategoryEnabled.value,
     })
   : undefined
 

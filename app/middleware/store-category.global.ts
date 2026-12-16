@@ -19,6 +19,7 @@ function getGenreTagId(genre: string): string | undefined {
 // Retired shelves and plain ?genre= listings both have a category page now,
 // so send them there and keep one indexed URL. Link tags ride along.
 export default defineNuxtRouteMiddleware((to) => {
+  if (!useIsStoreCategoryEnabled().value) return
   const getRouteBaseNameString = useRouteBaseNameString()
   const routeName = getRouteBaseNameString(to)
   if (!getIsStoreListingTabRouteName(routeName)) return

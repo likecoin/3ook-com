@@ -44,6 +44,12 @@ export function useStoreTags({
   const queryCache = useQueryCache()
   const { loggedIn: hasLoggedIn } = useUserSession()
   const isMobile = useMediaQuery('(max-width: 425px)')
+  const isStoreCategoryEnabled = useIsStoreCategoryEnabled()
+
+  // Behind the flag, category slugs fall through to CMS tags as before.
+  function getCategoryTag(id: string) {
+    return isStoreCategoryEnabled.value ? getBookCategoryTag(id) : undefined
+  }
 
   const STAKING_SORT_OPTIONS = [
     { value: 'total-staked', isPublic: true },
@@ -87,7 +93,7 @@ export function useStoreTags({
     // The personalized feed is logged-in only; guest deep links resolve to the default.
     if (getIsForYouTagId(id)) return hasLoggedIn.value
     // Categories list both tabs' books, so they belong to both.
-    if (getBookCategoryTag(id)) return true
+    if (getCategoryTag(id)) return true
     // Staking sort and local histories are store-only entries.
     if (getIsStakingTagId(id) || getIsLocalHistoriesTagId(id)) return !isLibraryTab.value
     // CMS tags must carry the flag matching the current tab.
@@ -117,7 +123,7 @@ export function useStoreTags({
   const isPopularTagId = computed(() => tagId.value === BOOKSTORE_POPULAR_LIST_TYPE)
   const isBestsellingTagId = computed(() => tagId.value === BOOKSTORE_BESTSELLING_LIST_TYPE)
   const isForYouTagId = computed(() => getIsForYouTagId(tagId.value))
-  const activeCategoryTag = computed(() => getBookCategoryTag(tagId.value))
+  const activeCategoryTag = computed(() => getCategoryTag(tagId.value))
   // A genre page keeps its group's pill lit in the header.
   const headerTagId = computed(() => {
     const categoryTag = activeCategoryTag.value
@@ -200,10 +206,11 @@ export function useStoreTags({
     // Built-in list types (latest/free/drm-free) are mirrored as CMS tags so editors
     // control their ordering here, hence they surface through cmsTags like any other tag.
     const allCMSTags = getBookstoreCMSTagsFromCache(queryCache)
+    // Categories replace the genre shelves; behind the flag, nothing is retired.
+    const retiredShelfTagIds = isStoreCategoryEnabled.value ? RETIRED_SHELF_TAG_IDS : new Set<string>()
     const cmsTags = allCMSTags
       .filter((tag) => {
-        // Categories replace the genre shelves.
-        if (RETIRED_SHELF_TAG_IDS.has(tag.id)) return false
+        if (retiredShelfTagIds.has(tag.id)) return false
         // Always surface the active tag, even if it isn't flagged for this tab.
         if (tag.id === tagId.value) return true
         // Each tab only lists tags flagged for it (isForLibrary / isForStore).
@@ -217,10 +224,12 @@ export function useStoreTags({
 
     // Category pills take the place of the shelves they replace,
     // so they sit where editors had put the first of those shelves.
-    const categoryTags = [...BOOK_CATEGORY_GROUPS.map(group => group.slug), BOOK_CATEGORY_OTHER_SLUG]
-      .map(value => ({ label: getCategoryTagLabel(value), value }))
+    const categoryTags = isStoreCategoryEnabled.value
+      ? [...BOOK_CATEGORY_GROUPS.map(group => group.slug), BOOK_CATEGORY_OTHER_SLUG]
+          .map(value => ({ label: getCategoryTagLabel(value), value }))
+      : []
     const visibleTagIds = new Set(cmsTags.map(tag => tag.value))
-    const firstRetiredShelf = allCMSTags.find(tag => RETIRED_SHELF_TAG_IDS.has(tag.id))
+    const firstRetiredShelf = allCMSTags.find(tag => retiredShelfTagIds.has(tag.id))
     const precedingCMSTag = firstRetiredShelf
       ? allCMSTags.slice(0, allCMSTags.indexOf(firstRetiredShelf)).reverse().find(tag => visibleTagIds.has(tag.id))
       : undefined
@@ -287,6 +296,7 @@ export function useStoreTags({
     tagId,
     headerTagId,
     activeCategoryTag,
+    isStoreCategoryEnabled,
     isDefaultTagId,
     isStakingTagId,
     isForYouTagId,

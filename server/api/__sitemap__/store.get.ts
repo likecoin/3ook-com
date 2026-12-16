@@ -1,4 +1,3 @@
-import { BOOK_CATEGORY_GROUPS, BOOK_CATEGORY_OTHER_SLUG, RETIRED_SHELF_TAG_IDS } from '~~/shared/constants/book-categories'
 import { SITEMAP_STORAGE_BASE } from '~~/shared/constants/server-cache'
 import { fetchCollectiveBookNFTs } from '~~/shared/utils/collective-indexer'
 import { normalizeNFTClassId } from '~~/shared/utils/index'
@@ -105,10 +104,7 @@ export default defineSitemapEventHandler(async (event) => {
     setHeader(event, 'Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400')
     const paths = [
       ...classIds.map(classId => `/store/${classId}`),
-      ...tagIds.filter(tagId => !RETIRED_SHELF_TAG_IDS.has(tagId)).map(tagId => `/store/${encodeURIComponent(tagId)}`),
-      // Genre pages are found through their group's chips, which skip the near-empty ones.
-      ...BOOK_CATEGORY_GROUPS.map(group => `/store/${group.slug}`),
-      `/store/${BOOK_CATEGORY_OTHER_SLUG}`,
+      ...tagIds.map(tagId => `/store/${encodeURIComponent(tagId)}`),
     ]
     return paths.flatMap(path => locales.map((locale) => {
       const localePath = locale.code === defaultLocale ? '' : `/${locale.code}`
