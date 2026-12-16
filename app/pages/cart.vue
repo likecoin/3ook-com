@@ -41,7 +41,7 @@
             'flex',
             'items-center',
             'justify-between',
-            { 'col-span-11': !isApp },
+            isApp ? 'col-span-12' : 'col-span-11',
           ]"
         >
           <span v-text="$t('book_list_header_item_label')" />
