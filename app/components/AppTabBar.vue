@@ -110,6 +110,7 @@ const getRouteBaseNameString = useRouteBaseNameString()
 const { getLabelGraphic } = useGraphicLabel()
 const { loggedIn: hasLoggedIn, user } = useUserSession()
 const { isApp } = useAppDetection()
+const { isStoreVisibleInApp } = useStoreInAppExperiment()
 const { likerPlusTier } = useSubscription()
 
 const rowElement = useTemplateRef<HTMLElement>('rowElement')
@@ -142,8 +143,9 @@ useResizeObserver(rowElement, updateIndicator)
 
 const menuItems = computed(() => {
   const routeName = getRouteBaseNameString()
-  // In app, the library replaces the store as the primary browse tab.
-  const isStoreHidden = isApp.value
+  // In the app, only the experiment's test group sees the store tab;
+  // for the rest, the library is the primary browse tab.
+  const isStoreHidden = !isStoreVisibleInApp.value
   return [
     ...(isStoreHidden
       ? []
@@ -188,7 +190,8 @@ const menuItems = computed(() => {
   })
 })
 
-// menuItems recomputes on every route change, and in app it also loses the store
-// tab, which reflows every position after it.
+// menuItems recomputes on every route change,
+// and it gains or loses the store tab as the experiment variant resolves,
+// which reflows every position after it.
 watch(menuItems, updateIndicator, { flush: 'post' })
 </script>

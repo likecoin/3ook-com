@@ -42,7 +42,7 @@
         />
         <template v-if="isLibrary">
           <p
-            v-if="isApp"
+            v-if="!isStoreVisibleInApp"
             class="text-muted text-center"
             v-text="$t('library_no_search_results_discover_more_app')"
           />
@@ -117,7 +117,7 @@ const props = defineProps<{
 }>()
 
 const route = useRoute()
-const { isApp } = useAppDetection()
+const { isStoreVisibleInApp } = useStoreInAppExperiment()
 
 const isLibrary = computed(() => props.routeName === 'library')
 

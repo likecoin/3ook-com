@@ -8,7 +8,7 @@
       />
       <h1
         class="text-highlighted text-xl laptop:text-3xl font-bold"
-        v-text="$t('book_list_title')"
+        v-text="bookListCopy.title"
       />
     </header>
 
@@ -17,7 +17,7 @@
       class="w-full max-w-sm mx-auto"
       :ui="{ footer: 'flex justify-end' }"
     >
-      <p v-text="$t('book_list_please_login')" />
+      <p v-text="bookListCopy.loginPrompt" />
       <template #footer>
         <LoginButton />
       </template>
@@ -41,7 +41,7 @@
             'flex',
             'items-center',
             'justify-between',
-            { 'col-span-11': !isApp },
+            isApp ? 'col-span-12' : 'col-span-11',
           ]"
         >
           <span v-text="$t('book_list_header_item_label')" />
@@ -57,7 +57,7 @@
       </header>
 
       <p
-        v-if="hasMixedCheckoutGroups"
+        v-if="!isApp && hasMixedCheckoutGroups"
         class="py-2 text-sm text-muted"
         v-text="$t('book_list_mixed_product_type_hint')"
       />
@@ -88,17 +88,17 @@
           />
           <span
             class="font-semibold leading-none"
-            v-text="$t('book_list_loading_description')"
+            v-text="bookListCopy.loadingDescription"
           />
         </template>
         <template v-else>
           <UIcon
-            name="i-material-symbols-shopping-cart-outline-rounded"
+            :name="bookListCopy.listIcon"
             size="48"
           />
           <span
             class="font-semibold leading-none"
-            v-text="$t('book_list_empty_description')"
+            v-text="bookListCopy.emptyDescription"
           />
         </template>
         <UButton
@@ -134,11 +134,12 @@ const bookPurchaseSessionAPI = useBookPurchaseSessionAPI()
 const { getAnalyticsParameters } = useAnalytics()
 const { getCheckoutCurrency } = usePaymentCurrency()
 const { isApp } = useAppDetection()
+const bookListCopy = useBookListCopy()
 // The surface that led here, snapshotted before the redirect to Stripe.
 const entryLinkTagProperties = useEntryLinkTagProperties()
 
-const pageTitle = computed(() => $t('book_list_title'))
-const pageDescription = computed(() => $t('book_list_description'))
+const pageTitle = computed(() => bookListCopy.value.title)
+const pageDescription = computed(() => bookListCopy.value.description)
 const canonicalURL = computed(() => `${runtimeConfig.public.baseURL}${route.path}`)
 
 useHead({
@@ -215,7 +216,7 @@ async function handleBookListItemRemove({ nftClassId, priceIndex }: BookListItem
   }
   catch (error) {
     await handleError(error, {
-      title: $t('error_book_list_remove'),
+      title: bookListCopy.value.removeErrorTitle,
       logPrefix: 'book_list_remove',
     })
   }
@@ -293,7 +294,7 @@ async function fetchBookList() {
   }
   catch (error) {
     await handleError(error, {
-      title: $t('error_book_list_load'),
+      title: bookListCopy.value.loadErrorTitle,
       logPrefix: 'book_list_load',
     })
   }

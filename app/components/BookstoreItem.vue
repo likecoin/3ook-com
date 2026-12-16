@@ -90,13 +90,19 @@
       </div>
     </div>
 
-    <!-- Price info for store mode -->
+    <!--
+      Price info for store mode. The app shows no price, free included,
+      and keeps the row one line tall so the cards in a grid row stay level.
+    -->
     <div
       v-if="!isPriceHidden || isPlusReadingIconVisible"
-      class="flex items-end justify-between mt-[0.5lh] text-highlighted"
+      :class="[
+        'flex items-end justify-between mt-[0.5lh] text-highlighted',
+        { 'h-lh': isApp },
+      ]"
     >
       <div
-        v-if="!isPriceHidden && !isLibrary && (!isApp || price === 0)"
+        v-if="!isPriceHidden && !isLibrary && !isApp"
         class="flex flex-col min-w-0"
       >
         <div class="flex items-center h-lh">
