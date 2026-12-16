@@ -7,6 +7,7 @@ import {
   respondWithBookstoreAPI,
 } from '~~/server/utils/bookstore'
 import { StoreProductsQuerySchema } from '~~/server/schemas/store'
+import { getBookCategoryTag } from '~~/shared/constants/book-categories'
 import { checkIsEVMAddress } from '~~/shared/utils'
 import {
   BOOKSTORE_BESTSELLING_LIST_TYPE,
@@ -43,6 +44,15 @@ export default defineEventHandler(async (event) => {
       event,
       opts => fetchBookstorePopularListing(BUILT_IN_LIST_PATHS[BOOKSTORE_POPULAR_LIST_TYPE], { ...opts, filter: BOOKSTORE_FREE_LIST_TYPE }),
       RANKED_LIST_RESPOND_OPTIONS,
+    )
+  }
+  // Categories own their slugs, so they are checked before the CMS tag of the same id.
+  const categoryTag = getBookCategoryTag(tag)
+  if (categoryTag) {
+    return respondWithBookstoreAPI(
+      event,
+      opts => fetchBookCategoryListing(categoryTag, opts),
+      { validateCursor: checkIsAirtableOffset },
     )
   }
   if (isBookstoreBuiltInListType(tag)) {

@@ -59,10 +59,10 @@ interface NFTBookPopularListResponse {
   nextKey?: string | null
 }
 
-interface BookstoreListingFetchOptions {
+export interface BookstoreListingFetchOptions {
   pageSize?: number
   // Pagination cursor: numeric offset for /cms/list, timestamp key for /list*,
-  // class id for /list/popular.
+  // class id for /list/popular, Airtable offset for categories.
   nextKey?: string
   // When true, restricts results to Plus-reading titles via the upstream `library` flag.
   isLibrary?: boolean
