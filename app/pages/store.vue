@@ -78,7 +78,7 @@
           </Transition>
 
           <PillButtonGroup
-            :model-value="tagId"
+            :model-value="headerTagId"
             :items="allTagItems"
             :aria-label="$t('store_tag_more_categories_label')"
             :is-loading="!hasFetchedCMSTags"
@@ -174,6 +174,7 @@ const isHeaderSticky = computed(() => isListingRoute.value && !storeEntity.value
 // product pages keep ?tag= as context and drop their query on tag navigation.
 const {
   tagId,
+  headerTagId,
   isDefaultTagId,
   getIsLocalHistoriesTagId,
   allTagItems,

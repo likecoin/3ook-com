@@ -10,8 +10,10 @@ const PaginationFields = {
 
 // Library tab passes `library=1` to restrict listings/genre to Plus-reading titles;
 // search lists them first instead.
+const QueryFlagSchema = v.optional(v.union([v.string(), v.array(v.string())]))
+
 const LibraryFilterField = {
-  library: v.optional(v.union([v.string(), v.array(v.string())])),
+  library: QueryFlagSchema,
 }
 
 export const StoreStakingBooksQuerySchema = v.object({
@@ -28,6 +30,7 @@ export const StoreProductsQuerySchema = v.object({
     v.optional(v.union([v.string(), v.array(v.string())])),
     v.transform(val => (Array.isArray(val) ? val[0] : val)),
   ),
+  category: QueryFlagSchema,
   ...PaginationFields,
   ...LibraryFilterField,
 })

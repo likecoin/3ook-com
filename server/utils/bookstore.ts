@@ -59,10 +59,10 @@ interface NFTBookPopularListResponse {
   nextKey?: string | null
 }
 
-interface BookstoreListingFetchOptions {
+export interface BookstoreListingFetchOptions {
   pageSize?: number
   // Pagination cursor: numeric offset for /cms/list, timestamp key for /list*,
-  // class id for /list/popular.
+  // class id for /list/popular, Airtable offset for categories.
   nextKey?: string
   // When true, restricts results to Plus-reading titles via the upstream `library` flag.
   isLibrary?: boolean
@@ -229,9 +229,14 @@ export async function fetchBookstorePopularListing(
   }
 }
 
+// Parse a `<name>=1` query flag, such as `library=1` or `category=1`.
+export function parseQueryFlag(value: string | string[] | undefined): boolean {
+  return (Array.isArray(value) ? value[0] : value) === '1'
+}
+
 // Parse the `library=1` query flag shared by the store listing endpoints.
 export function parseIsLibraryQuery(library: string | string[] | undefined): boolean {
-  return (Array.isArray(library) ? library[0] : library) === '1'
+  return parseQueryFlag(library)
 }
 
 // Parse a raw `limit` query value into a valid page size. An invalid/missing/empty
