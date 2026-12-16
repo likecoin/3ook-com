@@ -1,5 +1,4 @@
 export interface ProductActionButtonsProps {
-  isLibrary: boolean
   isUserBookOwner: boolean
   isCheckoutVisible: boolean
   checkoutButtonProps: {

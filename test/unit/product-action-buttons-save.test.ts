@@ -12,7 +12,6 @@ const CHECKOUT_LABEL = 'Buy'
 
 function getProps(overrides: Partial<ProductActionButtonsProps> = {}): ProductActionButtonsProps {
   return {
-    isLibrary: false,
     isUserBookOwner: false,
     isCheckoutVisible: false,
     checkoutButtonProps: { variant: 'solid', label: CHECKOUT_LABEL },

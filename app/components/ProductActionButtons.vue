@@ -43,10 +43,10 @@
       </UTooltip>
     </UFieldGroup>
 
-    <!-- [閱讀] for owners; otherwise [借閱][試閱][♡] side by side in the store, stacked in the library -->
+    <!-- [閱讀] for owners; otherwise [借閱][試閱][♡] side by side, with [借閱] the widest -->
     <div
       v-if="isUserBookOwner || isPlusReadingCtaVisible || isPreviewCtaVisible || isSaveShown"
-      :class="['flex', { 'flex-col': isLibrary }, gapClass]"
+      :class="['flex', gapClass]"
     >
       <UButton
         v-if="isUserBookOwner"

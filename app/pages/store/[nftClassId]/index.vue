@@ -891,7 +891,6 @@ const plusReadingCTAIcon = computed(() =>
 )
 
 const productActionButtonProps = computed<ProductActionButtonsProps>(() => ({
-  isLibrary: isLibrary.value,
   isUserBookOwner: isUserBookOwner.value,
   isCheckoutVisible: isCheckoutVisible.value,
   checkoutButtonProps: checkoutButtonProps.value,
