@@ -8,9 +8,11 @@ const { mockState } = vi.hoisted(() => ({
     query: {} as Record<string, string>,
     currency: 'usd',
     merchPricingItem: undefined as Record<string, unknown> | undefined,
+    isApp: false,
   },
 }))
 
+mockNuxtImport('useAppDetection', () => () => ({ isApp: computed(() => mockState.isApp) }))
 mockNuxtImport('usePaymentCurrency', () => () => ({ displayCurrency: computed(() => mockState.currency) }))
 mockNuxtImport('usePublisherSubdomainLikerId', () => () => mockState.subdomainLikerId)
 mockNuxtImport('useRouteQuery', () => () => (key: string) => mockState.query[key] || '')
@@ -54,6 +56,7 @@ beforeEach(() => {
   mockState.currency = 'usd'
   setUser(null)
   mockState.merchPricingItem = undefined
+  mockState.isApp = false
 })
 
 // Mocking useUserSession would also break the i18n plugin, so seed its state.
@@ -124,6 +127,16 @@ describe('BookstoreItem', () => {
     expect(wrapper.text()).toContain('US$7.99')
     expect(wrapper.find('.line-through').exists()).toBe(false)
     expect(getPlusRowClasses(wrapper)).not.toContain('-order-1')
+  })
+
+  it('shows a free book its price on the web and none in the app', async () => {
+    const props = { nftClassId: NFT_CLASS_ID, price: 0, shouldShowPlusReadingIcon: true }
+    const web = await mountSuspended(BookstoreItem, { props })
+    expect(web.text()).toContain('免費')
+
+    mockState.isApp = true
+    const app = await mountSuspended(BookstoreItem, { props })
+    expect(app.text()).not.toContain('免費')
   })
 
   it('hides the price when asked to', async () => {

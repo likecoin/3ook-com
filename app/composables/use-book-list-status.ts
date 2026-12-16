@@ -24,6 +24,7 @@ export function useBookListStatus(options: BookListStatusOptions) {
   const { loggedIn: hasLoggedIn } = useUserSession()
   const accountStore = useAccountStore()
   const bookListStore = useBookListStore()
+  const bookListCopy = useBookListCopy()
 
   const isInBookList = ref(false)
   const isCheckingBookList = ref(false)
@@ -39,10 +40,18 @@ export function useBookListStatus(options: BookListStatusOptions) {
 
     isCheckingBookList.value = true
     try {
-      isInBookList.value = await bookListStore.checkItemExists(
-        nftClassId.value,
-        priceIndex.value,
-      )
+      // The edition can change mid-flight (e.g. the variant resolves after mount),
+      // and the skipped re-check would leave a stale result,
+      // so loop until it settles.
+      while (true) {
+        const checkedClassId = nftClassId.value
+        const checkedPriceIndex = priceIndex.value
+        const isInList = await bookListStore.checkItemExists(checkedClassId, checkedPriceIndex)
+        if (checkedClassId === nftClassId.value && checkedPriceIndex === priceIndex.value) {
+          isInBookList.value = isInList
+          break
+        }
+      }
     }
     catch (error) {
       // Silent error
@@ -80,22 +89,23 @@ export function useBookListStatus(options: BookListStatusOptions) {
         )
         isInBookList.value = false
         toast.add({
-          title: $t('book_list_item_removed_toast_description'),
+          title: bookListCopy.value.removedToast,
           description: bookName.value,
-          icon: 'i-material-symbols-remove-shopping-cart-rounded',
+          icon: bookListCopy.value.removedIcon,
           color: 'secondary',
         })
       }
       catch (error) {
         await handleError(error, {
-          title: $t('error_book_list_remove'),
+          title: bookListCopy.value.removeErrorTitle,
           logPrefix: 'product_page_book_list_remove',
         })
       }
     }
     else {
-      // UI copy says "add to cart", but the event stays `add_to_wishlist`:
-      // `add_to_cart` maps to Meta's AddToCart, reserved for real checkout intent.
+      // The web says "add to cart" and the app "save to list",
+      // but the event stays `add_to_wishlist`:
+      // `add_to_cart` maps to Meta's AddToCart, reserved for checkout.
       useLogEvent('add_to_wishlist', getLogPayload())
       try {
         await bookListStore.addItem(
@@ -104,9 +114,9 @@ export function useBookListStatus(options: BookListStatusOptions) {
         )
         isInBookList.value = true
         toast.add({
-          title: $t('book_list_item_added_toast_description'),
+          title: bookListCopy.value.addedToast,
           description: bookName.value,
-          icon: 'i-material-symbols-shopping-cart-rounded',
+          icon: bookListCopy.value.savedIcon,
           color: 'success',
           actions: [
             {
@@ -121,7 +131,7 @@ export function useBookListStatus(options: BookListStatusOptions) {
       }
       catch (error) {
         await handleError(error, {
-          title: $t('error_book_list_add'),
+          title: bookListCopy.value.addErrorTitle,
           logPrefix: 'product_page_book_list_add',
         })
       }

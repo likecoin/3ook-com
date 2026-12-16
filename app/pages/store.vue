@@ -90,12 +90,12 @@
 
           <UTooltip
             v-if="!isLibraryTab"
-            :text="$t('book_list_title')"
+            :text="bookListCopy.title"
           >
             <UButton
               class="rounded-full p-1"
-              icon="i-material-symbols-shopping-cart-outline-rounded"
-              :aria-label="$t('book_list_title')"
+              :icon="bookListCopy.listIcon"
+              :aria-label="bookListCopy.title"
               :to="localeRoute({ name: 'cart' })"
               color="neutral"
               size="lg"
@@ -132,6 +132,7 @@ const { public: { baseURL } } = useRuntimeConfig()
 const getRouteBaseNameString = useRouteBaseNameString()
 const queryCache = useQueryCache()
 const { isApp } = useAppDetection()
+const bookListCopy = useBookListCopy()
 const { handleError } = useErrorHandler()
 const isOnline = useOnline()
 const { dismissStoreIntroBanner } = useStoreIntroBanner()

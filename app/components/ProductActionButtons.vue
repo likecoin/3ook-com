@@ -43,10 +43,10 @@
       </UTooltip>
     </UFieldGroup>
 
-    <!-- [閱讀] for owners; otherwise [借閱][試閱] side by side in the store, stacked in the library -->
+    <!-- [閱讀] for owners; otherwise [借閱][試閱][♡] side by side, with [借閱] the widest -->
     <div
-      v-if="isUserBookOwner || isPlusReadingCtaVisible || isPreviewCtaVisible"
-      :class="['flex', { 'flex-col': isLibrary }, gapClass]"
+      v-if="isUserBookOwner || isPlusReadingCtaVisible || isPreviewCtaVisible || isSaveShown"
+      :class="['flex', gapClass]"
     >
       <UButton
         v-if="isUserBookOwner"
@@ -74,6 +74,35 @@
         :size="size"
         @click="emit('preview')"
       />
+      <template v-if="isSaveShown">
+        <UTooltip
+          v-if="isSaveIconOnly"
+          :text="bookListButtonProps.label"
+        >
+          <UButton
+            variant="outline"
+            color="primary"
+            :icon="bookListButtonProps.icon"
+            :aria-label="bookListButtonProps.label"
+            :loading="isBookListLoading"
+            :disabled="bookListButtonProps.isDisabled"
+            :size="size"
+            @click="emit('bookList')"
+          />
+        </UTooltip>
+        <UButton
+          v-else
+          class="flex-1 justify-center"
+          variant="outline"
+          color="primary"
+          :icon="bookListButtonProps.icon"
+          :label="bookListButtonProps.label"
+          :loading="isBookListLoading"
+          :disabled="bookListButtonProps.isDisabled"
+          :size="size"
+          @click="emit('bookList')"
+        />
+      </template>
     </div>
   </div>
 </template>
@@ -95,4 +124,9 @@ const emit = defineEmits<{
 const { t: $t } = useI18n()
 
 const gapClass = computed(() => (props.size === 'xl' ? 'gap-3' : 'gap-2'))
+// One list control per page: the checkout group's cart button wins over Save.
+const isSaveShown = computed(() =>
+  props.isSaveCtaVisible && !(props.isCheckoutVisible && props.isCartCtaVisible),
+)
+const isSaveIconOnly = computed(() => props.isPlusReadingCtaVisible || props.isPreviewCtaVisible)
 </script>
