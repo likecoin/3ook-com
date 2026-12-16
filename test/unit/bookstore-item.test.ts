@@ -132,11 +132,11 @@ describe('BookstoreItem', () => {
   it('shows a free book its price on the web and none in the app', async () => {
     const props = { nftClassId: NFT_CLASS_ID, price: 0, shouldShowPlusReadingIcon: true }
     const web = await mountSuspended(BookstoreItem, { props })
-    expect(web.text()).toContain('Free')
+    expect(web.text()).toContain('免費')
 
     mockState.isApp = true
     const app = await mountSuspended(BookstoreItem, { props })
-    expect(app.text()).not.toContain('Free')
+    expect(app.text()).not.toContain('免費')
   })
 
   it('hides the price when asked to', async () => {
