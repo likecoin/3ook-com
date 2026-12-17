@@ -52,8 +52,7 @@ export default defineEventHandler(async (event) => {
   if (categoryTag) {
     return respondWithBookstoreAPI(
       event,
-      opts => fetchBookCategoryListing(categoryTag, opts),
-      { validateCursor: checkIsAirtableOffset },
+      opts => fetchBookstoreCategoryListing(categoryTag, opts),
     )
   }
   if (isBookstoreBuiltInListType(tag)) {

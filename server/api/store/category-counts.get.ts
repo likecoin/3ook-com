@@ -1,11 +1,11 @@
-// Counts walk the whole table, so share one result per instance for a day.
+// Each call counts every genre upstream, so share one result per instance for an hour.
 const fetchCachedGenreCounts = defineCachedFunction(
-  () => fetchAirtableCMSGenreCounts(),
+  () => fetchBookstoreGenreCounts(),
   {
     name: 'store-genre-counts',
     group: 'store',
     swr: true,
-    maxAge: 86400, // seconds
+    maxAge: 3600, // seconds
     getKey: () => 'all',
   },
 )
@@ -17,6 +17,7 @@ export default defineEventHandler(async (event) => {
     return { counts }
   }
   catch (error) {
-    throw createAirtableListingError(error)
+    console.error(error)
+    throw createError({ statusCode: 500, statusMessage: 'UNEXPECTED_ERROR' })
   }
 })

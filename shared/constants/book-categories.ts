@@ -125,8 +125,10 @@ export function getGenreBySlug(group: BookCategoryGroup, slug: string): BookCate
   return group.genres.find(genre => getGenreSlug(genre) === slug)
 }
 
-// Books with no genre still need a tab, so they are listed together here.
+// The publish form's catch-all genre gets its own tab. Books with no genre
+// at all can't be listed: Firestore can't query a missing field.
 export const BOOK_CATEGORY_OTHER_SLUG = 'other'
+const BOOK_CATEGORY_OTHER_GENRE = 'Other'
 
 // Editors rank books inside a category through CMS tags: a book on one of the
 // category's pick tags is listed first, in the tag's order. `picks-<group>` is
@@ -175,7 +177,7 @@ export type BookCategoryTag =
 // A genre named like its group (fiction) resolves to the group.
 export function getBookCategoryTag(tagId: string): BookCategoryTag | undefined {
   if (!tagId) return undefined
-  if (tagId === BOOK_CATEGORY_OTHER_SLUG) return { kind: 'other', slug: tagId, genres: [] }
+  if (tagId === BOOK_CATEGORY_OTHER_SLUG) return { kind: 'other', slug: tagId, genres: [BOOK_CATEGORY_OTHER_GENRE] }
   const group = getBookCategoryGroupBySlug(tagId)
   if (group) return { kind: 'group', slug: tagId, group, genres: group.genres }
   for (const genreGroup of BOOK_CATEGORY_GROUPS) {

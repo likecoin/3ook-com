@@ -1,6 +1,7 @@
 import type { H3Event } from 'h3'
 import { FetchError } from 'ofetch'
 import { getLikeCoinAPIFetch } from '~~/shared/utils/api'
+import { getBookCategoryPickTagIdsForTag, type BookCategoryTag } from '~~/shared/constants/book-categories'
 import { BOOKSTORE_API_BASE_PATH, MAX_BOOKSTORE_PAGE_SIZE, type BOOKSTORE_FREE_LIST_TYPE, type BookstoreBuiltInListType, getBookEntityName } from '~~/shared/utils/bookstore'
 import { filterMeaningfulKeywords } from '~~/shared/utils/recommendation'
 
@@ -10,6 +11,14 @@ export const BUILT_IN_LIST_PATHS: Record<BookstoreBuiltInListType, string> = {
   'drm-free': `${BOOKSTORE_API_BASE_PATH}/list/drm-free`,
   'popular': `${BOOKSTORE_API_BASE_PATH}/list/popular`,
   'bestselling': `${BOOKSTORE_API_BASE_PATH}/list/bestselling`,
+}
+
+const BOOK_CATEGORY_LIST_PATH = `${BOOKSTORE_API_BASE_PATH}/list/genre`
+
+export async function fetchBookstoreGenreCounts(): Promise<Record<string, number>> {
+  const fetch = getLikeCoinAPIFetch()
+  const { counts } = await fetch<{ counts: Record<string, number> }>(`${BOOK_CATEGORY_LIST_PATH}/counts`)
+  return counts
 }
 
 interface NFTBookPrice {
@@ -61,8 +70,8 @@ interface NFTBookPopularListResponse {
 
 export interface BookstoreListingFetchOptions {
   pageSize?: number
-  // Pagination cursor: numeric offset for /cms/list, timestamp key for /list*,
-  // class id for /list/popular, Airtable offset for categories.
+  // Pagination cursor: numeric offset for /cms/list, timestamp key for /list*
+  // (categories included), class id for /list/popular.
   nextKey?: string
   // When true, restricts results to Plus-reading titles via the upstream `library` flag.
   isLibrary?: boolean
@@ -71,6 +80,12 @@ export interface BookstoreListingFetchOptions {
 // Only `/list` reads `keyword`, narrowing to books that carry it as an exact keyword.
 interface BookstoreBookListingFetchOptions extends BookstoreListingFetchOptions {
   keyword?: string
+}
+
+// Only `/list/genre` reads these; `pickTagIds` are the CMS tags whose books lead page 1.
+interface BookstoreGenreListingFetchOptions extends BookstoreListingFetchOptions {
+  genres?: ReadonlyArray<string>
+  pickTagIds?: ReadonlyArray<string>
 }
 
 // Kept off the shared options bag: only this listing narrows by filter, and a `filter` the
@@ -183,7 +198,9 @@ export async function fetchBookstoreBookListing(
     nextKey: key,
     isLibrary = false,
     keyword,
-  }: BookstoreBookListingFetchOptions = {},
+    genres,
+    pickTagIds,
+  }: BookstoreBookListingFetchOptions & BookstoreGenreListingFetchOptions = {},
 ): Promise<FetchBookstoreCMSProductsResponseData> {
   const fetch = getLikeCoinAPIFetch()
   const { list, nextKey } = await fetch<NFTBookListResponse>(path, {
@@ -192,6 +209,9 @@ export async function fetchBookstoreBookListing(
       key: key ? Number(key) : undefined,
       library: isLibrary ? '1' : undefined,
       keyword,
+      // Sent as repeated params, since a genre name can hold a comma.
+      genre: genres,
+      pick: pickTagIds,
     },
   })
   return {
@@ -199,6 +219,14 @@ export async function fetchBookstoreBookListing(
     offset: typeof nextKey === 'number' ? String(nextKey) : undefined,
     hasMore: typeof nextKey === 'number',
   }
+}
+
+export function fetchBookCategoryPage(tag: BookCategoryTag, opts: BookstoreListingFetchOptions) {
+  return fetchBookstoreBookListing(BOOK_CATEGORY_LIST_PATH, {
+    ...opts,
+    genres: tag.genres,
+    pickTagIds: getBookCategoryPickTagIdsForTag(tag),
+  })
 }
 
 // Kept separate from fetchBookstoreBookListing rather than merged behind a flag: that

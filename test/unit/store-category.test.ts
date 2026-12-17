@@ -7,18 +7,16 @@ import {
   getBookCategoryGroupBySlug,
   getGenreBySlug,
   getBookCategoryPickTagIds,
+  getBookCategoryPickTagIdsForTag,
   getBookCategoryTag,
   getGenreSlug,
   RETIRED_SHELF_REDIRECTS,
 } from '~~/shared/constants/book-categories'
-import {
-  fetchAirtableCMSGenreCounts,
-  fetchAirtableCMSPublicationsByGenres,
-  getFormulaForClassIds,
-  getFormulaForGenres,
-} from '~~/server/utils/airtable'
+import { fetchBookCategoryPage, fetchBookstoreGenreCounts } from '~~/server/utils/bookstore'
 
 const { mockFetch } = vi.hoisted(() => ({ mockFetch: vi.fn() }))
+
+vi.mock('~~/shared/utils/api', () => ({ getLikeCoinAPIFetch: () => mockFetch }))
 
 describe('BOOK_CATEGORY_GROUPS', () => {
   it('puts every genre in exactly one group', () => {
@@ -75,58 +73,41 @@ describe('getBookCategoryTag', () => {
   })
 })
 
-describe('getFormulaForGenres', () => {
-  it('keeps the single-genre formula for one genre', () => {
-    expect(getFormulaForGenres(['History'])).toBe('{Genre}="History"')
-  })
-
-  it('ORs several genres and strips quotes', () => {
-    expect(getFormulaForGenres(['Art', 'Mu"sic'])).toBe('OR({Genre}="Art", {Genre}="Music")')
-  })
-
-  it('matches books with no genre when given none', () => {
-    expect(getFormulaForGenres([])).toBe('NOT({Genre})')
-  })
-})
-
-describe('getFormulaForClassIds', () => {
-  it('matches class ids case-insensitively and drops anything else', () => {
-    expect(getFormulaForClassIds(['0xAB', 'x")'])).toBe('LOWER({ID})="0xab"')
-    expect(getFormulaForClassIds([])).toBe('FALSE()')
-  })
-})
-
-describe('Airtable category fetchers', () => {
+describe('category listing', () => {
   beforeEach(() => {
     mockFetch.mockReset()
-    vi.spyOn($fetch, 'create').mockReturnValue(mockFetch as unknown as typeof $fetch)
   })
 
-  it('narrows a group listing to the library', async () => {
-    mockFetch.mockResolvedValue({ records: [] })
-    await fetchAirtableCMSPublicationsByGenres(['Art', 'Music'], { isLibrary: true, pageSize: 20 })
-
-    const [, options] = mockFetch.mock.calls[0]!
-    expect(options.body).toMatchObject({
-      view: 'search',
+  it('asks for the genres and pick tags, paging on the timestamp key', async () => {
+    mockFetch.mockResolvedValue({ list: [{ classId: '0xa', name: 'Book' }], nextKey: 1000 })
+    const tag = getBookCategoryTag('arts-design')!
+    const result = await fetchBookCategoryPage(tag, {
+      nextKey: '2000',
+      isLibrary: true,
       pageSize: 20,
-      filterByFormula: 'AND({In Library}, OR({Genre}="Art", {Genre}="Music"))',
     })
+
+    expect(mockFetch).toHaveBeenCalledWith('/likernft/book/store/list/genre', {
+      query: expect.objectContaining({
+        genre: tag.genres,
+        pick: ['picks-arts-design'],
+        key: 2000,
+        library: '1',
+        limit: 20,
+      }),
+    })
+    expect(result).toMatchObject({ records: [{ classId: '0xa', title: 'Book' }], offset: '1000', hasMore: true })
   })
 
-  it('counts genres across every page, reading only the Genre field', async () => {
-    mockFetch
-      .mockResolvedValueOnce({
-        records: [{ fields: { Genre: 'Art' } }, { fields: { Genre: 'History' } }],
-        offset: 'itr/1',
-      })
-      .mockResolvedValueOnce({ records: [{ fields: { Genre: 'Art' } }, { fields: {} }] })
+  it('lists the Other genre under other, with no pick tags', () => {
+    const tag = getBookCategoryTag('other')!
+    expect(tag.genres).toEqual(['Other'])
+    expect(getBookCategoryPickTagIdsForTag(tag)).toEqual([])
+  })
 
-    const counts = await fetchAirtableCMSGenreCounts()
-
-    expect(counts).toEqual({ Art: 2, History: 1 })
-    expect(mockFetch).toHaveBeenCalledTimes(2)
-    expect(mockFetch.mock.calls[0]![1].body).toMatchObject({ fields: ['Genre'], offset: undefined })
-    expect(mockFetch.mock.calls[1]![1].body).toMatchObject({ offset: 'itr/1' })
+  it('reads genre counts from the API', async () => {
+    mockFetch.mockResolvedValue({ counts: { Art: 2, History: 1 } })
+    expect(await fetchBookstoreGenreCounts()).toEqual({ Art: 2, History: 1 })
+    expect(mockFetch).toHaveBeenCalledWith('/likernft/book/store/list/genre/counts')
   })
 })
