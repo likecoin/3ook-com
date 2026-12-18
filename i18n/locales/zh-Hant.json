@@ -568,6 +568,7 @@
   "error_modal_title": "錯誤",
   "error_network_error": "網絡錯誤，請重試。",
   "error_page_not_found": "找不到此頁",
+  "error_purchase_too_many_requests": "購買請求過於頻繁，請稍候片刻再試。",
   "error_reader_book_not_available_offline": "此書尚未離線儲存，請連接網絡後再試",
   "error_reader_book_temporarily_unavailable": "暫時未能開啟這本書，請稍後再試。如問題持續，請聯絡客服。",
   "error_reader_fetch_metadata_failed": "讀取書本元資料失敗",

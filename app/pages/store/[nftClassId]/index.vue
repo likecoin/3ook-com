@@ -1662,7 +1662,11 @@ async function handlePurchaseButtonClick() {
       nft_class_id: nftClassId.value,
       error_message: getErrorMessage(error),
     })
-    await handleError(error)
+    await handleError(error, {
+      customHandlerMap: {
+        429: { description: $t('error_purchase_too_many_requests') },
+      },
+    })
   }
   finally {
     // The external redirect resolves before the page unloads, so stay loading until then: a second click would start another checkout.
