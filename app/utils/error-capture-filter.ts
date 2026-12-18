@@ -100,6 +100,28 @@ export function getIsExpectedNotFoundError(error: unknown) {
   return isNuxtError(error) && error.statusCode === 404
 }
 
+// WeChat's in-app browser injects this bridge and calls it before it is ready;
+// our code never touches it.
+export const WEIXIN_BRIDGE_MISSING = '(evaluating \'window.weixinPostMessageHandlers'
+
+// Reown AppKit's wallet search leaves a failed api.web3modal.org fetch unhandled;
+// WebKit names the host when such a fetch drops on the network.
+export const WEB3MODAL_API_LOAD_FAILED_PATTERN = /^(?:TypeError: )?Load failed \(api\.web3modal\.org\)$/
+
+interface SentryEventLike {
+  exception?: {
+    values?: Array<{ type?: string, stacktrace?: { frames?: Array<{ function?: string }> } }>
+  }
+}
+
+// iOS WKWebView hosts throw this from native postMessage while posthog-js starts up;
+// the stack holds only third-party frames.
+export function getIsNativePostMessageAccessError(event: SentryEventLike) {
+  const exception = event.exception?.values?.at(-1)
+  if (exception?.type !== 'InvalidAccessError') return false
+  return exception.stacktrace?.frames?.at(-1)?.function === 'postMessage'
+}
+
 // Returns the message unchanged unless it is the epub-ts Range log, whose
 // trailing DOM offset is what splits one log across a dozen issues.
 export function normalizeCapturedExceptionMessage(message: string) {
