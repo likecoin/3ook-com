@@ -3,18 +3,16 @@
     v-if="chips.length > 1"
     :aria-label="$t('store_category_genre_nav_label')"
   >
-    <ul class="flex flex-wrap gap-2">
+    <ul class="flex flex-wrap max-phone:gap-1 gap-2">
       <li
         v-for="chip in chips"
         :key="chip.id"
       >
-        <UButton
+        <PillButton
           :label="chip.label"
           :to="chip.to"
+          :is-active="activeTagId === chip.id"
           size="sm"
-          :variant="activeTagId === chip.id ? 'solid' : 'subtle'"
-          color="neutral"
-          :ui="{ base: 'rounded-full' }"
           @click="handleClick(chip.id)"
         />
       </li>
