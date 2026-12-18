@@ -3,11 +3,14 @@ import {
   COINBASE_COOP_CHECK_LOG,
   EPUB_RANGE_LOG_PREFIX,
   getIsExpectedNotFoundError,
+  getIsNativePostMessageAccessError,
   METAMASK_REVOKE_PERMISSIONS_LOG,
   WALLET_CONNECT_IDB_TEARDOWN,
   WALLET_CONNECT_PROPOSAL_EXPIRED,
   IDB_UNKNOWN_ERROR_PATTERN,
   WALLET_TAB_INACTIVE_PATTERN,
+  WEB3MODAL_API_LOAD_FAILED_PATTERN,
+  WEIXIN_BRIDGE_MISSING,
 } from './app/utils/error-capture-filter'
 
 const sentryDsn = useRuntimeConfig().public.sentryDsn
@@ -37,10 +40,13 @@ if (sentryDsn) {
       EPUB_RANGE_LOG_PREFIX,
       IDB_UNKNOWN_ERROR_PATTERN,
       COINBASE_COOP_CHECK_LOG,
+      WEIXIN_BRIDGE_MISSING,
+      WEB3MODAL_API_LOAD_FAILED_PATTERN,
     ],
 
     beforeSend(event, hint) {
       if (getIsExpectedNotFoundError(hint.originalException)) return null
+      if (getIsNativePostMessageAccessError(event)) return null
       return event
     },
 
