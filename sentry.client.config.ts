@@ -3,6 +3,7 @@ import {
   COINBASE_COOP_CHECK_LOG,
   EPUB_RANGE_LOG_PREFIX,
   getIsExpectedNotFoundError,
+  getIsNativePostMessageAccessError,
   METAMASK_REVOKE_PERMISSIONS_LOG,
   WALLET_CONNECT_IDB_TEARDOWN,
   WALLET_CONNECT_PROPOSAL_EXPIRED,
@@ -45,6 +46,7 @@ if (sentryDsn) {
 
     beforeSend(event, hint) {
       if (getIsExpectedNotFoundError(hint.originalException)) return null
+      if (getIsNativePostMessageAccessError(event)) return null
       return event
     },
 
