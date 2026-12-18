@@ -49,6 +49,8 @@ export interface BookstoreCMSProductsQueryOptions {
   limit?: number
   ts?: number
   isLibrary?: boolean
+  // Lets the server read category slugs as categories while they sit behind a flag.
+  isCategoryEnabled?: boolean
 }
 
 function getBookstoreCMSProductsQuery(tagId: string, {
@@ -56,6 +58,7 @@ function getBookstoreCMSProductsQuery(tagId: string, {
   limit = MAX_BOOKSTORE_PAGE_SIZE,
   ts,
   isLibrary = false,
+  isCategoryEnabled = false,
 }: BookstoreCMSProductsQueryOptions = {}) {
   return {
     tag: tagId,
@@ -63,6 +66,7 @@ function getBookstoreCMSProductsQuery(tagId: string, {
     limit,
     ts,
     library: isLibrary ? '1' : undefined,
+    category: isCategoryEnabled ? '1' : undefined,
   }
 }
 
@@ -204,4 +208,10 @@ export function fetchBookstoreCMSTagById(tagId: string) {
 export function getEncryptedArweaveLinkAPIEndpoint() {
   const config = useRuntimeConfig()
   return `${config.public.likeCoinAPIEndpoint}/arweave/v2/link`
+}
+
+export function fetchBookstoreCategoryCounts({ isLibrary = false }: { isLibrary?: boolean } = {}) {
+  return apiFetch<{ counts: Record<string, number> }>('/store/category-counts', {
+    query: { library: isLibrary ? '1' : undefined },
+  })
 }

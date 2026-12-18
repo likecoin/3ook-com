@@ -61,3 +61,147 @@ const GENRE_TO_I18N_MAP = new Map<string, string>(
 export function getGenreI18nKey(genre: string): string | undefined {
   return GENRE_TO_I18N_MAP.get(genre)
 }
+
+export type BookCategoryGenre = typeof BOOK_CATEGORIES[number]['value']
+
+// Browse folds the 54 genres into a few groups, so each has enough books to browse.
+// Listed by size, which is the order the directory and the homepage strip show them in.
+export const BOOK_CATEGORY_GROUPS = [
+  { slug: 'fiction', genres: ['Fiction', 'Comics & Graphic Novels', 'Humor'] },
+  { slug: 'society-politics', genres: ['Social Science', 'Political Science', 'Law', 'True Crime'] },
+  { slug: 'history-biography', genres: ['History', 'Biography & Autobiography'] },
+  { slug: 'mind-growth', genres: ['Self-Help', 'Psychology', 'Family & Relationships', 'Mind, Body, Spirit'] },
+  { slug: 'religion-philosophy', genres: ['Religion', 'Bibles', 'Philosophy'] },
+  { slug: 'literature', genres: ['Literary Collections', 'Literary Criticism', 'Poetry', 'Drama'] },
+  { slug: 'business', genres: ['Business & Economics'] },
+  {
+    slug: 'lifestyle-travel',
+    genres: [
+      'Travel',
+      'Sports & Recreation',
+      'Health & Fitness',
+      'Cooking',
+      'House & Home',
+      'Gardening',
+      'Pets',
+      'Transportation',
+      'Crafts & Hobbies',
+      'Games & Activities',
+    ],
+  },
+  { slug: 'children-teens', genres: ['Juvenile Fiction', 'Juvenile Nonfiction', 'Young Adult Fiction', 'Young Adult Nonfiction'] },
+  { slug: 'language-education', genres: ['Language Study', 'Language Arts & Disciplines', 'Education', 'Study Aids', 'Reference'] },
+  {
+    slug: 'science-technology',
+    genres: ['Science', 'Technology & Engineering', 'Medical', 'Nature', 'Computers', 'Mathematics'],
+  },
+  {
+    slug: 'arts-design',
+    genres: ['Art', 'Music', 'Architecture', 'Photography', 'Design', 'Performing Arts', 'Antiques & Collectibles'],
+  },
+] as const satisfies ReadonlyArray<{ slug: string, genres: ReadonlyArray<BookCategoryGenre> }>
+
+export type BookCategoryGroup = typeof BOOK_CATEGORY_GROUPS[number]
+export type BookCategoryGroupSlug = BookCategoryGroup['slug']
+
+export function getBookCategoryGroupI18nKey(slug: BookCategoryGroupSlug): string {
+  return `book_category_group.${slug.replaceAll('-', '_')}`
+}
+
+export function getBookCategoryGroupBySlug(slug: string): BookCategoryGroup | undefined {
+  return BOOK_CATEGORY_GROUPS.find(group => group.slug === slug)
+}
+
+export function getBookCategoryGroupByGenre(genre: string): BookCategoryGroup | undefined {
+  return BOOK_CATEGORY_GROUPS.find(group => (group.genres as ReadonlyArray<string>).includes(genre))
+}
+
+// URL-safe genre slug, e.g. 'Mind, Body, Spirit' → 'mind-body-spirit'.
+export function getGenreSlug(genre: string): string {
+  return genre.toLowerCase().replaceAll('&', 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+}
+
+export function getGenreBySlug(group: BookCategoryGroup, slug: string): BookCategoryGenre | undefined {
+  return group.genres.find(genre => getGenreSlug(genre) === slug)
+}
+
+// The publish form's catch-all genre gets its own tab. Books with no genre
+// at all can't be listed: Firestore can't query a missing field.
+export const BOOK_CATEGORY_OTHER_SLUG = 'other'
+export const BOOK_CATEGORY_OTHER_GENRE = 'Other'
+
+// Editors rank books inside a category through CMS tags: a book on one of the
+// category's pick tags is listed first, in the tag's order. `picks-<group>` is
+// the dedicated tag; the retired shelves keep their curation working meanwhile.
+const LEGACY_SHELF_PICK_TAG_IDS: Partial<Record<BookCategoryGroupSlug, string[]>> = {
+  'fiction': ['popular-literature'],
+  'society-politics': ['social-and-culture', 'humanity-social-science', 'society'],
+  'mind-growth': ['personal-growth'],
+  'religion-philosophy': ['christianity'],
+  'literature': ['literature'],
+  'business': ['business'],
+  'lifestyle-travel': ['life-style'],
+  'children-teens': ['children-books'],
+  'science-technology': ['general-knowledge'],
+}
+
+export function getBookCategoryPickTagIds(slug: BookCategoryGroupSlug): string[] {
+  return [`picks-${slug}`, ...(LEGACY_SHELF_PICK_TAG_IDS[slug] || [])]
+}
+
+// Curated shelves the categories replace, each sent to its closest category.
+// Shelves that share a category slug (literature, business) need no redirect.
+export const RETIRED_SHELF_REDIRECTS: Record<string, BookCategoryGroupSlug> = {
+  'popular-literature': 'fiction',
+  'social-and-culture': 'society-politics',
+  'humanity-social-science': 'society-politics',
+  'society': 'society-politics',
+  'personal-growth': 'mind-growth',
+  'life-style': 'lifestyle-travel',
+  'children-books': 'children-teens',
+  'general-knowledge': 'science-technology',
+}
+
+// Old shelves that neither redirect nor share their category's slug keep their own
+// page, reached from the category's chips rather than the pill bar.
+export function getBookCategoryShelfTagIds(slug: BookCategoryGroupSlug): string[] {
+  return (LEGACY_SHELF_PICK_TAG_IDS[slug] || [])
+    .filter(tagId => !RETIRED_SHELF_REDIRECTS[tagId] && tagId !== slug)
+}
+
+export function getBookCategoryGroupByShelfTagId(tagId: string): BookCategoryGroup | undefined {
+  return BOOK_CATEGORY_GROUPS.find(group => getBookCategoryShelfTagIds(group.slug).includes(tagId))
+}
+
+// CMS tags the pill bar hides, since a category pill or chip now leads to them.
+// A CMS tag editors place in the tag list to mark where the category pills go;
+// it never shows as a pill itself.
+export const BOOK_CATEGORY_PILLS_PLACEHOLDER_TAG_ID = '-categories'
+
+export const PILL_BAR_HIDDEN_TAG_IDS: ReadonlySet<string> = new Set([
+  ...Object.values(LEGACY_SHELF_PICK_TAG_IDS).flat(),
+  ...BOOK_CATEGORY_GROUPS.map(group => group.slug),
+])
+
+export type BookCategoryTag =
+  | { kind: 'group', slug: string, group: BookCategoryGroup, genres: ReadonlyArray<string> }
+  | { kind: 'genre', slug: string, group: BookCategoryGroup, genre: BookCategoryGenre, genres: ReadonlyArray<string> }
+  | { kind: 'other', slug: string, genres: ReadonlyArray<string> }
+
+// Listing tags that are categories: a group, one of its genres, or `other`.
+// A genre named like its group (fiction) resolves to the group.
+export function getBookCategoryTag(tagId: string): BookCategoryTag | undefined {
+  if (!tagId) return undefined
+  if (tagId === BOOK_CATEGORY_OTHER_SLUG) return { kind: 'other', slug: tagId, genres: [BOOK_CATEGORY_OTHER_GENRE] }
+  const group = getBookCategoryGroupBySlug(tagId)
+  if (group) return { kind: 'group', slug: tagId, group, genres: group.genres }
+  for (const genreGroup of BOOK_CATEGORY_GROUPS) {
+    const genre = getGenreBySlug(genreGroup, tagId)
+    if (genre) return { kind: 'genre', slug: tagId, group: genreGroup, genre, genres: [genre] }
+  }
+  return undefined
+}
+
+export function getBookCategoryPickTagIdsForTag(tag: BookCategoryTag): string[] {
+  return tag.kind === 'other' ? [] : getBookCategoryPickTagIds(tag.group.slug)
+}
