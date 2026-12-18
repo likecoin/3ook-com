@@ -1,6 +1,6 @@
 <template>
   <nav
-    v-if="genres.length > 1"
+    v-if="genres.length > 0"
     :aria-label="$t('store_category_genre_nav_label')"
   >
     <ul class="flex flex-wrap gap-2">
