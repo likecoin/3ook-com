@@ -6,6 +6,7 @@ import {
   getIsLocalhostHostname,
   getStableExceptionFingerprint,
   normalizeCapturedExceptionMessage,
+  WEB3MODAL_API_LOAD_FAILED_PATTERN,
   WEIXIN_BRIDGE_MISSING,
 } from '~/utils/error-capture-filter'
 
@@ -155,6 +156,24 @@ describe('WEIXIN_BRIDGE_MISSING', () => {
   it('keeps other undefined lookups', () => {
     const message = 'TypeError: undefined is not an object (evaluating \'window.webkit.messageHandlers.postMessage\')'
     expect(message.includes(WEIXIN_BRIDGE_MISSING)).toBe(false)
+  })
+})
+
+describe('WEB3MODAL_API_LOAD_FAILED_PATTERN', () => {
+  it.each([
+    'Load failed (api.web3modal.org)',
+    'TypeError: Load failed (api.web3modal.org)',
+  ])('matches %s', (message) => {
+    expect(WEB3MODAL_API_LOAD_FAILED_PATTERN.test(message)).toBe(true)
+  })
+
+  it.each([
+    'TypeError: Load failed',
+    'TypeError: Load failed (api.3ook.com)',
+    'TypeError: Load failed (rpc.walletconnect.org)',
+    '[GET] "https://api.web3modal.org/getWallets": <no response> Load failed',
+  ])('keeps %s', (message) => {
+    expect(WEB3MODAL_API_LOAD_FAILED_PATTERN.test(message)).toBe(false)
   })
 })
 
