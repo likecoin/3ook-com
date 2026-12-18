@@ -4,6 +4,7 @@ import {
   getIsExpectedNotFoundError,
   getIsIgnoredCapturedException,
   getIsLocalhostHostname,
+  getIsNativePostMessageAccessError,
   getStableExceptionFingerprint,
   normalizeCapturedExceptionMessage,
   WEB3MODAL_API_LOAD_FAILED_PATTERN,
@@ -174,6 +175,35 @@ describe('WEB3MODAL_API_LOAD_FAILED_PATTERN', () => {
     '[GET] "https://api.web3modal.org/getWallets": <no response> Load failed',
   ])('keeps %s', (message) => {
     expect(WEB3MODAL_API_LOAD_FAILED_PATTERN.test(message)).toBe(false)
+  })
+})
+
+describe('getIsNativePostMessageAccessError', () => {
+  function createEvent(type: string, topFunction: string) {
+    return {
+      exception: {
+        values: [{
+          type,
+          stacktrace: { frames: [{ function: 'o.load' }, { function: topFunction }] },
+        }],
+      },
+    }
+  }
+
+  it('drops InvalidAccessError thrown by native postMessage', () => {
+    expect(getIsNativePostMessageAccessError(createEvent('InvalidAccessError', 'postMessage'))).toBe(true)
+  })
+
+  it.each([
+    ['InvalidAccessError', 'subtle.importKey'],
+    ['TypeError', 'postMessage'],
+    ['DataCloneError', 'postMessage'],
+  ])('keeps %s thrown by %s', (type, topFunction) => {
+    expect(getIsNativePostMessageAccessError(createEvent(type, topFunction))).toBe(false)
+  })
+
+  it('keeps an event without exception', () => {
+    expect(getIsNativePostMessageAccessError({})).toBe(false)
   })
 })
 
