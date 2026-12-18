@@ -1,3 +1,5 @@
+import { StoreCategoryCountsQuerySchema } from '~~/server/schemas/store'
+
 // Each call counts every genre upstream, so share one result per scope and instance for an hour.
 const fetchCachedGenreCounts = defineCachedFunction(
   (isLibrary: boolean) => fetchBookstoreGenreCounts({ isLibrary }),
@@ -11,8 +13,8 @@ const fetchCachedGenreCounts = defineCachedFunction(
 )
 
 export default defineEventHandler(async (event) => {
-  const query = getQuery(event)
-  const isLibrary = parseIsLibraryQuery(query.library as string | string[] | undefined)
+  const query = await getValidatedQuery(event, createValidator(StoreCategoryCountsQuerySchema))
+  const isLibrary = parseIsLibraryQuery(query.library)
   try {
     const counts = await fetchCachedGenreCounts(isLibrary)
     setHeader(event, 'cache-control', 'public, max-age=3600, stale-while-revalidate=86400')

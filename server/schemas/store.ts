@@ -35,6 +35,10 @@ export const StoreProductsQuerySchema = v.object({
   ...LibraryFilterField,
 })
 
+export const StoreCategoryCountsQuerySchema = v.object({
+  ...LibraryFilterField,
+})
+
 export const StoreSearchQuerySchema = v.object({
   q: v.pipe(
     v.union([v.string(), v.array(v.string())]),
