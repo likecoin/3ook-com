@@ -6,6 +6,7 @@ import {
   getIsLocalhostHostname,
   getStableExceptionFingerprint,
   normalizeCapturedExceptionMessage,
+  WEIXIN_BRIDGE_MISSING,
 } from '~/utils/error-capture-filter'
 
 describe('getIsIgnoredCapturedException', () => {
@@ -141,6 +142,19 @@ describe('getIsExpectedNotFoundError', () => {
 
   it.each([undefined, null, 'Not Found'])('keeps %o', (value) => {
     expect(getIsExpectedNotFoundError(value)).toBe(false)
+  })
+})
+
+// Sentry's ignoreErrors matches a string anywhere in the message.
+describe('WEIXIN_BRIDGE_MISSING', () => {
+  it('matches the missing WeChat bridge', () => {
+    const message = 'TypeError: undefined is not an object (evaluating \'window.weixinPostMessageHandlers.weixinDispatchMessage.postMessage\')'
+    expect(message.includes(WEIXIN_BRIDGE_MISSING)).toBe(true)
+  })
+
+  it('keeps other undefined lookups', () => {
+    const message = 'TypeError: undefined is not an object (evaluating \'window.webkit.messageHandlers.postMessage\')'
+    expect(message.includes(WEIXIN_BRIDGE_MISSING)).toBe(false)
   })
 })
 

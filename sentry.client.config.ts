@@ -8,6 +8,7 @@ import {
   WALLET_CONNECT_PROPOSAL_EXPIRED,
   IDB_UNKNOWN_ERROR_PATTERN,
   WALLET_TAB_INACTIVE_PATTERN,
+  WEIXIN_BRIDGE_MISSING,
 } from './app/utils/error-capture-filter'
 
 const sentryDsn = useRuntimeConfig().public.sentryDsn
@@ -37,6 +38,7 @@ if (sentryDsn) {
       EPUB_RANGE_LOG_PREFIX,
       IDB_UNKNOWN_ERROR_PATTERN,
       COINBASE_COOP_CHECK_LOG,
+      WEIXIN_BRIDGE_MISSING,
     ],
 
     beforeSend(event, hint) {
