@@ -104,6 +104,10 @@ export function getIsExpectedNotFoundError(error: unknown) {
 // our code never touches it.
 export const WEIXIN_BRIDGE_MISSING = '(evaluating \'window.weixinPostMessageHandlers'
 
+// Reown AppKit's wallet search leaves a failed api.web3modal.org fetch unhandled;
+// WebKit names the host when such a fetch drops on the network.
+export const WEB3MODAL_API_LOAD_FAILED_PATTERN = /^(?:TypeError: )?Load failed \(api\.web3modal\.org\)$/
+
 // Returns the message unchanged unless it is the epub-ts Range log, whose
 // trailing DOM offset is what splits one log across a dozen issues.
 export function normalizeCapturedExceptionMessage(message: string) {
