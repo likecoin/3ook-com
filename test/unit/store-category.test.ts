@@ -8,6 +8,8 @@ import {
   getGenreBySlug,
   getBookCategoryPickTagIds,
   getBookCategoryPickTagIdsForTag,
+  getBookCategoryGroupByShelfTagId,
+  PILL_BAR_HIDDEN_TAG_IDS,
   getBookCategoryTag,
   getGenreSlug,
   RETIRED_SHELF_REDIRECTS,
@@ -65,6 +67,13 @@ describe('getBookCategoryTag', () => {
     for (const slug of Object.values(RETIRED_SHELF_REDIRECTS)) {
       expect(getBookCategoryTag(slug)?.kind).toBe('group')
     }
+  })
+
+  it('keeps the christianity shelf as a page inside religion-philosophy', () => {
+    expect(RETIRED_SHELF_REDIRECTS.christianity).toBeUndefined()
+    expect(PILL_BAR_HIDDEN_TAG_IDS.has('christianity')).toBe(true)
+    expect(getBookCategoryGroupByShelfTagId('christianity')?.slug).toBe('religion-philosophy')
+    expect(getBookCategoryGroupByShelfTagId('popular-literature')).toBeUndefined()
   })
 
   it('reads the dedicated pick tag before the legacy shelves', () => {

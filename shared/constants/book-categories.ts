@@ -157,14 +157,25 @@ export const RETIRED_SHELF_REDIRECTS: Record<string, BookCategoryGroupSlug> = {
   'humanity-social-science': 'society-politics',
   'society': 'society-politics',
   'personal-growth': 'mind-growth',
-  'christianity': 'religion-philosophy',
   'life-style': 'lifestyle-travel',
   'children-books': 'children-teens',
   'general-knowledge': 'science-technology',
 }
 
-export const RETIRED_SHELF_TAG_IDS: ReadonlySet<string> = new Set([
-  ...Object.keys(RETIRED_SHELF_REDIRECTS),
+// Old shelves that neither redirect nor share their category's slug keep their own
+// page, reached from the category's chips rather than the pill bar.
+export function getBookCategoryShelfTagIds(slug: BookCategoryGroupSlug): string[] {
+  return (LEGACY_SHELF_PICK_TAG_IDS[slug] || [])
+    .filter(tagId => !RETIRED_SHELF_REDIRECTS[tagId] && tagId !== slug)
+}
+
+export function getBookCategoryGroupByShelfTagId(tagId: string): BookCategoryGroup | undefined {
+  return BOOK_CATEGORY_GROUPS.find(group => getBookCategoryShelfTagIds(group.slug).includes(tagId))
+}
+
+// CMS tags the pill bar hides, since a category pill or chip now leads to them.
+export const PILL_BAR_HIDDEN_TAG_IDS: ReadonlySet<string> = new Set([
+  ...Object.values(LEGACY_SHELF_PICK_TAG_IDS).flat(),
   ...BOOK_CATEGORY_GROUPS.map(group => group.slug),
 ])
 

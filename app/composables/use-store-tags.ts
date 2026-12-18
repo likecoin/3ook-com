@@ -4,7 +4,9 @@ import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import {
   BOOK_CATEGORY_GROUPS,
   BOOK_CATEGORY_OTHER_SLUG,
-  RETIRED_SHELF_TAG_IDS,
+  PILL_BAR_HIDDEN_TAG_IDS,
+  getBookCategoryGroupByShelfTagId,
+  getBookCategoryShelfTagIds,
   getBookCategoryGroupI18nKey,
   getBookCategoryTag,
   getGenreI18nKey,
@@ -124,10 +126,25 @@ export function useStoreTags({
   const isBestsellingTagId = computed(() => tagId.value === BOOKSTORE_BESTSELLING_LIST_TYPE)
   const isForYouTagId = computed(() => getIsForYouTagId(tagId.value))
   const activeCategoryTag = computed(() => getCategoryTag(tagId.value))
-  // A genre page keeps its group's pill lit in the header.
-  const headerTagId = computed(() => {
+  // The category a page sits in: its group, its genres and its own CMS shelves.
+  // That group's pill stays lit in the header and its chips show on the page.
+  const activeCategoryGroup = computed(() => {
     const categoryTag = activeCategoryTag.value
-    return categoryTag?.kind === 'genre' ? categoryTag.group.slug : tagId.value
+    if (categoryTag) return categoryTag.kind === 'other' ? undefined : categoryTag.group
+    return isStoreCategoryEnabled.value ? getBookCategoryGroupByShelfTagId(tagId.value) : undefined
+  })
+  const headerTagId = computed(() => activeCategoryGroup.value?.slug ?? tagId.value)
+  const normalizedLocale = computed(() => locale.value === 'zh-Hant' ? 'zh' : 'en')
+
+  // The active category's own CMS shelves that this tab lists, for its chips.
+  const activeCategoryShelves = computed(() => {
+    const group = activeCategoryGroup.value
+    if (!group) return []
+    return getBookCategoryShelfTagIds(group.slug).flatMap((id) => {
+      const tag = getBookstoreCMSTagByIdFromCache(queryCache, id)
+      if (!tag || !getIsCMSTagListedForTab(tag, isLibraryTab.value)) return []
+      return [{ id, label: tag.name[normalizedLocale.value] }]
+    })
   })
   // Lists the API hands back already ranked, so the page must not re-sort them by staking.
   const isPreRankedTagId = computed(() => isPopularTagId.value
@@ -144,8 +161,6 @@ export function useStoreTags({
   // Stake ranking is a storefront signal, mirroring the staking tabs the library
   // drops, so only the store's feed lifts staked books to the front.
   const isForYouStakingLifted = computed(() => isForYouTagId.value && !isLibraryTab.value)
-
-  const normalizedLocale = computed(() => locale.value === 'zh-Hant' ? 'zh' : 'en')
 
   function getStakingTagLabel(tagId: string) {
     const suffix = tagId.slice(STAKING_SORT_TAG_PREFIX.length) || 'total-staked'
@@ -206,16 +221,14 @@ export function useStoreTags({
     // Built-in list types (latest/free/drm-free) are mirrored as CMS tags so editors
     // control their ordering here, hence they surface through cmsTags like any other tag.
     const allCMSTags = getBookstoreCMSTagsFromCache(queryCache)
-    // Categories replace the genre shelves; behind the flag, nothing is retired.
-    const retiredShelfTagIds = isStoreCategoryEnabled.value ? RETIRED_SHELF_TAG_IDS : new Set<string>()
+    // Categories replace the genre shelves; behind the flag, nothing is hidden.
+    const retiredShelfTagIds = isStoreCategoryEnabled.value ? PILL_BAR_HIDDEN_TAG_IDS : new Set<string>()
     const cmsTags = allCMSTags
       .filter((tag) => {
         if (retiredShelfTagIds.has(tag.id)) return false
         // Always surface the active tag, even if it isn't flagged for this tab.
         if (tag.id === tagId.value) return true
-        // Each tab only lists tags flagged for it (isForLibrary / isForStore).
-        if (!(isLibraryTab.value ? tag.isForLibrary : tag.isForStore)) return false
-        return !!tag.isPublic
+        return getIsCMSTagListedForTab(tag, isLibraryTab.value)
       })
       .map(tag => ({
         label: tag.name[normalizedLocale.value],
@@ -296,6 +309,8 @@ export function useStoreTags({
     tagId,
     headerTagId,
     activeCategoryTag,
+    activeCategoryGroup,
+    activeCategoryShelves,
     isStoreCategoryEnabled,
     isDefaultTagId,
     isStakingTagId,

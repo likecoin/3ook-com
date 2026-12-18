@@ -198,9 +198,11 @@
         </ExpandableContent>
       </section>
 
-      <StoreCategoryGenreChips
-        v-if="activeCategoryTag && activeCategoryTag.kind !== 'other' && !isSearchMode"
-        :category-tag="activeCategoryTag"
+      <StoreCategoryChips
+        v-if="activeCategoryGroup && !isSearchMode"
+        :group="activeCategoryGroup"
+        :shelves="activeCategoryShelves"
+        :active-tag-id="tagId"
         :listing-route-name="listingRouteName"
         class="w-full mb-6"
       />
@@ -611,6 +613,8 @@ const {
   normalizedLocale,
   activeCMSTag,
   activeCategoryTag,
+  activeCategoryGroup,
+  activeCategoryShelves,
   isStoreCategoryEnabled,
   mapTagIdToAPIStakingSortValue,
   tagName,
