@@ -100,6 +100,10 @@ export function getIsExpectedNotFoundError(error: unknown) {
   return isNuxtError(error) && error.statusCode === 404
 }
 
+// WeChat's in-app browser injects this bridge and calls it before it is ready;
+// our code never touches it.
+export const WEIXIN_BRIDGE_MISSING = '(evaluating \'window.weixinPostMessageHandlers'
+
 // Returns the message unchanged unless it is the epub-ts Range log, whose
 // trailing DOM offset is what splits one log across a dozen issues.
 export function normalizeCapturedExceptionMessage(message: string) {
