@@ -248,7 +248,10 @@
                   v-if="$slots['cta-mobile']"
                   class="laptop:hidden mt-4"
                 >
-                  <slot name="cta-mobile" />
+                  <slot
+                    name="cta-mobile"
+                    :subscribe-button-label="subscribeButtonLabel"
+                  />
                 </div>
                 <UButton
                   :class="['mt-4', { 'max-laptop:hidden': $slots['cta-mobile'] }]"
