@@ -4,6 +4,7 @@ import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import {
   BOOK_CATEGORY_GROUPS,
   BOOK_CATEGORY_OTHER_SLUG,
+  BOOK_CATEGORY_PILLS_PLACEHOLDER_TAG_ID,
   PILL_BAR_HIDDEN_TAG_IDS,
   getBookCategoryGroupByShelfTagId,
   getBookCategoryShelfTagIds,
@@ -225,6 +226,7 @@ export function useStoreTags({
     const retiredShelfTagIds = isStoreCategoryEnabled.value ? PILL_BAR_HIDDEN_TAG_IDS : new Set<string>()
     const cmsTags = allCMSTags
       .filter((tag) => {
+        if (tag.id === BOOK_CATEGORY_PILLS_PLACEHOLDER_TAG_ID) return false
         if (retiredShelfTagIds.has(tag.id)) return false
         // Always surface the active tag, even if it isn't flagged for this tab.
         if (tag.id === tagId.value) return true
@@ -235,20 +237,21 @@ export function useStoreTags({
         value: tag.id,
       }))
 
-    // Category pills take the place of the shelves they replace,
-    // so they sit where editors had put the first of those shelves.
+    // Category pills sit where editors put the placeholder tag;
+    // without one, where they had put the first shelf the categories replace.
     const categoryTags = isStoreCategoryEnabled.value
       ? [...BOOK_CATEGORY_GROUPS.map(group => group.slug), BOOK_CATEGORY_OTHER_SLUG]
           .map(value => ({ label: getCategoryTagLabel(value), value }))
       : []
     const visibleTagIds = new Set(cmsTags.map(tag => tag.value))
-    const firstRetiredShelf = allCMSTags.find(tag => retiredShelfTagIds.has(tag.id))
-    const precedingCMSTag = firstRetiredShelf
-      ? allCMSTags.slice(0, allCMSTags.indexOf(firstRetiredShelf)).reverse().find(tag => visibleTagIds.has(tag.id))
+    const anchorTag = allCMSTags.find(tag => tag.id === BOOK_CATEGORY_PILLS_PLACEHOLDER_TAG_ID)
+      ?? allCMSTags.find(tag => retiredShelfTagIds.has(tag.id))
+    const precedingCMSTag = anchorTag
+      ? allCMSTags.slice(0, allCMSTags.indexOf(anchorTag)).reverse().find(tag => visibleTagIds.has(tag.id))
       : undefined
     const insertIndex = precedingCMSTag
       ? cmsTags.findIndex(tag => tag.value === precedingCMSTag.id) + 1
-      : (firstRetiredShelf ? 0 : cmsTags.length)
+      : (anchorTag ? 0 : cmsTags.length)
     cmsTags.splice(insertIndex, 0, ...categoryTags)
 
     // Always surface the active CMS tag even if it's absent from the cached list

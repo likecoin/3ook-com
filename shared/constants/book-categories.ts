@@ -174,6 +174,10 @@ export function getBookCategoryGroupByShelfTagId(tagId: string): BookCategoryGro
 }
 
 // CMS tags the pill bar hides, since a category pill or chip now leads to them.
+// A CMS tag editors place in the tag list to mark where the category pills go;
+// it never shows as a pill itself.
+export const BOOK_CATEGORY_PILLS_PLACEHOLDER_TAG_ID = '-categories'
+
 export const PILL_BAR_HIDDEN_TAG_IDS: ReadonlySet<string> = new Set([
   ...Object.values(LEGACY_SHELF_PICK_TAG_IDS).flat(),
   ...BOOK_CATEGORY_GROUPS.map(group => group.slug),
