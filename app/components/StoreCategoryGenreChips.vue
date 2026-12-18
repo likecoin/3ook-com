@@ -45,7 +45,7 @@ const { t: $t } = useI18n()
 const localeRoute = useLocaleRoute()
 const route = useRoute()
 const { getGenreName, getBrowsableGenres } = useBookCategoryBrowse()
-const { data: counts } = useBookCategoryCounts()
+const { data: counts } = useBookCategoryCounts(props.listingRouteName === 'library')
 
 const group = computed(() => props.categoryTag.group)
 const genres = computed(() => getBrowsableGenres(group.value, counts.value))

@@ -108,6 +108,14 @@ describe('category listing', () => {
   it('reads genre counts from the API', async () => {
     mockFetch.mockResolvedValue({ counts: { Art: 2, History: 1 } })
     expect(await fetchBookstoreGenreCounts()).toEqual({ Art: 2, History: 1 })
-    expect(mockFetch).toHaveBeenCalledWith('/likernft/book/store/list/genre/counts')
+    expect(mockFetch).toHaveBeenCalledWith('/likernft/book/store/list/genre/counts', {
+      query: { library: undefined },
+    })
+  })
+
+  it('counts only library books for the library', async () => {
+    mockFetch.mockResolvedValue({ counts: {} })
+    await fetchBookstoreGenreCounts({ isLibrary: true })
+    expect(mockFetch.mock.calls[0]?.[1]).toEqual({ query: { library: '1' } })
   })
 })

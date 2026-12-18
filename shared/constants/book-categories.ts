@@ -128,7 +128,7 @@ export function getGenreBySlug(group: BookCategoryGroup, slug: string): BookCate
 // The publish form's catch-all genre gets its own tab. Books with no genre
 // at all can't be listed: Firestore can't query a missing field.
 export const BOOK_CATEGORY_OTHER_SLUG = 'other'
-const BOOK_CATEGORY_OTHER_GENRE = 'Other'
+export const BOOK_CATEGORY_OTHER_GENRE = 'Other'
 
 // Editors rank books inside a category through CMS tags: a book on one of the
 // category's pick tags is listed first, in the tag's order. `picks-<group>` is

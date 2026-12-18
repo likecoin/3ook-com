@@ -1,4 +1,6 @@
 import {
+  BOOK_CATEGORY_OTHER_GENRE,
+  BOOK_CATEGORY_OTHER_SLUG,
   RETIRED_SHELF_REDIRECTS,
   getBookCategoryGroupByGenre,
   getBookCategoryTag,
@@ -9,6 +11,7 @@ import {
 const NARROWING_QUERY_KEYS = ['q', 'author', 'publisher', 'owner_wallet', 'keyword', 'year', 'affiliate']
 
 function getGenreTagId(genre: string): string | undefined {
+  if (genre === BOOK_CATEGORY_OTHER_GENRE) return BOOK_CATEGORY_OTHER_SLUG
   const group = getBookCategoryGroupByGenre(genre)
   if (!group) return undefined
   // Resolves fiction's genre to its group, like the listing does.

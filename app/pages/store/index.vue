@@ -974,10 +974,10 @@ const baseProducts = computed<BookstoreItemList>(() => {
   }
 
   let items = cmsProducts.value.items
-  // Scoped to the feed and categories: CMS tag listings come from the bookstore API, which
+  // Scoped to the feed: tag and category listings come from the bookstore API, which
   // already excludes hidden books and carries region flags inline, while the
-  // Airtable-sourced ones carry neither — hence the cache fallback here.
-  if (isForYouTagId.value || activeCategoryTag.value) {
+  // Airtable-sourced feed carries neither — hence the cache fallback here.
+  if (isForYouTagId.value) {
     items = filterKeepingIdentity(items, (item) => {
       const nftClassId = item.classId || item.id || ''
       const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, nftClassId)
@@ -1567,7 +1567,7 @@ async function fetchTagItems({ isRefresh = false } = {}) {
   // Resolve the tag through the cache when state restore raced the parent's tags fetch,
   // so isConditionalTag below reflects this batch's tag; a miss keeps current behavior.
   let cmsTag = getBookstoreCMSTagByIdFromCache(queryCache, currentTagId)
-  if (!cmsTag && !isBookstoreBuiltInListType(currentTagId)) {
+  if (!cmsTag && !isPreRankedTag && !isBookstoreBuiltInListType(currentTagId)) {
     cmsTag = await fetchBookstoreCMSTagThroughCache(queryCache, currentTagId).catch((error) => {
       // 404 is the expected miss for unknown tag ids; anything else is upstream trouble.
       if (!(error instanceof FetchError && error.statusCode === 404)) {

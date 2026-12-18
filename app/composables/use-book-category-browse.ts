@@ -10,10 +10,11 @@ const BOOK_CATEGORY_COUNTS_KEY = 'store-category-counts'
 export const BROWSE_GENRE_MIN_BOOK_COUNT = 10
 
 // Counts only decide which genre chips show, so they load on the client and never block a page.
-export function useBookCategoryCounts() {
+// The library counts only its own books, so a chip never leads to an empty page.
+export function useBookCategoryCounts(isLibrary: boolean) {
   return useAsyncData(
-    BOOK_CATEGORY_COUNTS_KEY,
-    () => fetchBookstoreCategoryCounts().then(result => result.counts),
+    `${BOOK_CATEGORY_COUNTS_KEY}:${isLibrary ? 'library' : 'store'}`,
+    () => fetchBookstoreCategoryCounts({ isLibrary }).then(result => result.counts),
     { default: () => ({} as Record<string, number>), server: false, lazy: true },
   )
 }

@@ -210,6 +210,8 @@ export function getEncryptedArweaveLinkAPIEndpoint() {
   return `${config.public.likeCoinAPIEndpoint}/arweave/v2/link`
 }
 
-export function fetchBookstoreCategoryCounts() {
-  return apiFetch<{ counts: Record<string, number> }>('/store/category-counts')
+export function fetchBookstoreCategoryCounts({ isLibrary = false }: { isLibrary?: boolean } = {}) {
+  return apiFetch<{ counts: Record<string, number> }>('/store/category-counts', {
+    query: { library: isLibrary ? '1' : undefined },
+  })
 }

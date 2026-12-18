@@ -15,9 +15,11 @@ export const BUILT_IN_LIST_PATHS: Record<BookstoreBuiltInListType, string> = {
 
 const BOOK_CATEGORY_LIST_PATH = `${BOOKSTORE_API_BASE_PATH}/list/genre`
 
-export async function fetchBookstoreGenreCounts(): Promise<Record<string, number>> {
+export async function fetchBookstoreGenreCounts({ isLibrary = false }: { isLibrary?: boolean } = {}): Promise<Record<string, number>> {
   const fetch = getLikeCoinAPIFetch()
-  const { counts } = await fetch<{ counts: Record<string, number> }>(`${BOOK_CATEGORY_LIST_PATH}/counts`)
+  const { counts } = await fetch<{ counts: Record<string, number> }>(`${BOOK_CATEGORY_LIST_PATH}/counts`, {
+    query: { library: isLibrary ? '1' : undefined },
+  })
   return counts
 }
 
