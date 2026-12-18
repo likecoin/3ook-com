@@ -219,8 +219,8 @@
                   v-model="selectedPlan"
                   :tier="selectedTier"
                   :is-yearly-hidden="isYearlyHidden"
-                  :trial-period-days="trialPeriodDays"
-                  :is-paid-trial-override="isPaidTrial"
+                  :trial-period-days="isPlusMemberOnPlusTab ? 0 : trialPeriodDays"
+                  :is-paid-trial-override="isPlusMemberOnPlusTab ? false : isPaidTrial"
                   :trial-price-string="trialPriceString"
                   :monthly-price-string="monthlyPriceString"
                   :yearly-price-string="yearlyPriceString"
@@ -571,6 +571,7 @@ watchImmediate(() => props.isYearlyHidden, (isYearlyHidden) => {
 
 // A logged-in Plus member owns Plus already, so the Plus tab is informational —
 // their current plan — with one real action: switching monthly → yearly.
+// Switching to yearly isn't a new subscription, so their plan cards carry no trial.
 const isPlusMemberOnPlusTab = computed(() =>
   isLikerPlus.value && !isCivicMember.value && !isCivicTierSelected.value,
 )
