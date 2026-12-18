@@ -56,6 +56,20 @@ describe('handleError', () => {
     expect(errorSpy).toHaveBeenCalledWith(error)
     expect(warnSpy).not.toHaveBeenCalled()
   })
+
+  it('shows a status-code handler message without logging', async () => {
+    const { handleError } = useErrorHandler()
+    const error = Object.assign(new Error('[POST] "https://api.like.co/likernft/book/purchase/0x1/new": 429'), { statusCode: 429 })
+    await handleError(error, {
+      customHandlerMap: { 429: { description: 'error_purchase_too_many_requests' } },
+    })
+    expect(errorSpy).not.toHaveBeenCalled()
+    expect(warnSpy).not.toHaveBeenCalled()
+    expect(mockOpen).toHaveBeenCalledWith(expect.objectContaining({
+      description: 'error_purchase_too_many_requests',
+      rawMessage: '',
+    }))
+  })
 })
 
 describe('handleError isLogError opt-out', () => {

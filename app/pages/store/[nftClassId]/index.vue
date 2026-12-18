@@ -1567,10 +1567,16 @@ onMounted(async () => {
 const isPurchasing = ref(false)
 const isReadBookDrawerOpen = ref(false)
 
+// Back from Stripe can restore this page from bfcache with the redirect's loading state.
+useEventListener('pageshow', (event: PageTransitionEvent) => {
+  if (event.persisted) isPurchasing.value = false
+})
+
 async function handlePurchaseButtonClick() {
   // `?edition=` calls this directly, bypassing the disabled button.
-  if (!selectedPricingItem.value || isDisplayOnly.value) return
+  if (!selectedPricingItem.value || isDisplayOnly.value || isPurchasing.value) return
   useLogEvent('add_to_cart', formattedLogPayload.value)
+  let isRedirecting = false
   try {
     isPurchasing.value = true
     // Free books skip the Plus upsell and proceed to the tipping/donation flow when eligible.
@@ -1649,16 +1655,22 @@ async function handlePurchaseButtonClick() {
       transaction_id: paymentId,
     })
     await navigateTo(url, { external: true })
+    isRedirecting = true
   }
   catch (error) {
     useLogEvent('checkout_error', {
       nft_class_id: nftClassId.value,
       error_message: getErrorMessage(error),
     })
-    await handleError(error)
+    await handleError(error, {
+      customHandlerMap: {
+        429: { description: $t('error_purchase_too_many_requests') },
+      },
+    })
   }
   finally {
-    isPurchasing.value = false
+    // The external redirect resolves before the page unloads, so stay loading until then: a second click would start another checkout.
+    if (!isRedirecting) isPurchasing.value = false
   }
 }
 
