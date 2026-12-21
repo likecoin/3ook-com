@@ -45,6 +45,22 @@
             "exclude": true
           },
           {
+            "/": "/gift",
+            "exclude": true
+          },
+          {
+            "/": "/gift/*",
+            "exclude": true
+          },
+          {
+            "/": "/en/gift",
+            "exclude": true
+          },
+          {
+            "/": "/en/gift/*",
+            "exclude": true
+          },
+          {
             "/": "*"
           }
         ]
