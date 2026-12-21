@@ -13,6 +13,14 @@
             "exclude": true
           },
           {
+            "/": "/en/store",
+            "exclude": true
+          },
+          {
+            "/": "/en/store/*",
+            "exclude": true
+          },
+          {
             "/": "/s",
             "exclude": true
           },
@@ -25,7 +33,15 @@
             "exclude": true
           },
           {
+            "/": "/en/checkout",
+            "exclude": true
+          },
+          {
             "/": "/plus/checkout",
+            "exclude": true
+          },
+          {
+            "/": "/en/plus/checkout",
             "exclude": true
           },
           {
