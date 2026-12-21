@@ -145,8 +145,12 @@ const LEGACY_SHELF_PICK_TAG_IDS: Partial<Record<BookCategoryGroupSlug, string[]>
   'science-technology': ['general-knowledge'],
 }
 
+function getPickTagId(slug: string): string {
+  return `picks-${slug}`
+}
+
 export function getBookCategoryPickTagIds(slug: BookCategoryGroupSlug): string[] {
-  return [`picks-${slug}`, ...(LEGACY_SHELF_PICK_TAG_IDS[slug] || [])]
+  return [getPickTagId(slug), ...(LEGACY_SHELF_PICK_TAG_IDS[slug] || [])]
 }
 
 // Curated shelves the categories replace, each sent to its closest category.
@@ -173,11 +177,11 @@ export function getBookCategoryGroupByShelfTagId(tagId: string): BookCategoryGro
   return BOOK_CATEGORY_GROUPS.find(group => getBookCategoryShelfTagIds(group.slug).includes(tagId))
 }
 
-// CMS tags the pill bar hides, since a category pill or chip now leads to them.
 // A CMS tag editors place in the tag list to mark where the category pills go;
 // it never shows as a pill itself.
 export const BOOK_CATEGORY_PILLS_PLACEHOLDER_TAG_ID = '-categories'
 
+// CMS tags the pill bar hides, since a category pill or chip now leads to them.
 export const PILL_BAR_HIDDEN_TAG_IDS: ReadonlySet<string> = new Set([
   ...Object.values(LEGACY_SHELF_PICK_TAG_IDS).flat(),
   ...BOOK_CATEGORY_GROUPS.map(group => group.slug),
@@ -202,12 +206,16 @@ export function getBookCategoryTag(tagId: string): BookCategoryTag | undefined {
   return undefined
 }
 
-export function getBookCategoryPickTagIdsForTag(tag: BookCategoryTag): string[] {
-  return tag.kind === 'other' ? [] : getBookCategoryPickTagIds(tag.group.slug)
-}
-
-// A genre page uses its own `picks-<genre>` tag, when editors have made one,
-// in place of its category's pick tags.
-export function getGenrePickTagId(genre: string): string {
-  return `picks-${getGenreSlug(genre)}`
+// A genre page uses its own `picks-<genre>` tag in place of its category's
+// once editors have made one, so `cmsTagIds` lists the tags that exist.
+export function getBookCategoryPickTagIdsForTag(
+  tag: BookCategoryTag,
+  cmsTagIds: ReadonlySet<string> = new Set(),
+): string[] {
+  if (tag.kind === 'other') return []
+  if (tag.kind === 'genre') {
+    const genrePickTagId = getPickTagId(tag.slug)
+    if (cmsTagIds.has(genrePickTagId)) return [genrePickTagId]
+  }
+  return getBookCategoryPickTagIds(tag.group.slug)
 }

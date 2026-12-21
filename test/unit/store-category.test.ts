@@ -110,45 +110,29 @@ describe('category listing', () => {
 
   describe('genre page picks', () => {
     const history = getBookCategoryTag('history')!
+    const categoryPicks = getBookCategoryPickTagIds('history-biography')
 
-    function mockAPI(tagIds: string[] | Error) {
-      mockFetch.mockImplementation(async (path: string) => {
-        if (!path.endsWith('/cms/tags')) return { list: [], nextKey: null }
-        if (tagIds instanceof Error) throw tagIds
-        return { list: tagIds.map(id => ({ id, name: { zh: id, en: id } })) }
-      })
-    }
-
-    function getSentPickTagIds() {
-      const call = mockFetch.mock.calls.find(([path]) => path === '/likernft/book/store/list/genre')
-      return call?.[1].query.pick
-    }
-
-    it('uses the genre\'s own pick tag when there is one', async () => {
-      mockAPI(['picks-history', 'picks-history-biography'])
-      await fetchBookCategoryPage(history, {})
-      expect(getSentPickTagIds()).toEqual(['picks-history'])
+    it('uses the genre\'s own pick tag when there is one', () => {
+      const cmsTagIds = new Set(['picks-history', 'picks-history-biography'])
+      expect(getBookCategoryPickTagIdsForTag(history, cmsTagIds)).toEqual(['picks-history'])
     })
 
-    it('falls back to the category\'s pick tags', async () => {
-      mockAPI(['picks-history-biography'])
-      await fetchBookCategoryPage(history, {})
-      expect(getSentPickTagIds()).toEqual(getBookCategoryPickTagIdsForTag(history))
+    it('falls back to the category\'s pick tags', () => {
+      expect(getBookCategoryPickTagIdsForTag(history, new Set(['picks-history-biography']))).toEqual(categoryPicks)
+      expect(getBookCategoryPickTagIdsForTag(history)).toEqual(categoryPicks)
     })
 
-    it('falls back when the tag list fails to load', async () => {
-      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
-      mockAPI(new Error('down'))
-      await fetchBookCategoryPage(history, {})
-      expect(getSentPickTagIds()).toEqual(getBookCategoryPickTagIdsForTag(history))
-      consoleError.mockRestore()
+    it('keeps the category\'s pick tags on the category page', () => {
+      const group = getBookCategoryTag('history-biography')!
+      expect(getBookCategoryPickTagIdsForTag(group, new Set(['picks-history']))).toEqual(categoryPicks)
     })
+  })
 
-    it('skips the tag lookup past page 1', async () => {
-      mockAPI(['picks-history'])
-      await fetchBookCategoryPage(history, { nextKey: '2000' })
-      expect(mockFetch).toHaveBeenCalledTimes(1)
-      expect(getSentPickTagIds()).toBeUndefined()
+  it('passes the given pick tags to the API', async () => {
+    mockFetch.mockResolvedValue({ list: [], nextKey: null })
+    await fetchBookCategoryPage(getBookCategoryTag('history')!, { pickTagIds: ['picks-history'] })
+    expect(mockFetch).toHaveBeenCalledWith('/likernft/book/store/list/genre', {
+      query: expect.objectContaining({ genre: ['History'], pick: ['picks-history'] }),
     })
   })
 

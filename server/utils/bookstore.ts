@@ -1,11 +1,7 @@
 import type { H3Event } from 'h3'
 import { FetchError } from 'ofetch'
 import { getLikeCoinAPIFetch } from '~~/shared/utils/api'
-import {
-  getBookCategoryPickTagIdsForTag,
-  getGenrePickTagId,
-  type BookCategoryTag,
-} from '~~/shared/constants/book-categories'
+import type { BookCategoryTag } from '~~/shared/constants/book-categories'
 import { BOOKSTORE_API_BASE_PATH, MAX_BOOKSTORE_PAGE_SIZE, type BOOKSTORE_FREE_LIST_TYPE, type BookstoreBuiltInListType, getBookEntityName } from '~~/shared/utils/bookstore'
 import { filterMeaningfulKeywords } from '~~/shared/utils/recommendation'
 
@@ -227,28 +223,11 @@ export async function fetchBookstoreBookListing(
   }
 }
 
-async function getBookCategoryPagePickTagIds(tag: BookCategoryTag): Promise<string[]> {
-  if (tag.kind === 'genre') {
-    const genrePickTagId = getGenrePickTagId(tag.genre)
-    try {
-      const { records } = await fetchBookstoreCMSTagsForAll()
-      if (records.some(record => record.id === genrePickTagId)) return [genrePickTagId]
-    }
-    catch (error) {
-      // The category's picks still order the page well enough.
-      console.error(error)
-    }
-  }
-  return getBookCategoryPickTagIdsForTag(tag)
-}
-
-export async function fetchBookCategoryPage(tag: BookCategoryTag, opts: BookstoreListingFetchOptions) {
-  return fetchBookstoreBookListing(BOOK_CATEGORY_LIST_PATH, {
-    ...opts,
-    genres: tag.genres,
-    // Picks only lead page 1, so later pages skip the tag lookup.
-    pickTagIds: opts.nextKey ? undefined : await getBookCategoryPagePickTagIds(tag),
-  })
+export function fetchBookCategoryPage(
+  tag: BookCategoryTag,
+  opts: BookstoreListingFetchOptions & Pick<BookstoreGenreListingFetchOptions, 'pickTagIds'>,
+) {
+  return fetchBookstoreBookListing(BOOK_CATEGORY_LIST_PATH, { ...opts, genres: tag.genres })
 }
 
 // Kept separate from fetchBookstoreBookListing rather than merged behind a flag: that
