@@ -13,6 +13,7 @@ import {
   getBookCategoryTag,
   getGenreSlug,
   RETIRED_SHELF_REDIRECTS,
+  getRetiredShelfRedirect,
 } from '~~/shared/constants/book-categories'
 import { fetchBookCategoryPage, fetchBookstoreGenreCounts } from '~~/server/utils/bookstore'
 
@@ -67,6 +68,12 @@ describe('getBookCategoryTag', () => {
     for (const slug of Object.values(RETIRED_SHELF_REDIRECTS)) {
       expect(getBookCategoryTag(slug)?.kind).toBe('group')
     }
+  })
+
+  it('redirects only the retired shelves, not prototype keys', () => {
+    expect(getRetiredShelfRedirect('popular-literature')).toBe('fiction')
+    expect(getRetiredShelfRedirect('constructor')).toBeUndefined()
+    expect(getRetiredShelfRedirect('__proto__')).toBeUndefined()
   })
 
   it('keeps the christianity shelf as a page inside religion-philosophy', () => {

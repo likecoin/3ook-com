@@ -1,9 +1,9 @@
 import {
   BOOK_CATEGORY_OTHER_GENRE,
   BOOK_CATEGORY_OTHER_SLUG,
-  RETIRED_SHELF_REDIRECTS,
   getBookCategoryGroupByGenre,
   getBookCategoryTag,
+  getRetiredShelfRedirect,
   getGenreSlug,
 } from '~~/shared/constants/book-categories'
 
@@ -29,7 +29,7 @@ export default defineNuxtRouteMiddleware((to) => {
 
   const tagId = getStoreTagIdFromRoute(to)
   const localeRoute = useLocaleRoute()
-  const redirectTagId = RETIRED_SHELF_REDIRECTS[tagId]
+  const redirectTagId = getRetiredShelfRedirect(tagId)
   if (redirectTagId) {
     const { tag: _tag, ...query } = to.query
     return navigateTo(localeRoute({ name: routeName, params: { tagId: redirectTagId }, query }), { redirectCode: 301 })

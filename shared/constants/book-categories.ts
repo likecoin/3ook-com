@@ -166,11 +166,16 @@ export const RETIRED_SHELF_REDIRECTS: Record<string, BookCategoryGroupSlug> = {
   'general-knowledge': 'science-technology',
 }
 
+// Tag ids come from the URL, so `constructor` must not resolve through the prototype.
+export function getRetiredShelfRedirect(tagId: string): BookCategoryGroupSlug | undefined {
+  return Object.hasOwn(RETIRED_SHELF_REDIRECTS, tagId) ? RETIRED_SHELF_REDIRECTS[tagId] : undefined
+}
+
 // Old shelves that neither redirect nor share their category's slug keep their own
 // page, reached from the category's chips rather than the pill bar.
 export function getBookCategoryShelfTagIds(slug: BookCategoryGroupSlug): string[] {
   return (LEGACY_SHELF_PICK_TAG_IDS[slug] || [])
-    .filter(tagId => !RETIRED_SHELF_REDIRECTS[tagId] && tagId !== slug)
+    .filter(tagId => !getRetiredShelfRedirect(tagId) && tagId !== slug)
 }
 
 export function getBookCategoryGroupByShelfTagId(tagId: string): BookCategoryGroup | undefined {
