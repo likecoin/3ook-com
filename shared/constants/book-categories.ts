@@ -205,3 +205,9 @@ export function getBookCategoryTag(tagId: string): BookCategoryTag | undefined {
 export function getBookCategoryPickTagIdsForTag(tag: BookCategoryTag): string[] {
   return tag.kind === 'other' ? [] : getBookCategoryPickTagIds(tag.group.slug)
 }
+
+// A genre page uses its own `picks-<genre>` tag, when editors have made one,
+// in place of its category's pick tags.
+export function getGenrePickTagId(genre: string): string {
+  return `picks-${getGenreSlug(genre)}`
+}
