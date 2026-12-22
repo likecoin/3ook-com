@@ -33,6 +33,10 @@ export const WALLET_CONNECT_PROPOSAL_EXPIRED = 'Proposal expired'
 // wallet_revokePermissions call that wagmi makes and swallows on disconnect.
 export const METAMASK_REVOKE_PERMISSIONS_LOG = /MetaMask - RPC Error: .*wallet_revokePermissions/s
 
+// MetaMask's inpage provider logs this when its own unlock notification is malformed, then ignores it.
+// Matched whole: its sibling "Please report this bug." logs concern accounts, which login relies on.
+export const METAMASK_INVALID_UNLOCK_STATE_LOG = /^MetaMask: Received invalid isUnlocked parameter\. Please report this bug\.$/
+
 // epub-ts logs this from inside its own try/catch while measuring a Range. The
 // DOM offset sits in the message text, so every offset groups as a new issue.
 export const EPUB_RANGE_LOG_PREFIX = 'setting end offset to start container length failed'

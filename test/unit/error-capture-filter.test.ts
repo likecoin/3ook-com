@@ -6,6 +6,7 @@ import {
   getIsLocalhostHostname,
   getIsNativePostMessageAccessError,
   getStableExceptionFingerprint,
+  METAMASK_INVALID_UNLOCK_STATE_LOG,
   normalizeCapturedExceptionMessage,
   WEB3MODAL_API_LOAD_FAILED_PATTERN,
   WEIXIN_BRIDGE_MISSING,
@@ -175,6 +176,22 @@ describe('WEB3MODAL_API_LOAD_FAILED_PATTERN', () => {
     '[GET] "https://api.web3modal.org/getWallets": <no response> Load failed',
   ])('keeps %s', (message) => {
     expect(WEB3MODAL_API_LOAD_FAILED_PATTERN.test(message)).toBe(false)
+  })
+})
+
+describe('METAMASK_INVALID_UNLOCK_STATE_LOG', () => {
+  it('matches the malformed unlock notification', () => {
+    const message = 'MetaMask: Received invalid isUnlocked parameter. Please report this bug.'
+    expect(METAMASK_INVALID_UNLOCK_STATE_LOG.test(message)).toBe(true)
+  })
+
+  it.each([
+    'MetaMask: Received invalid accounts parameter. Please report this bug.',
+    'MetaMask: \'eth_accounts\' unexpectedly updated accounts. Please report this bug.',
+    'MetaMask - RPC Error: User rejected the request.',
+    'Login failed: MetaMask: Received invalid isUnlocked parameter. Please report this bug.',
+  ])('keeps %s', (message) => {
+    expect(METAMASK_INVALID_UNLOCK_STATE_LOG.test(message)).toBe(false)
   })
 })
 
