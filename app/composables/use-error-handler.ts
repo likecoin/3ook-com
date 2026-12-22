@@ -84,14 +84,8 @@ export default function () {
       }
     }
 
-    // `Load failed` is WebKit's bare fetch rejection and `Failed to fetch` is
-    // Chromium's; Nuxt's own FetchError says `<no response>`. Chromium's chunk
-    // errors share that wording, so the chunk check rules them out first.
-    const isChunkError = CHUNK_ERROR_PATTERNS.some(pattern => rawErrorMessage.includes(pattern))
-    const isNetworkMessage = (
-      !isChunkError
-      && /no response|network error|connection failed|timeout|load failed|failed to fetch/i.test(rawErrorMessage)
-    )
+    const isChunkError = getIsChunkErrorMessage(rawErrorMessage)
+    const isNetworkMessage = getIsNetworkErrorMessage(rawErrorMessage)
 
     const handlerProps = typeof handler !== 'string' ? handler : undefined
     // console.error is captured as an exception, so an expected, already-tracked error

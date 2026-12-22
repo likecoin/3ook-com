@@ -115,6 +115,20 @@ export function getIsCancelledFetchError(error: unknown): boolean {
   return getIsAbortError(error) && !getIsTimeoutError(error)
 }
 
+export function getIsChunkErrorMessage(message: string) {
+  return CHUNK_ERROR_PATTERNS.some(pattern => message.includes(pattern))
+}
+
+// `Load failed` is WebKit's bare fetch rejection and `Failed to fetch` is
+// Chromium's; Nuxt's own FetchError says `<no response>`. Chromium's chunk
+// errors share that wording, so the chunk check rules them out first.
+export function getIsNetworkErrorMessage(message: string) {
+  return (
+    !getIsChunkErrorMessage(message)
+    && /no response|network error|connection failed|timeout|load failed|failed to fetch/i.test(message)
+  )
+}
+
 export function getErrorURL(error: unknown) {
   if (error instanceof FetchError) {
     return error.response?.url
