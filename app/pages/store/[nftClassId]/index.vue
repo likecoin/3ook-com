@@ -104,14 +104,14 @@
                   :is-library="isLibrary"
                 />
               </li>
-              <li v-if="publishedDateParts.length">
+              <li v-if="publishedYearParts.length">
                 <div v-text="$t('product_page_date_published_label')" />
                 <time
                   class="block py-2 font-medium text-highlighted"
                   :datetime="bookInfo.formattedPublishedDate.value"
                 >
                   <template
-                    v-for="(part, index) in publishedDateParts"
+                    v-for="(part, index) in publishedYearParts"
                     :key="index"
                   >
                     <NuxtLink
@@ -695,9 +695,9 @@ const { isApp } = useAppDetection()
 const nftClassId = computed(() => getRouteParam('nftClassId'))
 // The product page renders the owner, so it opts into fetching their profile.
 const bookInfo = useBookInfo({ nftClassId, isOwnerInfoEnabled: true })
-const publishedDateParts = computed(() => {
+const publishedYearParts = computed(() => {
   const date = bookInfo.publishedDate.value
-  return date ? getPublishedDateParts(date, locale.value) : []
+  return date ? getPublishedYearParts(date, locale.value) : []
 })
 const publishedYear = computed(() => {
   const date = bookInfo.publishedDate.value
