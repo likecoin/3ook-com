@@ -260,6 +260,7 @@ export function useStoreTags({
     // (e.g. a newly created tag not yet reflected in the cached tag list).
     if (
       activeCMSTag.value
+      && !retiredShelfTagIds.has(activeCMSTag.value.id)
       && !cmsTags.some(t => t.value === activeCMSTag.value!.id)
     ) {
       cmsTags.push({
