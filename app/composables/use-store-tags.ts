@@ -93,6 +93,8 @@ export function useStoreTags({
   function getIsTagIdValidForTab(id: string) {
     // The tab's default tag is always valid.
     if (getIsDefaultTagId(id)) return true
+    // Only marks where the category pills go, so its URL falls back to the default listing.
+    if (id === BOOK_CATEGORY_PILLS_PLACEHOLDER_TAG_ID) return false
     // The personalized feed is logged-in only; guest deep links resolve to the default.
     if (getIsForYouTagId(id)) return hasLoggedIn.value
     // Categories list both tabs' books, so they belong to both.
