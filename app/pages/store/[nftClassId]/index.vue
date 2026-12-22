@@ -1306,10 +1306,10 @@ const isSaveCTAVisible = computed(() =>
   && savePriceIndex.value !== undefined
   && bookInfo.isApprovedForSale.value
   && !isDisplayOnly.value
-  && !bookInfo.isRegionUnsupported.value
-  && !isCartCTAVisible.value,
+  && !bookInfo.isRegionUnsupported.value,
 )
-// The list status check and toggle must both target the edition Save adds.
+// The list status check and toggle must both target the edition Save adds,
+// also when a free edition keeps the checkout group and its list button on screen.
 const bookListPriceIndex = computed(() =>
   (isSaveCTAVisible.value ? savePriceIndex.value! : priceIndex.value),
 )

@@ -1682,19 +1682,27 @@ onMounted(async () => {
   const tagValidation = await validateTagDeepLinkIfNeeded()
   if (tagValidation === 'navigated') return
 
+  // The variant read can take seconds, and a reader may leave meanwhile.
+  // The page's own route is frozen once it leaves, so read the router's;
+  // by path, as another category or publisher is a fresh page instance of the same route name.
+  const startPath = router.currentRoute.value.path
+  const getHasLeftPage = () => router.currentRoute.value.path !== startPath
+
   if (!isLibraryTab.value && routeUserId.value) {
     // A publisher route is never redirected,
     // so it logs once the variant is known, without blocking.
-    fetchIsStoreVisibleInApp().then(isVisible => useLogEvent(isVisible ? 'store_view' : 'library_view'))
+    fetchIsStoreVisibleInApp().then((isVisible) => {
+      // The event reads the location when sent, so a late one would name the wrong page.
+      if (getHasLeftPage()) return
+      useLogEvent(isVisible ? 'store_view' : 'library_view')
+    })
   }
   else {
     // The library tab never waits for the variant;
     // the store tab does, as its answer picks the tab.
-    // The page's own route is frozen once it leaves, so read the router's.
-    const startRouteName = getRouteBaseNameString(router.currentRoute.value)
     const targetName = !isLibraryTab.value && (await fetchIsStoreVisibleInApp()) ? 'store' : 'library'
-    // The variant read can take seconds; a reader who left meanwhile stays where they went.
-    if (getRouteBaseNameString(router.currentRoute.value) !== startRouteName) return
+    // A reader who left stays where they went.
+    if (getHasLeftPage()) return
     // Log before redirecting: this shared page component won't re-run onMounted
     // after navigateTo, so app users sent /store -> /library would never log.
     useLogEvent(targetName === 'store' ? 'store_view' : 'library_view')
