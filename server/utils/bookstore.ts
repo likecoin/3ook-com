@@ -52,7 +52,7 @@ interface NFTBookListResponse {
   nextKey?: number | null
 }
 
-interface NFTBookPopularListResponse {
+interface NFTBookStringCursorListResponse {
   list: NFTBookListingInfo[]
   // /list/popular resumes from the previous page's last class id: ranking ties
   // (most of the catalogue sits at zero reading time) can't be resumed from a value.
@@ -204,22 +204,22 @@ export async function fetchBookstoreBookListing(
 // Kept separate from fetchBookstoreBookListing rather than merged behind a flag: that
 // one coerces the cursor with `Number(key)`, which silently parses a class id as hex
 // (`Number('0x1a') === 26`). The dialects must not share a code path.
-export async function fetchBookstorePopularListing(
+async function fetchStringCursorListing(
   path: string,
   {
     pageSize = MAX_BOOKSTORE_PAGE_SIZE,
     nextKey: key,
     isLibrary = false,
-    filter,
-  }: BookstorePopularListingFetchOptions = {},
+  }: BookstoreListingFetchOptions,
+  params: Record<string, string | undefined>,
 ): Promise<FetchBookstoreCMSProductsResponseData> {
   const fetch = getLikeCoinAPIFetch()
-  const { list, nextKey } = await fetch<NFTBookPopularListResponse>(path, {
+  const { list, nextKey } = await fetch<NFTBookStringCursorListResponse>(path, {
     query: {
       limit: pageSize,
       key,
       library: isLibrary ? '1' : undefined,
-      filter,
+      ...params,
     },
   })
   return {
@@ -227,6 +227,13 @@ export async function fetchBookstorePopularListing(
     offset: nextKey || undefined,
     hasMore: !!nextKey,
   }
+}
+
+export function fetchBookstorePopularListing(
+  path: string,
+  { filter, ...opts }: BookstorePopularListingFetchOptions = {},
+): Promise<FetchBookstoreCMSProductsResponseData> {
+  return fetchStringCursorListing(path, opts, { filter })
 }
 
 // Parse the `library=1` query flag shared by the store listing endpoints.
