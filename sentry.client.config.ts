@@ -3,7 +3,9 @@ import {
   COINBASE_COOP_CHECK_LOG,
   EPUB_RANGE_LOG_PREFIX,
   getIsExpectedNotFoundError,
+  getIsInjectedScriptEvalError,
   getIsNativePostMessageAccessError,
+  METAMASK_INVALID_UNLOCK_STATE_LOG,
   METAMASK_REVOKE_PERMISSIONS_LOG,
   WALLET_CONNECT_IDB_TEARDOWN,
   WALLET_CONNECT_PROPOSAL_EXPIRED,
@@ -37,6 +39,7 @@ if (sentryDsn) {
       WALLET_TAB_INACTIVE_PATTERN,
       WALLET_CONNECT_PROPOSAL_EXPIRED,
       METAMASK_REVOKE_PERMISSIONS_LOG,
+      METAMASK_INVALID_UNLOCK_STATE_LOG,
       EPUB_RANGE_LOG_PREFIX,
       IDB_UNKNOWN_ERROR_PATTERN,
       COINBASE_COOP_CHECK_LOG,
@@ -47,6 +50,7 @@ if (sentryDsn) {
     beforeSend(event, hint) {
       if (getIsExpectedNotFoundError(hint.originalException)) return null
       if (getIsNativePostMessageAccessError(event)) return null
+      if (getIsInjectedScriptEvalError(event)) return null
       return event
     },
 
