@@ -12,7 +12,7 @@ const fetchCachedCMSTagIds = defineCachedFunction(
   },
 )
 
-async function getBookCategoryFirstPagePickTagIds(tag: BookCategoryTag): Promise<string[]> {
+async function fetchBookCategoryFirstPagePickTagIds(tag: BookCategoryTag): Promise<string[]> {
   if (tag.kind !== 'genre') return getBookCategoryPickTagIdsForTag(tag)
   try {
     return getBookCategoryPickTagIdsForTag(tag, new Set(await fetchCachedCMSTagIds()))
@@ -29,7 +29,7 @@ const fetchCachedBookCategoryFirstPage = defineCachedFunction(
   async (tag: BookCategoryTag, pageSize: number, isLibrary: boolean) => fetchBookCategoryPage(tag, {
     pageSize,
     isLibrary,
-    pickTagIds: await getBookCategoryFirstPagePickTagIds(tag),
+    pickTagIds: await fetchBookCategoryFirstPagePickTagIds(tag),
   }),
   {
     name: 'store-category-first-page',
