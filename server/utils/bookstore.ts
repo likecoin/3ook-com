@@ -12,6 +12,8 @@ export const BUILT_IN_LIST_PATHS: Record<BookstoreBuiltInListType, string> = {
   'bestselling': `${BOOKSTORE_API_BASE_PATH}/list/bestselling`,
 }
 
+const YEAR_LIST_PATH = `${BOOKSTORE_API_BASE_PATH}/list/year`
+
 interface NFTBookPrice {
   price?: number
   priceInDecimalByCurrency?: BookPriceInDecimalByCurrency
@@ -56,13 +58,14 @@ interface NFTBookStringCursorListResponse {
   list: NFTBookListingInfo[]
   // /list/popular resumes from the previous page's last class id: ranking ties
   // (most of the catalogue sits at zero reading time) can't be resumed from a value.
+  // /list/year prefixes that id with the publication date.
   nextKey?: string | null
 }
 
 interface BookstoreListingFetchOptions {
   pageSize?: number
   // Pagination cursor: numeric offset for /cms/list, timestamp key for /list*,
-  // class id for /list/popular.
+  // class id for /list/popular, `<datePublished>_<classId>` for /list/year.
   nextKey?: string
   // When true, restricts results to Plus-reading titles via the upstream `library` flag.
   isLibrary?: boolean
@@ -234,6 +237,18 @@ export function fetchBookstorePopularListing(
   { filter, ...opts }: BookstorePopularListingFetchOptions = {},
 ): Promise<FetchBookstoreCMSProductsResponseData> {
   return fetchStringCursorListing(path, opts, { filter })
+}
+
+export function fetchBookstoreYearListing(
+  year: string,
+  opts: BookstoreListingFetchOptions = {},
+): Promise<FetchBookstoreCMSProductsResponseData> {
+  return fetchStringCursorListing(YEAR_LIST_PATH, opts, { year })
+}
+
+// The upstream API rejects a cursor that is malformed or belongs to another year.
+export function checkIsYearListingCursor(cursor: string, year: string): boolean {
+  return cursor.startsWith(year) && /_[a-zA-Z0-9]+$/.test(cursor)
 }
 
 // Parse the `library=1` query flag shared by the store listing endpoints.

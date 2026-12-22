@@ -35,14 +35,14 @@ describe('publication year search results', () => {
 
   it('keeps the listing order and pages on its cursor', async () => {
     mockFetchByYear
-      .mockResolvedValueOnce(makePage(['0xb', '0xa'], 'itr/rec1'))
+      .mockResolvedValueOnce(makePage(['0xb', '0xa'], '2023-07-01_0xa'))
       .mockResolvedValueOnce(makePage(['0xc']))
 
     await store.fetchSearchResults('year', '2023', { isRefresh: true })
     await store.fetchSearchResults('year', '2023')
 
     expect(mockFetchByYear).toHaveBeenNthCalledWith(1, '2023', expect.objectContaining({ offset: undefined, isLibrary: false }))
-    expect(mockFetchByYear).toHaveBeenNthCalledWith(2, '2023', expect.objectContaining({ offset: 'itr/rec1' }))
+    expect(mockFetchByYear).toHaveBeenNthCalledWith(2, '2023', expect.objectContaining({ offset: '2023-07-01_0xa' }))
     expect(getClassIds('year:2023')).toEqual(['0xb', '0xa', '0xc'])
   })
 
