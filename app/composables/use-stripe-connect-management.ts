@@ -79,7 +79,7 @@ export function useStripeConnectManagement() {
       })
     }
     catch (error) {
-      console.error('Failed to fetch Stripe Connect status:', error)
+      logRequestError('Failed to fetch Stripe Connect status:', error)
     }
   }
 
@@ -89,7 +89,7 @@ export function useStripeConnectManagement() {
       await stripeConnectSessionAPI.refreshStripeConnectStatus()
     }
     catch (error) {
-      console.error('Failed to refresh Stripe Connect status:', error)
+      logRequestError('Failed to refresh Stripe Connect status:', error)
     }
     await loadStripeConnectStatus()
   }

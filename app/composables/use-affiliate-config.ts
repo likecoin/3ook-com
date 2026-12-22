@@ -25,7 +25,7 @@ export function useAffiliateConfig(affiliateId: MaybeRefOrGetter<string | undefi
       )
     }
     catch (error) {
-      console.error('[AffiliateConfig] Failed to fetch:', error)
+      logRequestError('[AffiliateConfig] Failed to fetch:', error)
     }
     finally {
       results.value = { ...results.value, [fromValue]: config }
