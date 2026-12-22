@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   getIsExpectedNotFoundError,
   getIsIgnoredCapturedException,
+  getIsInjectedScriptEvalError,
   getIsLocalhostHostname,
   getIsNativePostMessageAccessError,
   getStableExceptionFingerprint,
@@ -221,6 +222,33 @@ describe('getIsNativePostMessageAccessError', () => {
 
   it('keeps an event without exception', () => {
     expect(getIsNativePostMessageAccessError({})).toBe(false)
+  })
+})
+
+describe('getIsInjectedScriptEvalError', () => {
+  const CSP_MESSAGE = 'Refused to evaluate a string as JavaScript because \'unsafe-eval\' or \'trusted-types-eval\' is not an allowed source of script in the following Content Security Policy directive: "script-src \'self\' https:".'
+  const nativeFrame = { function: 'eval', filename: '[native code]' }
+
+  function createEvent({ type = 'EvalError', value = CSP_MESSAGE, frames = [nativeFrame] } = {}) {
+    return { exception: { values: [{ type, value, stacktrace: { frames } }] } }
+  }
+
+  it('drops a refused eval whose stack is all native code', () => {
+    expect(getIsInjectedScriptEvalError(createEvent())).toBe(true)
+  })
+
+  it.each([
+    ['called from our bundle', { frames: [{ function: 'run', filename: 'https://3ook.com/_nuxt/entry.js' }, nativeFrame] }],
+    ['called from an inline script', { frames: [{ function: '?', filename: 'https://3ook.com/about' }, nativeFrame] }],
+    ['without stack frames', { frames: [] }],
+    ['with another message', { value: 'Invalid eval' }],
+    ['of another type', { type: 'TypeError' }],
+  ])('keeps an error %s', (_, overrides) => {
+    expect(getIsInjectedScriptEvalError(createEvent(overrides))).toBe(false)
+  })
+
+  it('keeps an event without exception', () => {
+    expect(getIsInjectedScriptEvalError({})).toBe(false)
   })
 })
 

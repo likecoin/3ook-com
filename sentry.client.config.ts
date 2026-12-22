@@ -3,6 +3,7 @@ import {
   COINBASE_COOP_CHECK_LOG,
   EPUB_RANGE_LOG_PREFIX,
   getIsExpectedNotFoundError,
+  getIsInjectedScriptEvalError,
   getIsNativePostMessageAccessError,
   METAMASK_INVALID_UNLOCK_STATE_LOG,
   METAMASK_REVOKE_PERMISSIONS_LOG,
@@ -49,6 +50,7 @@ if (sentryDsn) {
     beforeSend(event, hint) {
       if (getIsExpectedNotFoundError(hint.originalException)) return null
       if (getIsNativePostMessageAccessError(event)) return null
+      if (getIsInjectedScriptEvalError(event)) return null
       return event
     },
 
