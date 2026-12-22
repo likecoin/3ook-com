@@ -104,27 +104,24 @@
                   :is-library="isLibrary"
                 />
               </li>
-              <li v-if="publishedYearParts.length">
+              <li v-if="publishedYearLabel">
                 <div v-text="$t('product_page_date_published_label')" />
-                <time
-                  class="block py-2 font-medium text-highlighted"
-                  :datetime="bookInfo.formattedPublishedDate.value"
-                >
-                  <template
-                    v-for="(part, index) in publishedYearParts"
-                    :key="index"
-                  >
-                    <NuxtLink
-                      v-if="part.type === 'year' && publishedYearRoute"
-                      class="underline hover:text-primary"
-                      :to="publishedYearRoute"
-                      @click="handlePublishedYearClick"
-                    ><span v-text="part.value" /></NuxtLink>
-                    <span
-                      v-else
-                      v-text="part.value"
-                    />
-                  </template>
+                <time :datetime="bookInfo.formattedPublishedDate.value">
+                  <UButton
+                    v-if="publishedYearRoute"
+                    :label="publishedYearLabel"
+                    :to="publishedYearRoute"
+                    variant="soft"
+                    size="xl"
+                    :avatar="{ icon: 'i-material-symbols-calendar-month-rounded' }"
+                    :ui="{ base: 'pr-4 rounded-3xl' }"
+                    @click="handlePublishedYearClick"
+                  />
+                  <span
+                    v-else
+                    class="block py-2 font-medium text-highlighted"
+                    v-text="publishedYearLabel"
+                  />
                 </time>
               </li>
             </ul>
@@ -695,9 +692,9 @@ const { isApp } = useAppDetection()
 const nftClassId = computed(() => getRouteParam('nftClassId'))
 // The product page renders the owner, so it opts into fetching their profile.
 const bookInfo = useBookInfo({ nftClassId, isOwnerInfoEnabled: true })
-const publishedYearParts = computed(() => {
+const publishedYearLabel = computed(() => {
   const date = bookInfo.publishedDate.value
-  return date ? getPublishedYearParts(date, locale.value) : []
+  return date ? getPublishedYearLabel(date, locale.value) : ''
 })
 const publishedYear = computed(() => {
   const date = bookInfo.publishedDate.value
