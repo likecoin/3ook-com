@@ -572,7 +572,14 @@ export const useAccountStore = defineStore('account', () => {
         if (!magicDIDToken) {
           throw createError(loginMethod === 'magic'
             ? { statusCode: 401, message: 'MAGIC_SESSION_EXPIRED' }
-            : { statusCode: 403, data: { description: $t('account_register_error_wallet_not_allowed') } })
+            : {
+                statusCode: 403,
+                data: {
+                  description: $t('account_register_error_wallet_not_allowed'),
+                  // An expected refusal, already recorded by login_error below.
+                  isLogError: false,
+                },
+              })
         }
         isRegistered = await register({ walletAddress, email, loginMethod, magicUserId, magicDIDToken })
         if (!isRegistered) {
