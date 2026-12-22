@@ -129,6 +129,48 @@ export function getIsNetworkErrorMessage(message: string) {
   )
 }
 
+function getErrorChain(error: unknown) {
+  const chain: Error[] = []
+  let current = error
+  while (current instanceof Error && !chain.includes(current)) {
+    chain.push(current)
+    current = current.cause
+  }
+  return chain
+}
+
+// viem keeps the HTTP status in `status` and the RPC or revert code in `code`.
+// A DOMException's `code` is only a legacy constant, so it proves no response.
+// A SyntaxError means a body arrived but failed to parse; its message quotes that body.
+function getHasResponse(error: Error) {
+  return (
+    error instanceof SyntaxError
+    || getErrorStatusCode(error) !== undefined
+    || ('status' in error && typeof error.status === 'number')
+    || ('code' in error && typeof error.code === 'number' && !(error instanceof DOMException))
+  )
+}
+
+// viem buries the fetch rejection under several causes, so check the whole chain.
+// Any sign of a response wins, since a revert reason can itself say "timeout".
+export function getIsNoResponseError(error: unknown) {
+  const chain = getErrorChain(error)
+  if (chain.some(getHasResponse)) return false
+  return chain.some(e => (
+    getIsTimeoutError(e)
+    || getIsNetworkErrorMessage(e.message)
+    // Firefox's bare fetch rejection
+    || e.message.startsWith('NetworkError when attempting to fetch')
+  ))
+}
+
+// Sentry and PostHog capture console.error as an exception. A dropped connection
+// is the reader's network, not a bug, so console.warn keeps it as a breadcrumb.
+export function logRequestError(message: string, error: unknown) {
+  const log = getIsNoResponseError(error) ? console.warn : console.error
+  log(message, error)
+}
+
 export function getErrorURL(error: unknown) {
   if (error instanceof FetchError) {
     return error.response?.url
