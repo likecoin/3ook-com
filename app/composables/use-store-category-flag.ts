@@ -1,4 +1,9 @@
-// PostHog flag that previews the auto categories before they replace the genre shelves.
+import {
+  STORE_CATEGORY_EXPERIMENT_KEY,
+  type StoreCategoryExperimentAssignment,
+} from '~~/shared/constants/store-category-experiment'
+
+// PostHog flag that lets staff preview the auto categories, whatever their experiment group.
 export const STORE_CATEGORY_FLAG_KEY = 'store-categories'
 
 const STORE_CATEGORY_FLAG_COOKIE_MAX_AGE = 60 * 60 * 24 * 30
@@ -11,8 +16,28 @@ export function useStoreCategoryFlagCookie() {
   })
 }
 
+export function useStoreCategoryExperimentAssignment() {
+  return useState<StoreCategoryExperimentAssignment | null>(
+    'store-category-experiment',
+    () => useRequestEvent()?.context.storeCategoryExperiment ?? null,
+  )
+}
+
 // Read once per page load, so SSR, hydration and later navigation all agree;
 // a flag change from PostHog takes effect on the next load.
 export function useIsStoreCategoryEnabled() {
-  return useState('store-category-enabled', () => useStoreCategoryFlagCookie().value === true)
+  const assignment = useStoreCategoryExperimentAssignment()
+  return useState('store-category-enabled', () =>
+    useStoreCategoryFlagCookie().value === true || assignment.value?.variant === 'test',
+  )
+}
+
+// Records the exposure on every store and library page of both groups alike.
+export function useStoreCategoryExperimentExposure() {
+  const variant = useStoreCategoryExperimentAssignment().value?.variant
+  useABTest({
+    experimentKey: STORE_CATEGORY_EXPERIMENT_KEY,
+    enabled: !!variant && !useStoreCategoryFlagCookie().value,
+    renderedVariant: variant,
+  })
 }

@@ -1,0 +1,117 @@
+// @vitest-environment node
+import type { H3Event } from 'h3'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const API_KEY = 'phc_test'
+const CONFIG = { apiKey: API_KEY, apiHost: 'https://posthog.test' }
+const BROWSER_USER_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1'
+
+const fetchMock = vi.fn()
+
+function createEvent({ cookie, userAgent = BROWSER_USER_AGENT }: { cookie?: object, userAgent?: string } = {}) {
+  const headers: Record<string, string> = { 'user-agent': userAgent }
+  if (cookie) headers.cookie = `ph_${API_KEY}_posthog=${encodeURIComponent(JSON.stringify(cookie))}`
+  return { node: { req: { headers } } } as unknown as H3Event
+}
+
+function mockStatus(isEnabled: boolean) {
+  fetchMock.mockResolvedValue({ flags: isEnabled ? { 'store-category-experiment': { enabled: true } } : {} })
+}
+
+// The experiment status is module state, so each test starts from a cold instance.
+async function loadModule() {
+  vi.resetModules()
+  return import('~~/server/utils/store-category-experiment')
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.stubGlobal('$fetch', fetchMock)
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  fetchMock.mockReset()
+})
+
+describe('getStoreCategoryExperimentVariant', () => {
+  it('splits devices evenly', async () => {
+    const { getStoreCategoryExperimentVariant } = await loadModule()
+    const variants = Array.from({ length: 2000 }, (_, index) => getStoreCategoryExperimentVariant(`device-${index}`))
+    const testCount = variants.filter(variant => variant === 'test').length
+    expect(testCount).toBeGreaterThan(900)
+    expect(testCount).toBeLessThan(1100)
+  })
+
+  // Answers PostHog itself gave for these device IDs.
+  it.each([
+    ['device-0', 'control'],
+    ['device-1', 'control'],
+    ['device-2', 'test'],
+    ['device-3', 'control'],
+    ['device-4', 'test'],
+    ['device-5', 'control'],
+  ])('matches PostHog for %s', async (deviceId, variant) => {
+    const { getStoreCategoryExperimentVariant } = await loadModule()
+    expect(getStoreCategoryExperimentVariant(deviceId)).toBe(variant)
+  })
+})
+
+describe('assignStoreCategoryExperiment', () => {
+  it('gives a first-time visitor a device ID to hand over', async () => {
+    mockStatus(true)
+    const { assignStoreCategoryExperiment, getStoreCategoryExperimentVariant } = await loadModule()
+    const assignment = await assignStoreCategoryExperiment(createEvent(), CONFIG)
+    expect(assignment?.isNewDevice).toBe(true)
+    expect(assignment?.variant).toBe(getStoreCategoryExperimentVariant(assignment!.deviceId))
+  })
+
+  it('buckets a returning visitor by device, so logging in keeps the variant', async () => {
+    mockStatus(true)
+    const { assignStoreCategoryExperiment } = await loadModule()
+    const anonymous = await assignStoreCategoryExperiment(createEvent({ cookie: { distinct_id: 'device-1', $device_id: 'device-1' } }), CONFIG)
+    const loggedIn = await assignStoreCategoryExperiment(createEvent({ cookie: { distinct_id: '0xabc', $device_id: 'device-1' } }), CONFIG)
+    expect(anonymous).toMatchObject({ deviceId: 'device-1', isNewDevice: false })
+    expect(loggedIn).toEqual(anonymous)
+  })
+
+  it.each([
+    ['a crawler', { userAgent: 'Mozilla/5.0 (compatible; Googlebot/2.1)' }],
+    ['a request without a user agent', { userAgent: '' }],
+    ['an identity without a device ID', { cookie: { distinct_id: '0xabc' } }],
+  ])('leaves out %s', async (_label, options) => {
+    mockStatus(true)
+    const { assignStoreCategoryExperiment } = await loadModule()
+    expect(await assignStoreCategoryExperiment(createEvent(options), CONFIG)).toBeUndefined()
+  })
+
+  it('assigns nobody while the experiment is off', async () => {
+    mockStatus(false)
+    const { assignStoreCategoryExperiment } = await loadModule()
+    expect(await assignStoreCategoryExperiment(createEvent(), CONFIG)).toBeUndefined()
+  })
+
+  it('assigns nobody when PostHog has never answered', async () => {
+    fetchMock.mockRejectedValue(new Error('timeout'))
+    const { assignStoreCategoryExperiment } = await loadModule()
+    expect(await assignStoreCategoryExperiment(createEvent(), CONFIG)).toBeUndefined()
+  })
+
+  it('refreshes the status in the background and keeps it through an outage', async () => {
+    mockStatus(true)
+    const { assignStoreCategoryExperiment } = await loadModule()
+    await assignStoreCategoryExperiment(createEvent(), CONFIG)
+    await assignStoreCategoryExperiment(createEvent(), CONFIG)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    fetchMock.mockRejectedValue(new Error('timeout'))
+    vi.setSystemTime(Date.now() + 61_000)
+    expect(await assignStoreCategoryExperiment(createEvent(), CONFIG)).toBeDefined()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    await vi.waitFor(() => expect(console.warn).toHaveBeenCalled())
+    expect(await assignStoreCategoryExperiment(createEvent(), CONFIG)).toBeDefined()
+  })
+})

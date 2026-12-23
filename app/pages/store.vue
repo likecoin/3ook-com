@@ -278,6 +278,8 @@ async function handleBackButtonClick() {
   }))
 }
 
+useStoreCategoryExperimentExposure()
+
 onMounted(async () => {
   // The header owns the tag pills, so it owns the fetch; the claim page hides the header and never needs it.
   if (!isHeaderVisible.value) return

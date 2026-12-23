@@ -1,0 +1,94 @@
+import { createHash, randomUUID } from 'node:crypto'
+import { getCookie, getRequestHeader, type H3Event } from 'h3'
+import {
+  STORE_CATEGORY_EXPERIMENT_KEY,
+  type StoreCategoryExperimentAssignment,
+  type StoreCategoryExperimentVariant,
+} from '~~/shared/constants/store-category-experiment'
+import { getPostHogPersistenceKey } from '~~/shared/utils/posthog-config'
+
+const STATUS_TTL_MS = 60 * 1000
+const STATUS_TIMEOUT_MS = 1000
+const BOT_USER_AGENT_REGEX = /bot|crawl|spider|slurp|facebookexternalhit|lighthouse|headless/i
+
+let isRunning: boolean | undefined
+let statusExpiresAt = 0
+let pendingStatus: Promise<void> | undefined
+
+// PostHog's own bucketing hash, so the browser SDK resolves the same variant for this device.
+// It assumes the flag keeps a full rollout and an even control/test split, in that order;
+// a visitor PostHog disagrees on is never counted.
+export function getStoreCategoryExperimentVariant(deviceId: string): StoreCategoryExperimentVariant {
+  const digest = createHash('sha1').update(`${STORE_CATEGORY_EXPERIMENT_KEY}.${deviceId}variant`).digest('hex')
+  return parseInt(digest.slice(0, 15), 16) / 2 ** 60 < 0.5 ? 'control' : 'test'
+}
+
+async function refreshStatus(host: string, apiKey: string) {
+  try {
+    const probeId = 'store-category-experiment-status'
+    const { flags } = await $fetch<{ flags?: Record<string, { enabled?: boolean }> }>('/flags/?v=2', {
+      baseURL: host,
+      method: 'POST',
+      body: {
+        api_key: apiKey,
+        distinct_id: probeId,
+        $device_id: probeId,
+        flag_keys_to_evaluate: [STORE_CATEGORY_EXPERIMENT_KEY],
+      },
+      timeout: STATUS_TIMEOUT_MS,
+      retry: 0,
+    })
+    isRunning = !!flags?.[STORE_CATEGORY_EXPERIMENT_KEY]?.enabled
+  }
+  catch (error) {
+    // Keep the last known status: flipping every visitor back over a blip would mix the groups.
+    // Without one, assume it is off, so no later page waits for an answer either.
+    isRunning ??= false
+    console.warn('[store-category-experiment] Failed to refresh status:', error)
+  }
+  finally {
+    statusExpiresAt = Date.now() + STATUS_TTL_MS
+    pendingStatus = undefined
+  }
+}
+
+// Pausing the experiment in PostHog reaches every page within the TTL.
+// Only a cold instance waits for the answer; later refreshes happen in the background.
+async function getIsExperimentRunning(host: string, apiKey: string) {
+  if (Date.now() >= statusExpiresAt) pendingStatus ??= refreshStatus(host, apiKey)
+  if (isRunning === undefined) await pendingStatus
+  return isRunning ?? false
+}
+
+function getPostHogDeviceId(event: H3Event, apiKey: string): string | null | undefined {
+  const cookie = getCookie(event, getPostHogPersistenceKey(apiKey))
+  if (!cookie) return undefined
+  try {
+    const { $device_id: deviceId } = JSON.parse(cookie)
+    return typeof deviceId === 'string' && deviceId ? deviceId : null
+  }
+  catch {
+    return null
+  }
+}
+
+export async function assignStoreCategoryExperiment(
+  event: H3Event,
+  { apiKey, apiHost }: { apiKey: string, apiHost: string },
+): Promise<StoreCategoryExperimentAssignment | undefined> {
+  // Crawlers carry no identity, so they would see a different version on every visit.
+  const userAgent = getRequestHeader(event, 'user-agent')
+  if (!userAgent || BOT_USER_AGENT_REGEX.test(userAgent)) return undefined
+
+  const existingDeviceId = getPostHogDeviceId(event, apiKey)
+  // An identity without a device ID can't be bucketed the way PostHog would.
+  if (existingDeviceId === null) return undefined
+  if (!await getIsExperimentRunning(apiHost, apiKey)) return undefined
+
+  const deviceId = existingDeviceId ?? randomUUID()
+  return {
+    variant: getStoreCategoryExperimentVariant(deviceId),
+    deviceId,
+    isNewDevice: !existingDeviceId,
+  }
+}
