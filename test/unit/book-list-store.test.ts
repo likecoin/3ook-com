@@ -24,7 +24,17 @@ registerEndpoint('/api/book-list', {
   handler: () => ({ nftClassId: NFT_CLASS_ID, priceIndex: PRICE_INDEX }),
 })
 
+let getGate: Promise<unknown> = Promise.resolve()
+registerEndpoint('/api/book-list', {
+  method: 'GET',
+  handler: async () => {
+    await getGate
+    return { nftClassId: NFT_CLASS_ID, priceIndex: PRICE_INDEX }
+  },
+})
+
 beforeEach(async () => {
+  getGate = Promise.resolve()
   deleteStatusCode = 200
   deleteCount = 0
   setActivePinia(createPinia())
@@ -59,6 +69,42 @@ describe('removeItem', () => {
       store.removeItem(NFT_CLASS_ID, PRICE_INDEX),
     ])
     expect(deleteCount).toBe(1)
+    expect(store.count).toBe(0)
+  })
+})
+
+describe('checkItemExists', () => {
+  it('does not bring back an item removed while its read was in flight', async () => {
+    const store = useBookListStore()
+    // On the server but not cached, so the check has to ask.
+    store.clearItems()
+    let openGate!: () => void
+    getGate = new Promise<void>((resolve) => {
+      openGate = resolve
+    })
+
+    const check = store.checkItemExists(NFT_CLASS_ID, PRICE_INDEX)
+    await store.removeItem(NFT_CLASS_ID, PRICE_INDEX)
+    // The read was answered before the removal, so it still finds the item.
+    openGate()
+
+    expect(await check).toBe(false)
+    expect(store.count).toBe(0)
+  })
+
+  it('does not refill a list cleared while a read was in flight', async () => {
+    const store = useBookListStore()
+    store.clearItems()
+    let openGate!: () => void
+    getGate = new Promise<void>((resolve) => {
+      openGate = resolve
+    })
+
+    const check = store.checkItemExists(NFT_CLASS_ID, PRICE_INDEX)
+    store.clearItems()
+    openGate()
+    await check
+
     expect(store.count).toBe(0)
   })
 })
