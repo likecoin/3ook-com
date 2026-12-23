@@ -1,6 +1,20 @@
 import { useMediaQuery } from '@vueuse/core'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 
+import {
+  BOOK_CATEGORY_GROUPS,
+  BOOK_CATEGORY_OTHER_SLUG,
+  BOOK_CATEGORY_PILLS_PLACEHOLDER_TAG_ID,
+  PILL_BAR_HIDDEN_TAG_IDS,
+} from '~~/shared/constants/book-categories'
+import {
+  getBookCategoryGroupByShelfTagId,
+  getBookCategoryShelfTagIds,
+  getBookCategoryGroupI18nKey,
+  getBookCategoryTag,
+  getGenreI18nKey,
+} from '~~/shared/utils/book-category'
+
 export const STAKING_SORT_TAG_PREFIX = 'staking-'
 // New-book tags keep their Airtable order instead of being ranked by staking.
 export const NEW_BOOKS_TAG_PREFIX = 'new-books-'
@@ -35,6 +49,12 @@ export function useStoreTags({
   const queryCache = useQueryCache()
   const { loggedIn: hasLoggedIn } = useUserSession()
   const isMobile = useMediaQuery('(max-width: 425px)')
+  const isStoreCategoryEnabled = useIsStoreCategoryEnabled()
+
+  // Behind the flag, category slugs fall through to CMS tags as before.
+  function getCategoryTag(id: string) {
+    return isStoreCategoryEnabled.value ? getBookCategoryTag(id) : undefined
+  }
 
   const STAKING_SORT_OPTIONS = [
     { value: 'total-staked', isPublic: true },
@@ -75,8 +95,12 @@ export function useStoreTags({
   function getIsTagIdValidForTab(id: string) {
     // The tab's default tag is always valid.
     if (getIsDefaultTagId(id)) return true
+    // Only marks where the category pills go, so its URL falls back to the default listing.
+    if (id === BOOK_CATEGORY_PILLS_PLACEHOLDER_TAG_ID) return false
     // The personalized feed is logged-in only; guest deep links resolve to the default.
     if (getIsForYouTagId(id)) return hasLoggedIn.value
+    // Categories list both tabs' books, so they belong to both.
+    if (getCategoryTag(id)) return true
     // Staking sort and local histories are store-only entries.
     if (getIsStakingTagId(id) || getIsLocalHistoriesTagId(id)) return !isLibraryTab.value
     // CMS tags must carry the flag matching the current tab.
@@ -106,6 +130,27 @@ export function useStoreTags({
   const isPopularTagId = computed(() => tagId.value === BOOKSTORE_POPULAR_LIST_TYPE)
   const isBestsellingTagId = computed(() => tagId.value === BOOKSTORE_BESTSELLING_LIST_TYPE)
   const isForYouTagId = computed(() => getIsForYouTagId(tagId.value))
+  const activeCategoryTag = computed(() => getCategoryTag(tagId.value))
+  // The category a page sits in: its group, its genres and its own CMS shelves.
+  // That group's pill stays lit in the header and its chips show on the page.
+  const activeCategoryGroup = computed(() => {
+    const categoryTag = activeCategoryTag.value
+    if (categoryTag) return categoryTag.kind === 'other' ? undefined : categoryTag.group
+    return isStoreCategoryEnabled.value ? getBookCategoryGroupByShelfTagId(tagId.value) : undefined
+  })
+  const headerTagId = computed(() => activeCategoryGroup.value?.slug ?? tagId.value)
+  const normalizedLocale = computed(() => locale.value === 'zh-Hant' ? 'zh' : 'en')
+
+  // The active category's own CMS shelves that this tab lists, for its chips.
+  const activeCategoryShelves = computed(() => {
+    const group = activeCategoryGroup.value
+    if (!group) return []
+    return getBookCategoryShelfTagIds(group.slug).flatMap((id) => {
+      const tag = getBookstoreCMSTagByIdFromCache(queryCache, id)
+      if (!tag || !getIsCMSTagListedForTab(tag, isLibraryTab.value)) return []
+      return [{ id, label: tag.name[normalizedLocale.value] }]
+    })
+  })
   // Lists the API hands back already ranked, so the page must not re-sort them by staking.
   const isPreRankedTagId = computed(() => isPopularTagId.value
     || isBestsellingTagId.value
@@ -115,12 +160,12 @@ export function useStoreTags({
     // The library's free tab is that reading ranking narrowed to free books;
     // the store's free tab is still upstream timestamp order,
     // and sorts like any other tag.
-    || (isLibraryTab.value && tagId.value === BOOKSTORE_FREE_LIST_TYPE))
+    || (isLibraryTab.value && tagId.value === BOOKSTORE_FREE_LIST_TYPE)
+    // Categories arrive with the editor's picks first, which a staking sort would undo.
+    || !!activeCategoryTag.value)
   // Stake ranking is a storefront signal, mirroring the staking tabs the library
   // drops, so only the store's feed lifts staked books to the front.
   const isForYouStakingLifted = computed(() => isForYouTagId.value && !isLibraryTab.value)
-
-  const normalizedLocale = computed(() => locale.value === 'zh-Hant' ? 'zh' : 'en')
 
   function getStakingTagLabel(tagId: string) {
     const suffix = tagId.slice(STAKING_SORT_TAG_PREFIX.length) || 'total-staked'
@@ -136,8 +181,19 @@ export function useStoreTags({
   }
 
   const activeCMSTag = computed(() => {
+    // A category may share its slug with a retired shelf; the category wins.
+    if (activeCategoryTag.value) return undefined
     return getBookstoreCMSTagByIdFromCache(queryCache, tagId.value)
   })
+
+  function getCategoryTagLabel(id: string) {
+    const categoryTag = getBookCategoryTag(id)
+    if (!categoryTag) return ''
+    if (categoryTag.kind === 'other') return $t('book_category_group.other')
+    if (categoryTag.kind === 'group') return $t(getBookCategoryGroupI18nKey(categoryTag.group.slug))
+    const genreI18nKey = getGenreI18nKey(categoryTag.genre)
+    return genreI18nKey ? $t(genreI18nKey) : categoryTag.genre
+  }
 
   function getTagTo(value: string) {
     if (getIsLocalHistoriesTagId(value)) {
@@ -169,23 +225,46 @@ export function useStoreTags({
 
     // Built-in list types (latest/free/drm-free) are mirrored as CMS tags so editors
     // control their ordering here, hence they surface through cmsTags like any other tag.
-    const cmsTags = getBookstoreCMSTagsFromCache(queryCache)
+    const allCMSTags = getBookstoreCMSTagsFromCache(queryCache)
+    // Categories replace the genre shelves; behind the flag, nothing is hidden.
+    const retiredShelfTagIds = isStoreCategoryEnabled.value ? PILL_BAR_HIDDEN_TAG_IDS : new Set<string>()
+    const cmsTags = allCMSTags
       .filter((tag) => {
+        if (tag.id === BOOK_CATEGORY_PILLS_PLACEHOLDER_TAG_ID) return false
+        if (retiredShelfTagIds.has(tag.id)) return false
+        // A category owns its slug, so a tag sharing it would only open the category page.
+        if (getCategoryTag(tag.id)) return false
         // Always surface the active tag, even if it isn't flagged for this tab.
         if (tag.id === tagId.value) return true
-        // Each tab only lists tags flagged for it (isForLibrary / isForStore).
-        if (!(isLibraryTab.value ? tag.isForLibrary : tag.isForStore)) return false
-        return !!tag.isPublic
+        return getIsCMSTagListedForTab(tag, isLibraryTab.value)
       })
       .map(tag => ({
         label: tag.name[normalizedLocale.value],
         value: tag.id,
       }))
 
+    // Category pills sit where editors put the placeholder tag;
+    // without one, where they had put the first shelf the categories replace.
+    const categoryTags = isStoreCategoryEnabled.value
+      ? [...BOOK_CATEGORY_GROUPS.map(group => group.slug), BOOK_CATEGORY_OTHER_SLUG]
+          .map(value => ({ label: getCategoryTagLabel(value), value }))
+      : []
+    const visibleTagIds = new Set(cmsTags.map(tag => tag.value))
+    const anchorTag = allCMSTags.find(tag => tag.id === BOOK_CATEGORY_PILLS_PLACEHOLDER_TAG_ID)
+      ?? allCMSTags.find(tag => retiredShelfTagIds.has(tag.id))
+    const precedingCMSTag = anchorTag
+      ? allCMSTags.slice(0, allCMSTags.indexOf(anchorTag)).reverse().find(tag => visibleTagIds.has(tag.id))
+      : undefined
+    const insertIndex = precedingCMSTag
+      ? cmsTags.findIndex(tag => tag.value === precedingCMSTag.id) + 1
+      : (anchorTag ? 0 : cmsTags.length)
+    cmsTags.splice(insertIndex, 0, ...categoryTags)
+
     // Always surface the active CMS tag even if it's absent from the cached list
     // (e.g. a newly created tag not yet reflected in the cached tag list).
     if (
       activeCMSTag.value
+      && !retiredShelfTagIds.has(activeCMSTag.value.id)
       && !cmsTags.some(t => t.value === activeCMSTag.value!.id)
     ) {
       cmsTags.push({
@@ -231,12 +310,18 @@ export function useStoreTags({
     if (isStakingTagId.value) {
       return getStakingTagLabel(tagId.value)
     }
+    if (activeCategoryTag.value) return getCategoryTagLabel(tagId.value)
     return activeCMSTag.value?.name[normalizedLocale.value] || ''
   })
 
   return {
     STAKING_TAG_DEFAULT,
     tagId,
+    headerTagId,
+    activeCategoryTag,
+    activeCategoryGroup,
+    activeCategoryShelves,
+    isStoreCategoryEnabled,
     isDefaultTagId,
     isStakingTagId,
     isForYouTagId,

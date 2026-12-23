@@ -49,6 +49,7 @@ interface StakingBooks {
 export const useBookstoreStore = defineStore('bookstore', () => {
   const queryCache = useQueryCache()
   const { user } = useUserSession()
+  const isStoreCategoryEnabled = useIsStoreCategoryEnabled()
 
   /* Bookstore CMS Products */
 
@@ -96,6 +97,7 @@ export const useBookstoreStore = defineStore('bookstore', () => {
         offset: fetchOffset,
         ts: bookstoreCMSProductsByTagKeyMap.value[tagKey].ts,
         isLibrary,
+        isCategoryEnabled: isStoreCategoryEnabled.value,
       })
 
       if (isRefresh) {

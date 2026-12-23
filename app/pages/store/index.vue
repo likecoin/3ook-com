@@ -198,6 +198,15 @@
         </ExpandableContent>
       </section>
 
+      <StoreCategoryChips
+        v-if="activeCategoryGroup && !isSearchMode"
+        :group="activeCategoryGroup"
+        :shelves="activeCategoryShelves"
+        :active-tag-id="tagId"
+        :listing-route-name="listingRouteName"
+        class="w-full mb-6"
+      />
+
       <BookstoreChartSkeleton v-if="storeListStatus === 'loading' && isLibraryChartTag" />
       <BookstoreGridSkeleton v-else-if="storeListStatus === 'loading'" />
 
@@ -604,6 +613,10 @@ const {
   getIsLocalHistoriesTagId,
   normalizedLocale,
   activeCMSTag,
+  activeCategoryTag,
+  activeCategoryGroup,
+  activeCategoryShelves,
+  isStoreCategoryEnabled,
   mapTagIdToAPIStakingSortValue,
   tagName,
 } = useStoreTags({ routeName: listingRouteName, isLibraryTab })
@@ -678,6 +691,7 @@ async function classifyTagDeepLink(): Promise<'local-histories' | 'skip' | 'vali
     isDefaultTagId.value
     || isStakingTagId.value
     || isForYouTagId.value
+    || activeCategoryTag.value
     || isBookstoreBuiltInListType(rawTagId)
   ) return 'skip'
 
@@ -745,6 +759,7 @@ const tagDescription = computed(() => {
     const cmsDescription = activeCMSTag.value?.description[normalizedLocale.value]
     if (cmsDescription) return cmsDescription
   }
+  if (activeCategoryTag.value) return $t('store_category_page_description', { category: tagName.value })
   if (tagName.value) {
     return $t(isLibraryTab.value ? 'library_page_tag_description' : 'store_page_tag_description', { tag: tagName.value })
   }
@@ -964,9 +979,9 @@ const baseProducts = computed<BookstoreItemList>(() => {
   }
 
   let items = cmsProducts.value.items
-  // Scoped to the feed: CMS tag listings come from the bookstore API, which
+  // Scoped to the feed: tag and category listings come from the bookstore API, which
   // already excludes hidden books and carries region flags inline, while the
-  // feed's Airtable-sourced pools carry neither — hence the cache fallback here.
+  // Airtable-sourced feed carries neither — hence the cache fallback here.
   if (isForYouTagId.value) {
     items = filterKeepingIdentity(items, (item) => {
       const nftClassId = item.classId || item.id || ''
@@ -1128,6 +1143,7 @@ const initialListingPreloadHref = (!isStakingTagId.value && !isForYouTagId.value
   ? getBookstoreCMSProductsPreloadHref(tagId.value, {
       ts: getTimestampRoundedToMinute(),
       isLibrary: isLibraryTab.value,
+      isCategoryEnabled: isStoreCategoryEnabled.value,
     })
   : undefined
 
@@ -1556,7 +1572,7 @@ async function fetchTagItems({ isRefresh = false } = {}) {
   // Resolve the tag through the cache when state restore raced the parent's tags fetch,
   // so isConditionalTag below reflects this batch's tag; a miss keeps current behavior.
   let cmsTag = getBookstoreCMSTagByIdFromCache(queryCache, currentTagId)
-  if (!cmsTag && !isBookstoreBuiltInListType(currentTagId)) {
+  if (!cmsTag && !isPreRankedTag && !isBookstoreBuiltInListType(currentTagId)) {
     cmsTag = await fetchBookstoreCMSTagThroughCache(queryCache, currentTagId).catch((error) => {
       // 404 is the expected miss for unknown tag ids; anything else is upstream trouble.
       if (!(error instanceof FetchError && error.statusCode === 404)) {

@@ -1,6 +1,7 @@
 import type { H3Event } from 'h3'
 import { FetchError } from 'ofetch'
 import { getLikeCoinAPIFetch } from '~~/shared/utils/api'
+import type { BookCategoryTag } from '~~/shared/utils/book-category'
 import { BOOKSTORE_API_BASE_PATH, MAX_BOOKSTORE_PAGE_SIZE, type BOOKSTORE_FREE_LIST_TYPE, type BookstoreBuiltInListType, getBookEntityName } from '~~/shared/utils/bookstore'
 import { filterMeaningfulKeywords } from '~~/shared/utils/recommendation'
 
@@ -10,6 +11,16 @@ export const BUILT_IN_LIST_PATHS: Record<BookstoreBuiltInListType, string> = {
   'drm-free': `${BOOKSTORE_API_BASE_PATH}/list/drm-free`,
   'popular': `${BOOKSTORE_API_BASE_PATH}/list/popular`,
   'bestselling': `${BOOKSTORE_API_BASE_PATH}/list/bestselling`,
+}
+
+const BOOK_CATEGORY_LIST_PATH = `${BOOKSTORE_API_BASE_PATH}/list/genre`
+
+export async function fetchBookstoreGenreCounts({ isLibrary = false }: { isLibrary?: boolean } = {}): Promise<Record<string, number>> {
+  const fetch = getLikeCoinAPIFetch()
+  const { counts } = await fetch<{ counts: Record<string, number> }>(`${BOOK_CATEGORY_LIST_PATH}/counts`, {
+    query: { library: isLibrary ? '1' : undefined },
+  })
+  return counts
 }
 
 interface NFTBookPrice {
@@ -59,10 +70,10 @@ interface NFTBookPopularListResponse {
   nextKey?: string | null
 }
 
-interface BookstoreListingFetchOptions {
+export interface BookstoreListingFetchOptions {
   pageSize?: number
-  // Pagination cursor: numeric offset for /cms/list, timestamp key for /list*,
-  // class id for /list/popular.
+  // Pagination cursor: numeric offset for /cms/list, timestamp key for /list*
+  // (categories included), class id for /list/popular.
   nextKey?: string
   // When true, restricts results to Plus-reading titles via the upstream `library` flag.
   isLibrary?: boolean
@@ -71,6 +82,12 @@ interface BookstoreListingFetchOptions {
 // Only `/list` reads `keyword`, narrowing to books that carry it as an exact keyword.
 interface BookstoreBookListingFetchOptions extends BookstoreListingFetchOptions {
   keyword?: string
+}
+
+// Only `/list/genre` reads these; `pickTagIds` are the CMS tags whose books lead page 1.
+interface BookstoreGenreListingFetchOptions extends BookstoreListingFetchOptions {
+  genres?: ReadonlyArray<string>
+  pickTagIds?: ReadonlyArray<string>
 }
 
 // Kept off the shared options bag: only this listing narrows by filter, and a `filter` the
@@ -183,7 +200,9 @@ export async function fetchBookstoreBookListing(
     nextKey: key,
     isLibrary = false,
     keyword,
-  }: BookstoreBookListingFetchOptions = {},
+    genres,
+    pickTagIds,
+  }: BookstoreBookListingFetchOptions & BookstoreGenreListingFetchOptions = {},
 ): Promise<FetchBookstoreCMSProductsResponseData> {
   const fetch = getLikeCoinAPIFetch()
   const { list, nextKey } = await fetch<NFTBookListResponse>(path, {
@@ -192,6 +211,9 @@ export async function fetchBookstoreBookListing(
       key: key ? Number(key) : undefined,
       library: isLibrary ? '1' : undefined,
       keyword,
+      // Sent as repeated params, since a genre name can hold a comma.
+      genre: genres,
+      pick: pickTagIds,
     },
   })
   return {
@@ -199,6 +221,13 @@ export async function fetchBookstoreBookListing(
     offset: typeof nextKey === 'number' ? String(nextKey) : undefined,
     hasMore: typeof nextKey === 'number',
   }
+}
+
+export function fetchBookCategoryPage(
+  tag: BookCategoryTag,
+  opts: BookstoreListingFetchOptions & Pick<BookstoreGenreListingFetchOptions, 'pickTagIds'>,
+) {
+  return fetchBookstoreBookListing(BOOK_CATEGORY_LIST_PATH, { ...opts, genres: tag.genres })
 }
 
 // Kept separate from fetchBookstoreBookListing rather than merged behind a flag: that
@@ -229,9 +258,14 @@ export async function fetchBookstorePopularListing(
   }
 }
 
+// Parse a `<name>=1` query flag, such as `library=1` or `category=1`.
+export function parseQueryFlag(value: string | string[] | undefined): boolean {
+  return (Array.isArray(value) ? value[0] : value) === '1'
+}
+
 // Parse the `library=1` query flag shared by the store listing endpoints.
 export function parseIsLibraryQuery(library: string | string[] | undefined): boolean {
-  return (Array.isArray(library) ? library[0] : library) === '1'
+  return parseQueryFlag(library)
 }
 
 // Parse a raw `limit` query value into a valid page size. An invalid/missing/empty
