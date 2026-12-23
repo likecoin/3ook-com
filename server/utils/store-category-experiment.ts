@@ -58,7 +58,7 @@ async function refreshStatus(host: string, apiKey: string) {
 
 // Pausing the experiment in PostHog reaches every page within the TTL.
 // Only a cold instance waits for the answer; later refreshes happen in the background.
-async function getIsExperimentRunning(host: string, apiKey: string) {
+async function fetchIsExperimentRunning(host: string, apiKey: string) {
   if (Date.now() >= statusExpiresAt) pendingStatus ??= refreshStatus(host, apiKey)
   if (isRunning === undefined) await pendingStatus
   return isRunning ?? false
@@ -87,7 +87,7 @@ export async function assignStoreCategoryExperiment(
   const existingDeviceId = getPostHogDeviceId(event, apiKey)
   // An identity without a device ID can't be bucketed the way PostHog would.
   if (existingDeviceId === null) return undefined
-  if (!await getIsExperimentRunning(apiHost, apiKey)) return undefined
+  if (!await fetchIsExperimentRunning(apiHost, apiKey)) return undefined
 
   const deviceId = existingDeviceId ?? (getCookie(event, PENDING_DEVICE_COOKIE) || randomUUID())
   if (!existingDeviceId) {

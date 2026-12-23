@@ -14,7 +14,7 @@ function createTag(id: string, isPublic: boolean) {
   } as BookstoreCMSTag
 }
 
-async function getPillLabels(path: string) {
+async function resolvePillLabels(path: string) {
   const tags = [createTag('latest', true), createTag('religion', false), createTag('travel', true), createTag('hidden', false)]
   let items: ReturnType<typeof useStoreTags>['allTagItems'] | undefined
   await mountSuspended(defineComponent({
@@ -29,13 +29,13 @@ async function getPillLabels(path: string) {
 
 describe('useStoreTags pills with categories on', () => {
   it('leaves out CMS tags that share a genre\'s slug, hidden or public', async () => {
-    const labels = await getPillLabels('/store/religion')
+    const labels = await resolvePillLabels('/store/religion')
     expect(labels).toContain('cms-latest')
     expect(labels).not.toContain('cms-religion')
     expect(labels).not.toContain('cms-travel')
   })
 
   it('still surfaces a hidden CMS tag on its own page', async () => {
-    expect(await getPillLabels('/store/hidden')).toContain('cms-hidden')
+    expect(await resolvePillLabels('/store/hidden')).toContain('cms-hidden')
   })
 })
