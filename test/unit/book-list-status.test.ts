@@ -1,20 +1,21 @@
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { effectScope, ref } from 'vue'
+import type { EffectScope } from 'vue'
 import { useBookListStatus } from '~/composables/use-book-list-status'
 
-const { mockCheckItemExists, mockAddItem, mockRemoveItem, mockHandleError, mockSession } = vi.hoisted(() => ({
-  mockSession: { wallet: '0xA' },
+const { mockCheckItemExists, mockAddItem, mockRemoveItem, mockHandleError } = vi.hoisted(() => ({
   mockHandleError: vi.fn(),
   mockRemoveItem: vi.fn<(nftClassId: string, priceIndex: number) => Promise<undefined>>(),
   mockCheckItemExists: vi.fn<(nftClassId: string, priceIndex: number) => Promise<boolean>>(),
   mockAddItem: vi.fn<(nftClassId: string, priceIndex: number) => Promise<undefined>>(),
 }))
 
+// Read when the composable runs, by which time this ref exists.
+const sessionWallet = ref('0xA')
 mockNuxtImport('useUserSession', () => () => ({
   loggedIn: ref(true),
-  // A getter, as a computed would cache the plain object's first value.
-  user: { get value() { return { evmWallet: mockSession.wallet } } },
+  user: computed(() => ({ evmWallet: sessionWallet.value })),
 }))
 mockNuxtImport('useI18n', () => () => ({ t: (key: string) => key }))
 mockNuxtImport('useBookListStore', () => () => ({ checkItemExists: mockCheckItemExists, addItem: mockAddItem, removeItem: mockRemoveItem }))
@@ -31,16 +32,27 @@ function createDeferred<T>() {
   return { promise, resolve }
 }
 
+const scopes: EffectScope[] = []
+
 function setUp(nftClassId = '0xabc') {
   const priceIndex = ref(0)
-  const status = useBookListStatus({
+  const scope = effectScope()
+  scopes.push(scope)
+  const status = scope.run(() => useBookListStatus({
     nftClassId: ref(nftClassId),
     priceIndex,
     bookName: ref('Book'),
     getLogPayload: () => ({}),
-  })
+  }))!
   return { priceIndex, ...status }
 }
+
+// The composable debounces its check (100ms) and its click (300ms);
+// let both run out, so none lands in the next test and answers from its mocks.
+afterEach(async () => {
+  scopes.splice(0).forEach(scope => scope.stop())
+  await new Promise(resolve => setTimeout(resolve, 350))
+})
 
 describe('useBookListStatus checkBookListStatus', () => {
   beforeEach(() => {
@@ -82,7 +94,18 @@ describe('useBookListStatus toggle', () => {
     mockAddItem.mockReset()
     mockRemoveItem.mockReset()
     mockHandleError.mockReset()
-    mockSession.wallet = '0xA'
+    sessionWallet.value = '0xA'
+  })
+
+  it('checks the list again when the account changes', async () => {
+    mockCheckItemExists.mockResolvedValue(true)
+    const { isInBookList, checkBookListStatus } = setUp()
+    await checkBookListStatus()
+    expect(isInBookList.value).toBe(true)
+
+    mockCheckItemExists.mockResolvedValue(false)
+    sessionWallet.value = '0xB'
+    await vi.waitFor(() => expect(isInBookList.value).toBe(false))
   })
 
   it('drops the toggle when the account changed during the status lookup', async () => {
@@ -92,7 +115,7 @@ describe('useBookListStatus toggle', () => {
 
     handleBookListButtonClickDebounced()
     await vi.waitFor(() => expect(mockCheckItemExists).toHaveBeenCalled())
-    mockSession.wallet = '0xB'
+    sessionWallet.value = '0xB'
     lookup.resolve(false)
     await vi.waitFor(() => expect(isUpdatingBookList.value).toBe(false))
 

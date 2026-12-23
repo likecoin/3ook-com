@@ -73,8 +73,8 @@ export function useBookListStatus(options: BookListStatusOptions) {
 
   const checkBookListStatusDebounced = useDebounceFn(checkBookListStatus, 100)
 
-  // Watch for login status and selected edition changes
-  watch([hasLoggedIn, priceIndex], checkBookListStatusDebounced)
+  // Watch for login status, account and selected edition changes
+  watch([hasLoggedIn, getSessionWallet, priceIndex], checkBookListStatusDebounced)
 
   async function handleBookListButtonClick() {
     if (!hasLoggedIn.value) {
