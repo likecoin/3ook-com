@@ -15,6 +15,9 @@ export const useBookListStore = defineStore('book-list', () => {
   let listSequence = 0
   const itemSequences = new Map<string, number>()
   const getItemSequence = (itemId: string) => itemSequences.get(itemId) ?? 0
+  // Bumped when the account changes; an add or removal that outlives its account
+  // then leaves the next account's cache alone.
+  let sessionGeneration = 0
 
   async function loadItems() {
     isLoading.value = true
@@ -95,6 +98,7 @@ export const useBookListStore = defineStore('book-list', () => {
     const existingItem = itemsMap.value.get(itemId)
     if (existingItem) return
 
+    const generation = sessionGeneration
     const item = await $fetch<BookListItem>('/api/book-list', {
       method: 'POST',
       body: {
@@ -102,6 +106,7 @@ export const useBookListStore = defineStore('book-list', () => {
         priceIndex,
       },
     })
+    if (generation !== sessionGeneration) return
 
     // Add to local state after successful API call
     itemsMap.value.set(itemId, item)
@@ -109,6 +114,7 @@ export const useBookListStore = defineStore('book-list', () => {
   }
 
   async function deleteItem(nftClassId: string, priceIndex: number) {
+    const generation = sessionGeneration
     await $fetch('/api/book-list', {
       method: 'DELETE',
       body: {
@@ -119,6 +125,7 @@ export const useBookListStore = defineStore('book-list', () => {
       // A 404 means the item is already gone, e.g. removed by a double tap.
       if (!(error instanceof FetchError && error.statusCode === 404)) throw error
     })
+    if (generation !== sessionGeneration) return
 
     // Remove from local state after successful API call
     const itemId = getBookListItemId(nftClassId, priceIndex)
@@ -133,8 +140,12 @@ export const useBookListStore = defineStore('book-list', () => {
     const itemId = getBookListItemId(nftClassId, priceIndex)
     let removal = pendingRemovals.get(itemId)
     if (!removal) {
-      removal = deleteItem(nftClassId, priceIndex)
-        .finally(() => pendingRemovals.delete(itemId))
+      const ownRemoval = deleteItem(nftClassId, priceIndex)
+        .finally(() => {
+          // The next account may have a removal of its own under this id by now.
+          if (pendingRemovals.get(itemId) === ownRemoval) pendingRemovals.delete(itemId)
+        })
+      removal = ownRemoval
       pendingRemovals.set(itemId, removal)
     }
     return removal
@@ -147,9 +158,13 @@ export const useBookListStore = defineStore('book-list', () => {
   }
 
   // The list belongs to the account. Clearing in the same tick as the change
-  // also turns away the reads the previous account still has in flight.
+  // also turns away the requests the previous account still has in flight.
   const { user } = useUserSession()
-  watch(() => user.value?.evmWallet, clearItems, { flush: 'sync' })
+  watch(() => user.value?.evmWallet, () => {
+    sessionGeneration += 1
+    pendingRemovals.clear()
+    clearItems()
+  }, { flush: 'sync' })
 
   return {
     items,

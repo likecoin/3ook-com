@@ -22,9 +22,13 @@ registerEndpoint('/api/book-list', {
     return null
   },
 })
+let postGate: Promise<unknown> = Promise.resolve()
 registerEndpoint('/api/book-list', {
   method: 'POST',
-  handler: () => ({ nftClassId: NFT_CLASS_ID, priceIndex: PRICE_INDEX }),
+  handler: async () => {
+    await postGate
+    return { nftClassId: NFT_CLASS_ID, priceIndex: PRICE_INDEX }
+  },
 })
 
 let getGate: Promise<unknown> = Promise.resolve()
@@ -52,6 +56,7 @@ beforeEach(async () => {
   mockApiFetch.mockReset()
   getGate = Promise.resolve()
   getPlans = []
+  postGate = Promise.resolve()
   deleteStatusCode = 200
   deleteCount = 0
   setActivePinia(createPinia())
@@ -139,6 +144,21 @@ describe('account change', () => {
     lookup.open(undefined)
 
     expect(await check).toBe(false)
+    expect(store.count).toBe(0)
+  })
+
+  it('keeps an add that outlives its account out of the next account\'s cache', async () => {
+    const { session } = useUserSession()
+    session.value = { user: { evmWallet: '0xA' } } as typeof session.value
+    const store = useBookListStore()
+    const post = createGate<undefined>()
+    postGate = post.promise
+
+    const add = store.addItem(NFT_CLASS_ID, PRICE_INDEX)
+    session.value = { user: { evmWallet: '0xB' } } as typeof session.value
+    post.open(undefined)
+    await add
+
     expect(store.count).toBe(0)
   })
 

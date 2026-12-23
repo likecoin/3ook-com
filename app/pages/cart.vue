@@ -307,7 +307,9 @@ onMounted(async () => {
   }
 })
 
-watch(hasLoggedIn, async (isLoggedIn) => {
+// By wallet too: switching accounts keeps the reader logged in,
+// while the store drops the previous account's list.
+watch([hasLoggedIn, () => user.value?.evmWallet], async ([isLoggedIn]) => {
   if (isLoggedIn) {
     await fetchBookList()
   }
