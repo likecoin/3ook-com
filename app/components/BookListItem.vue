@@ -120,7 +120,9 @@ useVisibility('lazyLoadTrigger', (isVisible) => {
 
 const { formatPrice, formatMemberPrice } = useCurrency()
 
-const pricingItem = computed(() => bookInfo.pricingItems.value[props.priceIndex])
+// By the edition's own index, not its position:
+// an unlisted edition is dropped from the list and shifts the ones after it.
+const pricingItem = computed(() => bookInfo.pricingItems.value.find(item => item.index === props.priceIndex))
 const originalPrice = computed(() => pricingItem.value?.price || 0)
 const priceCurrencyOverride = computed(() => pricingItem.value?.priceInDecimalByCurrency)
 const formattedOriginalPrice = computed(() => formatPrice(originalPrice.value, priceCurrencyOverride.value))
