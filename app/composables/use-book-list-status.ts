@@ -21,7 +21,7 @@ export function useBookListStatus(options: BookListStatusOptions) {
   const toast = useToast()
   const { handleError } = useErrorHandler()
   const localeRoute = useLocaleRoute()
-  const { loggedIn: hasLoggedIn } = useUserSession()
+  const { loggedIn: hasLoggedIn, user } = useUserSession()
   const accountStore = useAccountStore()
   const bookListStore = useBookListStore()
   const bookListCopy = useBookListCopy()
@@ -29,9 +29,11 @@ export function useBookListStatus(options: BookListStatusOptions) {
   const isInBookList = ref(false)
   const isCheckingBookList = ref(false)
   const isUpdatingBookList = ref(false)
-  // The edition isInBookList describes; it lags the selected one until a check lands.
+  // The account and edition isInBookList describes;
+  // it lags the current ones until a check lands.
   let statusEditionKey = ''
-  const getEditionKey = () => `${nftClassId.value}-${priceIndex.value}`
+  const getSessionWallet = () => user.value?.evmWallet
+  const getEditionKey = () => `${getSessionWallet()}-${nftClassId.value}-${priceIndex.value}`
 
   async function checkBookListStatus() {
     if (!hasLoggedIn.value) {
@@ -48,10 +50,9 @@ export function useBookListStatus(options: BookListStatusOptions) {
       // and the skipped re-check would leave a stale result,
       // so loop until it settles.
       while (true) {
-        const checkedClassId = nftClassId.value
-        const checkedPriceIndex = priceIndex.value
-        const isInList = await bookListStore.checkItemExists(checkedClassId, checkedPriceIndex)
-        if (checkedClassId === nftClassId.value && checkedPriceIndex === priceIndex.value) {
+        const checkedEditionKey = getEditionKey()
+        const isInList = await bookListStore.checkItemExists(nftClassId.value, priceIndex.value)
+        if (checkedEditionKey === getEditionKey()) {
           isInBookList.value = isInList
           statusEditionKey = getEditionKey()
           break
@@ -93,6 +94,7 @@ export function useBookListStatus(options: BookListStatusOptions) {
     const targetLogPayload = getLogPayload()
     const targetBookName = bookName.value
     const getIsTargetSelected = () => targetEditionKey === getEditionKey()
+    const targetSessionWallet = getSessionWallet()
 
     // Right after an edition switch or a login, isInBookList describes something else,
     // and the background check may be pending or have failed silently;
@@ -107,6 +109,11 @@ export function useBookListStatus(options: BookListStatusOptions) {
           title: bookListCopy.value.loadErrorTitle,
           logPrefix: 'product_page_book_list_check',
         })
+        isUpdatingBookList.value = false
+        return
+      }
+      // The list belongs to the account; one that changed meanwhile gets no toggle.
+      if (getSessionWallet() !== targetSessionWallet) {
         isUpdatingBookList.value = false
         return
       }

@@ -3,14 +3,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useBookListStatus } from '~/composables/use-book-list-status'
 
-const { mockCheckItemExists, mockAddItem, mockRemoveItem, mockHandleError } = vi.hoisted(() => ({
+const { mockCheckItemExists, mockAddItem, mockRemoveItem, mockHandleError, mockSession } = vi.hoisted(() => ({
+  mockSession: { wallet: '0xA' },
   mockHandleError: vi.fn(),
   mockRemoveItem: vi.fn<(nftClassId: string, priceIndex: number) => Promise<undefined>>(),
   mockCheckItemExists: vi.fn<(nftClassId: string, priceIndex: number) => Promise<boolean>>(),
   mockAddItem: vi.fn<(nftClassId: string, priceIndex: number) => Promise<undefined>>(),
 }))
 
-mockNuxtImport('useUserSession', () => () => ({ loggedIn: ref(true) }))
+mockNuxtImport('useUserSession', () => () => ({
+  loggedIn: ref(true),
+  // A getter, as a computed would cache the plain object's first value.
+  user: { get value() { return { evmWallet: mockSession.wallet } } },
+}))
 mockNuxtImport('useI18n', () => () => ({ t: (key: string) => key }))
 mockNuxtImport('useBookListStore', () => () => ({ checkItemExists: mockCheckItemExists, addItem: mockAddItem, removeItem: mockRemoveItem }))
 mockNuxtImport('useToast', () => () => ({ add: vi.fn() }))
@@ -26,10 +31,10 @@ function createDeferred<T>() {
   return { promise, resolve }
 }
 
-function setUp() {
+function setUp(nftClassId = '0xabc') {
   const priceIndex = ref(0)
   const status = useBookListStatus({
-    nftClassId: ref('0xabc'),
+    nftClassId: ref(nftClassId),
     priceIndex,
     bookName: ref('Book'),
     getLogPayload: () => ({}),
@@ -77,6 +82,22 @@ describe('useBookListStatus toggle', () => {
     mockAddItem.mockReset()
     mockRemoveItem.mockReset()
     mockHandleError.mockReset()
+    mockSession.wallet = '0xA'
+  })
+
+  it('drops the toggle when the account changed during the status lookup', async () => {
+    const lookup = createDeferred<boolean>()
+    mockCheckItemExists.mockReturnValue(lookup.promise)
+    const { isUpdatingBookList, handleBookListButtonClickDebounced } = setUp()
+
+    handleBookListButtonClickDebounced()
+    await vi.waitFor(() => expect(mockCheckItemExists).toHaveBeenCalled())
+    mockSession.wallet = '0xB'
+    lookup.resolve(false)
+    await vi.waitFor(() => expect(isUpdatingBookList.value).toBe(false))
+
+    expect(mockAddItem).not.toHaveBeenCalled()
+    expect(mockRemoveItem).not.toHaveBeenCalled()
   })
 
   it('reports a failed status check instead of dropping the click', async () => {
@@ -92,25 +113,27 @@ describe('useBookListStatus toggle', () => {
   })
 
   it('acts on the new edition\'s own status for a click right after a switch', async () => {
+    // Its own book: a debounced click or check left by an earlier test may still land here.
+    const classId = '0xswitch'
+    const getCallsFor = (mock: typeof mockAddItem) => mock.mock.calls.filter(([id]) => id === classId)
     const slowCheck = createDeferred<boolean>()
-    // By edition rather than queued: a debounced check left by an earlier test may still land here.
     mockCheckItemExists.mockImplementation((_, index) => (index === 0 ? Promise.resolve(true) : slowCheck.promise))
-    const { priceIndex, isInBookList, checkBookListStatus, handleBookListButtonClickDebounced } = setUp()
+    const { priceIndex, isInBookList, checkBookListStatus, handleBookListButtonClickDebounced } = setUp(classId)
     await checkBookListStatus()
     expect(isInBookList.value).toBe(true)
 
     // The status still describes edition 0 until the slow re-check lands.
     priceIndex.value = 2
-    await vi.waitFor(() => expect(mockCheckItemExists).toHaveBeenCalledWith('0xabc', 2))
+    await vi.waitFor(() => expect(mockCheckItemExists).toHaveBeenCalledWith(classId, 2))
     handleBookListButtonClickDebounced()
     await new Promise(resolve => setTimeout(resolve, 400))
 
     // Nothing happens on the old edition's status while the new one is unknown.
-    expect(mockRemoveItem).not.toHaveBeenCalled()
-    expect(mockAddItem).not.toHaveBeenCalled()
+    expect(getCallsFor(mockRemoveItem)).toEqual([])
+    expect(getCallsFor(mockAddItem)).toEqual([])
     slowCheck.resolve(false)
-    await vi.waitFor(() => expect(mockAddItem).toHaveBeenCalledWith('0xabc', 2))
-    expect(mockRemoveItem).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(getCallsFor(mockAddItem)).toEqual([[classId, 2]]))
+    expect(getCallsFor(mockRemoveItem)).toEqual([])
   })
 
   it('leaves the button to the new edition when it changed mid-save', async () => {
