@@ -23,23 +23,27 @@ export function useStoreCategoryExperimentAssignment() {
   )
 }
 
+// Snapshotted with the version it turns on, as the cookie can be cleared while that stays on screen.
+function useIsStoreCategoryPreview() {
+  return useState('store-category-preview', () => useStoreCategoryFlagCookie().value === true)
+}
+
 // Read once per page load, so SSR, hydration and later navigation all agree;
 // a flag change from PostHog takes effect on the next load.
 export function useIsStoreCategoryEnabled() {
+  const isPreview = useIsStoreCategoryPreview()
   const assignment = useStoreCategoryExperimentAssignment()
-  return useState('store-category-enabled', () =>
-    useStoreCategoryFlagCookie().value === true || assignment.value?.variant === 'test',
-  )
+  return useState('store-category-enabled', () => isPreview.value || assignment.value?.variant === 'test')
 }
 
 // Search headers count although they hide the pills:
 // only the control group gets one for a plain ?genre=, so skipping them would skew the groups.
 export function useStoreCategoryExperimentExposure({ enabled }: { enabled: MaybeRefOrGetter<boolean> }) {
-  const previewCookie = useStoreCategoryFlagCookie()
+  const isPreview = useIsStoreCategoryPreview()
   const variant = useStoreCategoryExperimentAssignment().value?.variant
   useABTest({
     experimentKey: STORE_CATEGORY_EXPERIMENT_KEY,
-    enabled: () => !!variant && !previewCookie.value && toValue(enabled),
+    enabled: () => !!variant && !isPreview.value && toValue(enabled),
     renderedVariant: variant,
   })
 }
