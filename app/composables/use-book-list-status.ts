@@ -79,15 +79,18 @@ export function useBookListStatus(options: BookListStatusOptions) {
 
     isUpdatingBookList.value = true
 
+    // The edition can change mid-save; the result then belongs to the old one,
+    // and the watcher's own check answers for the new one.
+    const targetClassId = nftClassId.value
+    const targetPriceIndex = priceIndex.value
+    const getIsTargetSelected = () => targetClassId === nftClassId.value && targetPriceIndex === priceIndex.value
+
     if (isInBookList.value) {
       // Remove from book list
       useLogEvent('remove_from_cart', getLogPayload())
       try {
-        await bookListStore.removeItem(
-          nftClassId.value,
-          priceIndex.value,
-        )
-        isInBookList.value = false
+        await bookListStore.removeItem(targetClassId, targetPriceIndex)
+        if (getIsTargetSelected()) isInBookList.value = false
         toast.add({
           title: bookListCopy.value.removedToast,
           description: bookName.value,
@@ -108,11 +111,8 @@ export function useBookListStatus(options: BookListStatusOptions) {
       // `add_to_cart` maps to Meta's AddToCart, reserved for checkout.
       useLogEvent('add_to_wishlist', getLogPayload())
       try {
-        await bookListStore.addItem(
-          nftClassId.value,
-          priceIndex.value,
-        )
-        isInBookList.value = true
+        await bookListStore.addItem(targetClassId, targetPriceIndex)
+        if (getIsTargetSelected()) isInBookList.value = true
         toast.add({
           title: bookListCopy.value.addedToast,
           description: bookName.value,

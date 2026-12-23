@@ -3,13 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useBookListStatus } from '~/composables/use-book-list-status'
 
-const { mockCheckItemExists } = vi.hoisted(() => ({
+const { mockCheckItemExists, mockAddItem } = vi.hoisted(() => ({
   mockCheckItemExists: vi.fn<(nftClassId: string, priceIndex: number) => Promise<boolean>>(),
+  mockAddItem: vi.fn<(nftClassId: string, priceIndex: number) => Promise<undefined>>(),
 }))
 
 mockNuxtImport('useUserSession', () => () => ({ loggedIn: ref(true) }))
 mockNuxtImport('useI18n', () => () => ({ t: (key: string) => key }))
-mockNuxtImport('useBookListStore', () => () => ({ checkItemExists: mockCheckItemExists }))
+mockNuxtImport('useBookListStore', () => () => ({ checkItemExists: mockCheckItemExists, addItem: mockAddItem }))
 mockNuxtImport('useToast', () => () => ({ add: vi.fn() }))
 mockNuxtImport('useErrorHandler', () => () => ({ handleError: vi.fn() }))
 mockNuxtImport('useLocaleRoute', () => () => vi.fn())
@@ -65,5 +66,27 @@ describe('useBookListStatus checkBookListStatus', () => {
 
     expect(mockCheckItemExists).toHaveBeenCalledTimes(1)
     expect(isInBookList.value).toBe(true)
+  })
+})
+
+describe('useBookListStatus toggle', () => {
+  beforeEach(() => {
+    mockCheckItemExists.mockReset()
+    mockAddItem.mockReset()
+  })
+
+  it('leaves the button to the new edition when it changed mid-save', async () => {
+    const save = createDeferred<undefined>()
+    mockAddItem.mockReturnValueOnce(save.promise)
+    mockCheckItemExists.mockResolvedValue(false)
+    const { priceIndex, isInBookList, handleBookListButtonClickDebounced } = setUp()
+
+    handleBookListButtonClickDebounced()
+    await vi.waitFor(() => expect(mockAddItem).toHaveBeenCalledWith('0xabc', 0))
+    priceIndex.value = 2
+    save.resolve(undefined)
+    await vi.waitFor(() => expect(mockCheckItemExists).toHaveBeenCalledWith('0xabc', 2))
+
+    expect(isInBookList.value).toBe(false)
   })
 })
