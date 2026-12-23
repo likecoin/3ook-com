@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useBookListStatus } from '~/composables/use-book-list-status'
 
-const { mockCheckItemExists, mockAddItem, mockRemoveItem } = vi.hoisted(() => ({
+const { mockCheckItemExists, mockAddItem, mockRemoveItem, mockHandleError } = vi.hoisted(() => ({
+  mockHandleError: vi.fn(),
   mockRemoveItem: vi.fn<(nftClassId: string, priceIndex: number) => Promise<undefined>>(),
   mockCheckItemExists: vi.fn<(nftClassId: string, priceIndex: number) => Promise<boolean>>(),
   mockAddItem: vi.fn<(nftClassId: string, priceIndex: number) => Promise<undefined>>(),
@@ -13,7 +14,7 @@ mockNuxtImport('useUserSession', () => () => ({ loggedIn: ref(true) }))
 mockNuxtImport('useI18n', () => () => ({ t: (key: string) => key }))
 mockNuxtImport('useBookListStore', () => () => ({ checkItemExists: mockCheckItemExists, addItem: mockAddItem, removeItem: mockRemoveItem }))
 mockNuxtImport('useToast', () => () => ({ add: vi.fn() }))
-mockNuxtImport('useErrorHandler', () => () => ({ handleError: vi.fn() }))
+mockNuxtImport('useErrorHandler', () => () => ({ handleError: mockHandleError }))
 mockNuxtImport('useLocaleRoute', () => () => vi.fn())
 mockNuxtImport('useAccountStore', () => () => ({ login: vi.fn() }))
 
@@ -75,9 +76,22 @@ describe('useBookListStatus toggle', () => {
     mockCheckItemExists.mockReset()
     mockAddItem.mockReset()
     mockRemoveItem.mockReset()
+    mockHandleError.mockReset()
   })
 
-  it('ignores a click while the new edition is still being checked', async () => {
+  it('reports a failed status check instead of dropping the click', async () => {
+    mockCheckItemExists.mockRejectedValue(new Error('offline'))
+    const { isUpdatingBookList, handleBookListButtonClickDebounced } = setUp()
+
+    handleBookListButtonClickDebounced()
+    await vi.waitFor(() => expect(mockHandleError).toHaveBeenCalledTimes(1))
+
+    expect(mockAddItem).not.toHaveBeenCalled()
+    expect(mockRemoveItem).not.toHaveBeenCalled()
+    expect(isUpdatingBookList.value).toBe(false)
+  })
+
+  it('acts on the new edition\'s own status for a click right after a switch', async () => {
     const slowCheck = createDeferred<boolean>()
     // By edition rather than queued: a debounced check left by an earlier test may still land here.
     mockCheckItemExists.mockImplementation((_, index) => (index === 0 ? Promise.resolve(true) : slowCheck.promise))
@@ -91,9 +105,12 @@ describe('useBookListStatus toggle', () => {
     handleBookListButtonClickDebounced()
     await new Promise(resolve => setTimeout(resolve, 400))
 
+    // Nothing happens on the old edition's status while the new one is unknown.
     expect(mockRemoveItem).not.toHaveBeenCalled()
     expect(mockAddItem).not.toHaveBeenCalled()
     slowCheck.resolve(false)
+    await vi.waitFor(() => expect(mockAddItem).toHaveBeenCalledWith('0xabc', 2))
+    expect(mockRemoveItem).not.toHaveBeenCalled()
   })
 
   it('leaves the button to the new edition when it changed mid-save', async () => {

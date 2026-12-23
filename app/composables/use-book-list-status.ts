@@ -36,6 +36,7 @@ export function useBookListStatus(options: BookListStatusOptions) {
   async function checkBookListStatus() {
     if (!hasLoggedIn.value) {
       isInBookList.value = false
+      statusEditionKey = ''
       return
     }
 
@@ -81,26 +82,44 @@ export function useBookListStatus(options: BookListStatusOptions) {
       return // Prevent multiple simultaneous calls
     }
 
-    // A click right after an edition switch would toggle on the old edition's status.
-    if (statusEditionKey !== getEditionKey()) {
-      await checkBookListStatus()
-      if (statusEditionKey !== getEditionKey()) return
-    }
-
     isUpdatingBookList.value = true
 
     // The edition can change mid-save; the result then belongs to the old one,
     // and the watcher's own check answers for the new one.
     const targetClassId = nftClassId.value
     const targetPriceIndex = priceIndex.value
-    const getIsTargetSelected = () => targetClassId === nftClassId.value && targetPriceIndex === priceIndex.value
+    const targetEditionKey = getEditionKey()
+    const getIsTargetSelected = () => targetEditionKey === getEditionKey()
 
-    if (isInBookList.value) {
+    // Right after an edition switch or a login, isInBookList describes something else,
+    // and the background check may be pending or have failed silently;
+    // so the click asks for its own edition's status, and reports a failure.
+    let isTargetInList = isInBookList.value
+    if (statusEditionKey !== targetEditionKey) {
+      try {
+        isTargetInList = await bookListStore.checkItemExists(targetClassId, targetPriceIndex)
+      }
+      catch (error) {
+        await handleError(error, {
+          title: bookListCopy.value.loadErrorTitle,
+          logPrefix: 'product_page_book_list_check',
+        })
+        isUpdatingBookList.value = false
+        return
+      }
+    }
+    const markTargetStatus = (isInList: boolean) => {
+      if (!getIsTargetSelected()) return
+      isInBookList.value = isInList
+      statusEditionKey = targetEditionKey
+    }
+
+    if (isTargetInList) {
       // Remove from book list
       useLogEvent('remove_from_cart', getLogPayload())
       try {
         await bookListStore.removeItem(targetClassId, targetPriceIndex)
-        if (getIsTargetSelected()) isInBookList.value = false
+        markTargetStatus(false)
         toast.add({
           title: bookListCopy.value.removedToast,
           description: bookName.value,
@@ -122,7 +141,7 @@ export function useBookListStatus(options: BookListStatusOptions) {
       useLogEvent('add_to_wishlist', getLogPayload())
       try {
         await bookListStore.addItem(targetClassId, targetPriceIndex)
-        if (getIsTargetSelected()) isInBookList.value = true
+        markTargetStatus(true)
         toast.add({
           title: bookListCopy.value.addedToast,
           description: bookName.value,
