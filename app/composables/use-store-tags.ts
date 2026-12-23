@@ -230,6 +230,8 @@ export function useStoreTags({
       .filter((tag) => {
         if (tag.id === BOOK_CATEGORY_PILLS_PLACEHOLDER_TAG_ID) return false
         if (retiredShelfTagIds.has(tag.id)) return false
+        // A category owns its slug, so a tag sharing it would only open the category page.
+        if (getCategoryTag(tag.id)) return false
         // Always surface the active tag, even if it isn't flagged for this tab.
         if (tag.id === tagId.value) return true
         return getIsCMSTagListedForTab(tag, isLibraryTab.value)
