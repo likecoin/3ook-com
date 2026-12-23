@@ -32,6 +32,8 @@ export function useBookListStatus(options: BookListStatusOptions) {
   // The account and edition isInBookList describes;
   // it lags the current ones until a check lands.
   let statusEditionKey = ''
+  // Bumped by every toggle, so a check answered before it is not taken as current.
+  let listRevision = 0
   const getSessionWallet = () => user.value?.evmWallet
   const getEditionKey = () => `${getSessionWallet()}-${nftClassId.value}-${priceIndex.value}`
 
@@ -51,8 +53,9 @@ export function useBookListStatus(options: BookListStatusOptions) {
       // so loop until it settles.
       while (true) {
         const checkedEditionKey = getEditionKey()
+        const checkedRevision = listRevision
         const isInList = await bookListStore.checkItemExists(nftClassId.value, priceIndex.value)
-        if (checkedEditionKey === getEditionKey()) {
+        if (checkedEditionKey === getEditionKey() && checkedRevision === listRevision) {
           isInBookList.value = isInList
           statusEditionKey = getEditionKey()
           break
@@ -119,6 +122,7 @@ export function useBookListStatus(options: BookListStatusOptions) {
       }
     }
     const markTargetStatus = (isInList: boolean) => {
+      listRevision += 1
       if (!getIsTargetSelected()) return
       isInBookList.value = isInList
       statusEditionKey = targetEditionKey

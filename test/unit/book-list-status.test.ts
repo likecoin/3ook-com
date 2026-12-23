@@ -100,6 +100,31 @@ describe('useBookListStatus toggle', () => {
     expect(mockRemoveItem).not.toHaveBeenCalled()
   })
 
+  it('keeps a save that lands while an older background check is pending', async () => {
+    const classId = '0xlate'
+    const lateCheck = createDeferred<boolean>()
+    // The background check asks first, the click's own lookup second, the re-check last.
+    // Counted per book: a check left by an earlier test may still land here.
+    let ownCalls = 0
+    mockCheckItemExists.mockImplementation((id) => {
+      if (id !== classId) return Promise.resolve(false)
+      ownCalls += 1
+      if (ownCalls === 1) return lateCheck.promise
+      return Promise.resolve(ownCalls > 2)
+    })
+    const { isInBookList, checkBookListStatus, handleBookListButtonClickDebounced } = setUp(classId)
+
+    const backgroundCheck = checkBookListStatus()
+    handleBookListButtonClickDebounced()
+    await vi.waitFor(() => expect(mockAddItem).toHaveBeenCalledWith(classId, 0))
+    await vi.waitFor(() => expect(isInBookList.value).toBe(true))
+    // Answered before the save, so it still says the book is not in the list.
+    lateCheck.resolve(false)
+    await backgroundCheck
+
+    expect(isInBookList.value).toBe(true)
+  })
+
   it('reports a failed status check instead of dropping the click', async () => {
     mockCheckItemExists.mockRejectedValue(new Error('offline'))
     const { isUpdatingBookList, handleBookListButtonClickDebounced } = setUp()
