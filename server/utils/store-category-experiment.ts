@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { getCookie, getRequestHeader, type H3Event } from 'h3'
+import { getCookie, getRequestHeader, setCookie, type H3Event } from 'h3'
 import {
   STORE_CATEGORY_EXPERIMENT_KEY,
   type StoreCategoryExperimentAssignment,
@@ -9,6 +9,10 @@ import { getPostHogPersistenceKey } from '~~/shared/utils/posthog-config'
 
 const STATUS_TTL_MS = 60 * 1000
 const STATUS_TIMEOUT_MS = 1000
+// Holds a new visitor's device ID until PostHog stores it,
+// so a redirect on the first visit lands on the variant that caused it.
+const PENDING_DEVICE_COOKIE = 'store_category_device'
+const PENDING_DEVICE_COOKIE_MAX_AGE = 10 * 60
 const BOT_USER_AGENT_REGEX = /bot|crawl|spider|slurp|facebookexternalhit|lighthouse|headless/i
 
 let isRunning: boolean | undefined
@@ -85,7 +89,15 @@ export async function assignStoreCategoryExperiment(
   if (existingDeviceId === null) return undefined
   if (!await getIsExperimentRunning(apiHost, apiKey)) return undefined
 
-  const deviceId = existingDeviceId ?? randomUUID()
+  const deviceId = existingDeviceId ?? (getCookie(event, PENDING_DEVICE_COOKIE) || randomUUID())
+  if (!existingDeviceId) {
+    setCookie(event, PENDING_DEVICE_COOKIE, deviceId, {
+      maxAge: PENDING_DEVICE_COOKIE_MAX_AGE,
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: !import.meta.dev,
+    })
+  }
   return {
     variant: getStoreCategoryExperimentVariant(deviceId),
     deviceId,

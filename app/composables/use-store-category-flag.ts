@@ -32,12 +32,14 @@ export function useIsStoreCategoryEnabled() {
   )
 }
 
-// Records the exposure on every store and library page of both groups alike.
-export function useStoreCategoryExperimentExposure() {
+// Search headers count although they hide the pills:
+// only the control group gets one for a plain ?genre=, so skipping them would skew the groups.
+export function useStoreCategoryExperimentExposure({ enabled }: { enabled: MaybeRefOrGetter<boolean> }) {
+  const previewCookie = useStoreCategoryFlagCookie()
   const variant = useStoreCategoryExperimentAssignment().value?.variant
   useABTest({
     experimentKey: STORE_CATEGORY_EXPERIMENT_KEY,
-    enabled: !!variant && !useStoreCategoryFlagCookie().value,
+    enabled: () => !!variant && !previewCookie.value && toValue(enabled),
     renderedVariant: variant,
   })
 }

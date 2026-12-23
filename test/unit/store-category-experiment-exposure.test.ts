@@ -13,11 +13,11 @@ mockNuxtImport('useScriptPostHog', () => () => ({
   onLoaded: (callback: (instance: { posthog: typeof posthog }) => void) => callback({ posthog }),
 }))
 
-async function mountWithVariant(variant: 'control' | 'test' | null) {
+async function mountWithVariant(variant: 'control' | 'test' | null, { enabled = true } = {}) {
   await mountSuspended(defineComponent({
     setup() {
       useStoreCategoryExperimentAssignment().value = variant && { variant, deviceId: 'device-1', isNewDevice: false }
-      useStoreCategoryExperimentExposure()
+      useStoreCategoryExperimentExposure({ enabled })
       return () => h('div')
     },
   }))
@@ -48,6 +48,12 @@ describe('useStoreCategoryExperimentExposure', () => {
     posthog.variant = 'control'
     await mountWithVariant('test')
     expect(getHasExposure()).toBe(false)
+  })
+
+  it('skips pages without the store header', async () => {
+    posthog.variant = 'test'
+    await mountWithVariant('test', { enabled: false })
+    expect(posthog.getFeatureFlag).not.toHaveBeenCalled()
   })
 
   it('skips visitors outside the experiment and staff previews', async () => {

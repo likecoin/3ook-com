@@ -8,10 +8,17 @@ const BROWSER_USER_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS 
 
 const fetchMock = vi.fn()
 
-function createEvent({ cookie, userAgent = BROWSER_USER_AGENT }: { cookie?: object, userAgent?: string } = {}) {
+function createEvent({ cookie, pendingCookie, userAgent = BROWSER_USER_AGENT }: { cookie?: object, pendingCookie?: string, userAgent?: string } = {}) {
   const headers: Record<string, string> = { 'user-agent': userAgent }
   if (cookie) headers.cookie = `ph_${API_KEY}_posthog=${encodeURIComponent(JSON.stringify(cookie))}`
-  return { node: { req: { headers } } } as unknown as H3Event
+  if (pendingCookie) headers.cookie = pendingCookie
+  const responseHeaders = new Map<string, unknown>()
+  const res = {
+    getHeader: (name: string) => responseHeaders.get(name),
+    setHeader: (name: string, value: unknown) => responseHeaders.set(name, value),
+    removeHeader: (name: string) => responseHeaders.delete(name),
+  }
+  return { node: { req: { headers }, res } } as unknown as H3Event
 }
 
 function mockStatus(isEnabled: boolean) {
@@ -67,6 +74,15 @@ describe('assignStoreCategoryExperiment', () => {
     const assignment = await assignStoreCategoryExperiment(createEvent(), CONFIG)
     expect(assignment?.isNewDevice).toBe(true)
     expect(assignment?.variant).toBe(getStoreCategoryExperimentVariant(assignment!.deviceId))
+  })
+
+  it('keeps a first-time visitor on one variant across a redirect', async () => {
+    mockStatus(true)
+    const { assignStoreCategoryExperiment } = await loadModule()
+    const redirected = createEvent()
+    const first = await assignStoreCategoryExperiment(redirected, CONFIG)
+    const pendingCookie = String(redirected.node.res.getHeader('set-cookie')).split(';')[0]
+    expect(await assignStoreCategoryExperiment(createEvent({ pendingCookie }), CONFIG)).toEqual(first)
   })
 
   it('buckets a returning visitor by device, so logging in keeps the variant', async () => {
