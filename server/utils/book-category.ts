@@ -1,4 +1,4 @@
-import { getBookCategoryPickTagIdsForTag, type BookCategoryTag } from '~~/shared/constants/book-categories'
+import { getBookCategoryPickTagIdsForTag, type BookCategoryTag } from '~~/shared/utils/book-category'
 
 // Every genre page checks for its own pick tag, so they share one tag list.
 const fetchCachedCMSTagIds = defineCachedFunction(

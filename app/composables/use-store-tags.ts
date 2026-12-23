@@ -6,12 +6,14 @@ import {
   BOOK_CATEGORY_OTHER_SLUG,
   BOOK_CATEGORY_PILLS_PLACEHOLDER_TAG_ID,
   PILL_BAR_HIDDEN_TAG_IDS,
+} from '~~/shared/constants/book-categories'
+import {
   getBookCategoryGroupByShelfTagId,
   getBookCategoryShelfTagIds,
   getBookCategoryGroupI18nKey,
   getBookCategoryTag,
   getGenreI18nKey,
-} from '~~/shared/constants/book-categories'
+} from '~~/shared/utils/book-category'
 
 export const STAKING_SORT_TAG_PREFIX = 'staking-'
 // New-book tags keep their Airtable order instead of being ranked by staking.

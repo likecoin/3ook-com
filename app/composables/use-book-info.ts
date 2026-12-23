@@ -1,5 +1,5 @@
 import type { LocationQueryRaw } from 'vue-router'
-import { getGenreI18nKey } from '~~/shared/constants/book-categories'
+import { getGenreI18nKey } from '~~/shared/utils/book-category'
 import {
   getBookAudioAccess,
   getBookEntityName,

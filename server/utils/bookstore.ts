@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import { FetchError } from 'ofetch'
 import { getLikeCoinAPIFetch } from '~~/shared/utils/api'
-import type { BookCategoryTag } from '~~/shared/constants/book-categories'
+import type { BookCategoryTag } from '~~/shared/utils/book-category'
 import { BOOKSTORE_API_BASE_PATH, MAX_BOOKSTORE_PAGE_SIZE, type BOOKSTORE_FREE_LIST_TYPE, type BookstoreBuiltInListType, getBookEntityName } from '~~/shared/utils/bookstore'
 import { filterMeaningfulKeywords } from '~~/shared/utils/recommendation'
 

@@ -1,11 +1,10 @@
+import { BOOK_CATEGORY_OTHER_GENRE, BOOK_CATEGORY_OTHER_SLUG } from '~~/shared/constants/book-categories'
 import {
-  BOOK_CATEGORY_OTHER_GENRE,
-  BOOK_CATEGORY_OTHER_SLUG,
   getBookCategoryGroupByGenre,
   getBookCategoryTag,
   getRetiredShelfRedirect,
   getGenreSlug,
-} from '~~/shared/constants/book-categories'
+} from '~~/shared/utils/book-category'
 
 // Search params that narrow a ?genre= listing further, which a category page can't express.
 const NARROWING_QUERY_KEYS = ['q', 'author', 'publisher', 'owner_wallet', 'keyword', 'year', 'affiliate']

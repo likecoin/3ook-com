@@ -8,7 +8,7 @@ import {
   respondWithBookstoreAPI,
 } from '~~/server/utils/bookstore'
 import { StoreProductsQuerySchema } from '~~/server/schemas/store'
-import { getBookCategoryTag } from '~~/shared/constants/book-categories'
+import { getBookCategoryTag } from '~~/shared/utils/book-category'
 import { checkIsEVMAddress } from '~~/shared/utils'
 import {
   BOOKSTORE_BESTSELLING_LIST_TYPE,

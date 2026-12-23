@@ -1,8 +1,5 @@
-import {
-  getGenreI18nKey,
-  getGenreSlug,
-  type BookCategoryGroup,
-} from '~~/shared/constants/book-categories'
+import type { BookCategoryGroup } from '~~/shared/constants/book-categories'
+import { getGenreI18nKey, getGenreSlug } from '~~/shared/utils/book-category'
 
 const BOOK_CATEGORY_COUNTS_KEY = 'store-category-counts'
 

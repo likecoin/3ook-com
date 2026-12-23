@@ -1,6 +1,6 @@
 import { FetchError } from 'ofetch'
 
-import { getGenreI18nKey } from '~~/shared/constants/book-categories'
+import { getGenreI18nKey } from '~~/shared/utils/book-category'
 import { normalizeBookKeyword, normalizePublishedYear } from '~~/shared/utils/bookstore'
 import { normalizeLikerId } from '~~/shared/utils/liker-id'
 

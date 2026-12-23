@@ -3,18 +3,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   BOOK_CATEGORIES,
   BOOK_CATEGORY_GROUPS,
+  PILL_BAR_HIDDEN_TAG_IDS,
+  RETIRED_SHELF_REDIRECTS,
+} from '~~/shared/constants/book-categories'
+import {
   getBookCategoryGroupByGenre,
   getBookCategoryGroupBySlug,
   getGenreBySlug,
   getBookCategoryPickTagIds,
   getBookCategoryPickTagIdsForTag,
   getBookCategoryGroupByShelfTagId,
-  PILL_BAR_HIDDEN_TAG_IDS,
   getBookCategoryTag,
   getGenreSlug,
-  RETIRED_SHELF_REDIRECTS,
   getRetiredShelfRedirect,
-} from '~~/shared/constants/book-categories'
+} from '~~/shared/utils/book-category'
 import { fetchBookCategoryPage, fetchBookstoreGenreCounts } from '~~/server/utils/bookstore'
 
 const { mockFetch } = vi.hoisted(() => ({ mockFetch: vi.fn() }))

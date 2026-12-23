@@ -21,7 +21,8 @@
 </template>
 
 <script setup lang="ts">
-import { getGenreSlug, type BookCategoryGroup } from '~~/shared/constants/book-categories'
+import type { BookCategoryGroup } from '~~/shared/constants/book-categories'
+import { getGenreSlug } from '~~/shared/utils/book-category'
 
 const props = defineProps<{
   group: BookCategoryGroup
