@@ -21,17 +21,26 @@ export function useBookListStatus(options: BookListStatusOptions) {
   const toast = useToast()
   const { handleError } = useErrorHandler()
   const localeRoute = useLocaleRoute()
-  const { loggedIn: hasLoggedIn } = useUserSession()
+  const { loggedIn: hasLoggedIn, user } = useUserSession()
   const accountStore = useAccountStore()
   const bookListStore = useBookListStore()
+  const bookListCopy = useBookListCopy()
 
   const isInBookList = ref(false)
   const isCheckingBookList = ref(false)
   const isUpdatingBookList = ref(false)
+  // The account and edition isInBookList describes;
+  // it lags the current ones until a check lands.
+  let statusEditionKey = ''
+  // Bumped by every toggle, so a check answered before it is not taken as current.
+  let listRevision = 0
+  const getSessionWallet = () => user.value?.evmWallet
+  const getEditionKey = () => `${getSessionWallet()}-${nftClassId.value}-${priceIndex.value}`
 
   async function checkBookListStatus() {
     if (!hasLoggedIn.value) {
       isInBookList.value = false
+      statusEditionKey = ''
       return
     }
 
@@ -39,10 +48,19 @@ export function useBookListStatus(options: BookListStatusOptions) {
 
     isCheckingBookList.value = true
     try {
-      isInBookList.value = await bookListStore.checkItemExists(
-        nftClassId.value,
-        priceIndex.value,
-      )
+      // The edition can change mid-flight (e.g. the variant resolves after mount),
+      // and the skipped re-check would leave a stale result,
+      // so loop until it settles.
+      while (true) {
+        const checkedEditionKey = getEditionKey()
+        const checkedRevision = listRevision
+        const isInList = await bookListStore.checkItemExists(nftClassId.value, priceIndex.value)
+        if (checkedEditionKey === getEditionKey() && checkedRevision === listRevision) {
+          isInBookList.value = isInList
+          statusEditionKey = getEditionKey()
+          break
+        }
+      }
     }
     catch (error) {
       // Silent error
@@ -55,8 +73,8 @@ export function useBookListStatus(options: BookListStatusOptions) {
 
   const checkBookListStatusDebounced = useDebounceFn(checkBookListStatus, 100)
 
-  // Watch for login status and selected edition changes
-  watch([hasLoggedIn, priceIndex], checkBookListStatusDebounced)
+  // Watch for login status, account and selected edition changes
+  watch([hasLoggedIn, getSessionWallet, priceIndex], checkBookListStatusDebounced)
 
   async function handleBookListButtonClick() {
     if (!hasLoggedIn.value) {
@@ -70,43 +88,78 @@ export function useBookListStatus(options: BookListStatusOptions) {
 
     isUpdatingBookList.value = true
 
-    if (isInBookList.value) {
-      // Remove from book list
-      useLogEvent('remove_from_cart', getLogPayload())
+    // The edition can change mid-save; the result then belongs to the old one,
+    // and the watcher's own check answers for the new one.
+    const targetClassId = nftClassId.value
+    const targetPriceIndex = priceIndex.value
+    const targetEditionKey = getEditionKey()
+    // Read with the target, so the event and the toast describe what was toggled.
+    const targetLogPayload = getLogPayload()
+    const targetBookName = bookName.value
+    const getIsTargetSelected = () => targetEditionKey === getEditionKey()
+    const targetSessionWallet = getSessionWallet()
+
+    // Right after an edition switch or a login, isInBookList describes something else,
+    // and the background check may be pending or have failed silently;
+    // so the click asks for its own edition's status, and reports a failure.
+    let isTargetInList = isInBookList.value
+    if (statusEditionKey !== targetEditionKey) {
       try {
-        await bookListStore.removeItem(
-          nftClassId.value,
-          priceIndex.value,
-        )
-        isInBookList.value = false
+        isTargetInList = await bookListStore.checkItemExists(targetClassId, targetPriceIndex)
+      }
+      catch (error) {
+        await handleError(error, {
+          title: bookListCopy.value.loadErrorTitle,
+          logPrefix: 'product_page_book_list_check',
+        })
+        isUpdatingBookList.value = false
+        return
+      }
+      // The list belongs to the account; one that changed meanwhile gets no toggle.
+      if (getSessionWallet() !== targetSessionWallet) {
+        isUpdatingBookList.value = false
+        return
+      }
+    }
+    const markTargetStatus = (isInList: boolean) => {
+      listRevision += 1
+      if (!getIsTargetSelected()) return
+      isInBookList.value = isInList
+      statusEditionKey = targetEditionKey
+    }
+
+    if (isTargetInList) {
+      // Remove from book list
+      useLogEvent('remove_from_cart', targetLogPayload)
+      try {
+        await bookListStore.removeItem(targetClassId, targetPriceIndex)
+        markTargetStatus(false)
         toast.add({
-          title: $t('book_list_item_removed_toast_description'),
-          description: bookName.value,
-          icon: 'i-material-symbols-remove-shopping-cart-rounded',
+          title: bookListCopy.value.removedToast,
+          description: targetBookName,
+          icon: bookListCopy.value.removedIcon,
           color: 'secondary',
         })
       }
       catch (error) {
         await handleError(error, {
-          title: $t('error_book_list_remove'),
+          title: bookListCopy.value.removeErrorTitle,
           logPrefix: 'product_page_book_list_remove',
         })
       }
     }
     else {
-      // UI copy says "add to cart", but the event stays `add_to_wishlist`:
-      // `add_to_cart` maps to Meta's AddToCart, reserved for real checkout intent.
-      useLogEvent('add_to_wishlist', getLogPayload())
+      // The web says "add to cart" and the app "save to list",
+      // but the event stays `add_to_wishlist`:
+      // `add_to_cart` maps to Meta's AddToCart, reserved for checkout.
+      useLogEvent('add_to_wishlist', targetLogPayload)
       try {
-        await bookListStore.addItem(
-          nftClassId.value,
-          priceIndex.value,
-        )
-        isInBookList.value = true
+        await bookListStore.addItem(targetClassId, targetPriceIndex)
+        markTargetStatus(true)
         toast.add({
-          title: $t('book_list_item_added_toast_description'),
-          description: bookName.value,
-          icon: 'i-material-symbols-shopping-cart-rounded',
+          title: bookListCopy.value.addedToast,
+          description: targetBookName,
+          icon: bookListCopy.value.savedIcon,
           color: 'success',
           actions: [
             {
@@ -121,7 +174,7 @@ export function useBookListStatus(options: BookListStatusOptions) {
       }
       catch (error) {
         await handleError(error, {
-          title: $t('error_book_list_add'),
+          title: bookListCopy.value.addErrorTitle,
           logPrefix: 'product_page_book_list_add',
         })
       }

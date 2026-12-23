@@ -1,4 +1,4 @@
-// The app hides the store, so point to the website as plain text, not a link,
+// For an app reader without the store, point to the website as plain text, not a link,
 // to stay clear of App Store guideline 3.1.1.
 export function useStoreBookAppNotice() {
   const { t: $t } = useI18n()

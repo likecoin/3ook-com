@@ -270,7 +270,7 @@
           :ll-medium="itemLLMedium"
           :should-show-plus-reading-icon="!isLibraryTab"
           :is-library="isLibraryTab && !getIsStoreBookInLibrary(item)"
-          :is-link-disabled="getIsStoreBookInApp(item)"
+          :is-link-disabled="getIsStoreBookLinkDisabled(item)"
           :tag="tagId"
           :ll-source="GRID_LL_SOURCE"
           :is-plus-discount-hidden="isPlusDiscountHidden"
@@ -317,9 +317,9 @@
         />
       </div>
 
-      <!-- In-app browse hides the store, so point native users to the full catalogue as plain text. -->
+      <!-- An app reader without the store is pointed to the full catalogue as plain text. -->
       <p
-        v-if="isApp && !isSearchMode && itemsCount > 0 && !hasMoreItems"
+        v-if="!isStoreVisibleInApp && !isSearchMode && itemsCount > 0 && !hasMoreItems"
         class="w-full text-center text-sm text-muted py-8"
         v-text="$t('store_list_end_more_books_text')"
       />
@@ -382,6 +382,7 @@ const isAdultContentEnabled = useAdultContentSetting()
 // browsable, and its product page explains why it cannot be bought.
 const { getIsRegionRestricted } = useBookRegionGate()
 const { isApp } = useAppDetection()
+const { isStoreVisibleInApp, fetchIsStoreVisibleInApp } = useStoreInAppExperiment()
 const openStoreBookAppNotice = useStoreBookAppNotice()
 const intercom = useIntercom()
 // Effective Plus (canonical flag OR optimistic device-store entitlement) so a
@@ -1000,8 +1001,8 @@ function getIsStoreBookInLibrary(item: BookstoreItem): boolean {
   return isLibraryTextSearch.value && !getIsPlusReading(item)
 }
 
-function getIsStoreBookInApp(item: BookstoreItem): boolean {
-  return isApp.value && getIsStoreBookInLibrary(item)
+function getIsStoreBookLinkDisabled(item: BookstoreItem): boolean {
+  return !isStoreVisibleInApp.value && getIsStoreBookInLibrary(item)
 }
 
 const products = computed<BookstoreItemList>(() => {
@@ -1328,7 +1329,7 @@ const isAwaitingForYouStaking = ref(false)
 
 function handleBookstoreItemOpen(classId: string, index: number) {
   const item = products.value.items[index]
-  if (item && getIsStoreBookInApp(item)) openStoreBookAppNotice()
+  if (item && getIsStoreBookLinkDisabled(item)) openStoreBookAppNotice()
 
   // The click sits behind the same gate as the impression: a For You click has
   // no `*_books_view` to divide it by.
@@ -1674,27 +1675,44 @@ async function fetchItems({ lazy = false, isRefresh = false } = {}): Promise<boo
   }
 }
 
+const router = useRouter()
 onMounted(async () => {
-  // /store and /library share this page. The app surfaces users to /library;
-  // web visitors stay on whichever tab they landed on.
-  const targetName = (isLibraryTab.value || isApp.value) ? 'library' : 'store'
-  const viewEvent = targetName === 'library' ? 'library_view' : 'store_view'
-
   // Validate before the tab redirect below: onMounted won't re-run after it,
   // so an invalid tag would otherwise never be cleaned on the target tab.
   const tagValidation = await validateTagDeepLinkIfNeeded()
   if (tagValidation === 'navigated') return
 
-  // The publisher route is a destination in its own right, not a tab to be
-  // redirected: an in-app visitor on /store/@<id> stays on that publisher.
-  if (!routeUserId.value && routeName.value !== targetName) {
+  // The variant read can take seconds, and a reader may leave meanwhile.
+  // The page's own route is frozen once it leaves, so read the router's;
+  // by path, as another category or publisher is a fresh page instance of the same route name.
+  const startPath = router.currentRoute.value.path
+  const getHasLeftPage = () => router.currentRoute.value.path !== startPath
+
+  if (!isLibraryTab.value && routeUserId.value) {
+    // A publisher route is never redirected,
+    // so it logs once the variant is known, without blocking.
+    fetchIsStoreVisibleInApp().then((isVisible) => {
+      // The event reads the location when sent, so a late one would name the wrong page.
+      if (getHasLeftPage()) return
+      useLogEvent(isVisible ? 'store_view' : 'library_view')
+    })
+  }
+  else {
+    // The library tab never waits for the variant;
+    // the store tab does, as its answer picks the tab.
+    const targetName = !isLibraryTab.value && (await fetchIsStoreVisibleInApp()) ? 'store' : 'library'
+    // A reader who left stays where they went.
+    if (getHasLeftPage()) return
     // Log before redirecting: this shared page component won't re-run onMounted
     // after navigateTo, so app users sent /store -> /library would never log.
-    useLogEvent(viewEvent)
-    await navigateTo(localeRoute({ name: targetName, params: route.params, query: route.query }), { replace: true })
-    return
+    useLogEvent(targetName === 'store' ? 'store_view' : 'library_view')
+    // The publisher route (here /library/@<id>) is a destination in its own right,
+    // not a tab to be redirected.
+    if (!routeUserId.value && routeName.value !== targetName) {
+      await navigateTo(localeRoute({ name: targetName, params: route.params, query: route.query }), { replace: true })
+      return
+    }
   }
-  useLogEvent(viewEvent)
 
   // Dropping an invalid tag resolves back to the default; the tagId watcher refetches.
   if (tagValidation === 'stripped') return
