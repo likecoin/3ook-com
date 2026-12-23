@@ -80,6 +80,8 @@ export const useBookListStore = defineStore('book-list', () => {
         && 'statusCode' in error
         && error.statusCode === 404
       ) {
+        // An overlapping older check may have cached it meanwhile.
+        itemsMap.value.delete(itemId)
         itemSequences.set(itemId, sequence)
         return false
       }
@@ -143,6 +145,11 @@ export const useBookListStore = defineStore('book-list', () => {
     itemSequences.clear()
     listSequence = ++requestSequence
   }
+
+  // The list belongs to the account. Clearing in the same tick as the change
+  // also turns away the reads the previous account still has in flight.
+  const { user } = useUserSession()
+  watch(() => user.value?.evmWallet, clearItems, { flush: 'sync' })
 
   return {
     items,

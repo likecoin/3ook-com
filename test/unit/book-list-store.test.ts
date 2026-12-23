@@ -28,10 +28,14 @@ registerEndpoint('/api/book-list', {
 })
 
 let getGate: Promise<unknown> = Promise.resolve()
+// Taken in order by the reads as they arrive; a read without one waits on getGate and finds the item.
+let getPlans: { gate: Promise<unknown>, statusCode: number }[] = []
 registerEndpoint('/api/book-list', {
   method: 'GET',
   handler: async () => {
-    await getGate
+    const { gate, statusCode } = getPlans.shift() ?? { gate: getGate, statusCode: 200 }
+    await gate
+    if (statusCode !== 200) throw createError({ statusCode })
     return { nftClassId: NFT_CLASS_ID, priceIndex: PRICE_INDEX }
   },
 })
@@ -47,6 +51,7 @@ function createGate<T>() {
 beforeEach(async () => {
   mockApiFetch.mockReset()
   getGate = Promise.resolve()
+  getPlans = []
   deleteStatusCode = 200
   deleteCount = 0
   setActivePinia(createPinia())
@@ -117,6 +122,43 @@ describe('checkItemExists', () => {
     openGate()
     await check
 
+    expect(store.count).toBe(0)
+  })
+})
+
+describe('account change', () => {
+  it('drops the cache and the reads the previous account has in flight', async () => {
+    const { session } = useUserSession()
+    session.value = { user: { evmWallet: '0xA' } } as typeof session.value
+    const store = useBookListStore()
+    const lookup = createGate<undefined>()
+    getGate = lookup.promise
+
+    const check = store.checkItemExists(NFT_CLASS_ID, PRICE_INDEX)
+    session.value = { user: { evmWallet: '0xB' } } as typeof session.value
+    lookup.open(undefined)
+
+    expect(await check).toBe(false)
+    expect(store.count).toBe(0)
+  })
+
+  it('removes an item a newer check no longer finds', async () => {
+    const store = useBookListStore()
+    store.clearItems()
+    const olderLookup = createGate<undefined>()
+    const newerLookup = createGate<undefined>()
+    getPlans = [
+      { gate: olderLookup.promise, statusCode: 200 },
+      { gate: newerLookup.promise, statusCode: 404 },
+    ]
+    const olderCheck = store.checkItemExists(NFT_CLASS_ID, PRICE_INDEX)
+    const newerCheck = store.checkItemExists(NFT_CLASS_ID, PRICE_INDEX)
+    // The older read lands first and caches the item.
+    olderLookup.open(undefined)
+    await olderCheck
+    newerLookup.open(undefined)
+
+    expect(await newerCheck).toBe(false)
     expect(store.count).toBe(0)
   })
 })
