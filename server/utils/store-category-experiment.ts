@@ -13,7 +13,6 @@ const STATUS_TIMEOUT_MS = 1000
 // so a redirect on the first visit lands on the variant that caused it.
 const PENDING_DEVICE_COOKIE = 'store_category_device'
 const PENDING_DEVICE_COOKIE_MAX_AGE = 10 * 60
-const BOT_USER_AGENT_REGEX = /bot|crawl|spider|slurp|facebookexternalhit|lighthouse|headless/i
 
 let isRunning: boolean | undefined
 let statusExpiresAt = 0
@@ -81,8 +80,9 @@ export async function assignStoreCategoryExperiment(
   { apiKey, apiHost }: { apiKey: string, apiHost: string },
 ): Promise<StoreCategoryExperimentAssignment | undefined> {
   // Crawlers carry no identity, so they would see a different version on every visit.
-  const userAgent = getRequestHeader(event, 'user-agent')
-  if (!userAgent || BOT_USER_AGENT_REGEX.test(userAgent)) return undefined
+  // App Hosting replaces the user agent with its own,
+  // but Googlebot, unlike browsers, sends no Accept-Language.
+  if (!getRequestHeader(event, 'accept-language')) return undefined
 
   const existingDeviceId = getPostHogDeviceId(event, apiKey)
   // An identity without a device ID can't be bucketed the way PostHog would.

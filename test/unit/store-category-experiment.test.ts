@@ -4,12 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const API_KEY = 'phc_test'
 const CONFIG = { apiKey: API_KEY, apiHost: 'https://posthog.test' }
-const BROWSER_USER_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1'
 
 const fetchMock = vi.fn()
 
-function createEvent({ cookie, pendingCookie, userAgent = BROWSER_USER_AGENT }: { cookie?: object, pendingCookie?: string, userAgent?: string } = {}) {
-  const headers: Record<string, string> = { 'user-agent': userAgent }
+function createEvent({ cookie, pendingCookie, acceptLanguage = 'zh-HK' }: { cookie?: object, pendingCookie?: string, acceptLanguage?: string } = {}) {
+  const headers: Record<string, string> = { 'accept-language': acceptLanguage }
   if (cookie) headers.cookie = `ph_${API_KEY}_posthog=${encodeURIComponent(JSON.stringify(cookie))}`
   if (pendingCookie) headers.cookie = pendingCookie
   const responseHeaders = new Map<string, unknown>()
@@ -95,8 +94,7 @@ describe('assignStoreCategoryExperiment', () => {
   })
 
   it.each([
-    ['a crawler', { userAgent: 'Mozilla/5.0 (compatible; Googlebot/2.1)' }],
-    ['a request without a user agent', { userAgent: '' }],
+    ['a crawler, which sends no Accept-Language', { acceptLanguage: '' }],
     ['an identity without a device ID', { cookie: { distinct_id: '0xabc' } }],
   ])('leaves out %s', async (_label, options) => {
     mockStatus(true)
