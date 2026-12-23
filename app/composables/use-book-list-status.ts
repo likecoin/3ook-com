@@ -29,6 +29,9 @@ export function useBookListStatus(options: BookListStatusOptions) {
   const isInBookList = ref(false)
   const isCheckingBookList = ref(false)
   const isUpdatingBookList = ref(false)
+  // The edition isInBookList describes; it lags the selected one until a check lands.
+  let statusEditionKey = ''
+  const getEditionKey = () => `${nftClassId.value}-${priceIndex.value}`
 
   async function checkBookListStatus() {
     if (!hasLoggedIn.value) {
@@ -49,6 +52,7 @@ export function useBookListStatus(options: BookListStatusOptions) {
         const isInList = await bookListStore.checkItemExists(checkedClassId, checkedPriceIndex)
         if (checkedClassId === nftClassId.value && checkedPriceIndex === priceIndex.value) {
           isInBookList.value = isInList
+          statusEditionKey = getEditionKey()
           break
         }
       }
@@ -75,6 +79,12 @@ export function useBookListStatus(options: BookListStatusOptions) {
 
     if (isUpdatingBookList.value) {
       return // Prevent multiple simultaneous calls
+    }
+
+    // A click right after an edition switch would toggle on the old edition's status.
+    if (statusEditionKey !== getEditionKey()) {
+      await checkBookListStatus()
+      if (statusEditionKey !== getEditionKey()) return
     }
 
     isUpdatingBookList.value = true
