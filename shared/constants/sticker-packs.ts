@@ -1,6 +1,6 @@
 import type { StickerPack, StickerPackManifest } from '../types/sticker-pack'
 import fictionSocietyManifest from '../sticker-packs/fiction-society.json'
-import fictionSocietyFestiveManifest from '../sticker-packs/fiction-society-festive.json'
+import fictionSocietyFestivalManifest from '../sticker-packs/fiction-society-festival.json'
 import kin1Manifest from '../sticker-packs/kin-1.json'
 import kin2Manifest from '../sticker-packs/kin-2.json'
 import qAgentManifest from '../sticker-packs/q-agent.json'
@@ -70,7 +70,7 @@ export const stickerPacks: StickerPack[] = [
     },
   },
   {
-    manifest: fictionSocietyFestiveManifest as StickerPackManifest,
+    manifest: fictionSocietyFestivalManifest as StickerPackManifest,
     isListed: false,
   },
 ]
