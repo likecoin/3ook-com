@@ -89,6 +89,9 @@ export function useBookListStatus(options: BookListStatusOptions) {
     const targetClassId = nftClassId.value
     const targetPriceIndex = priceIndex.value
     const targetEditionKey = getEditionKey()
+    // Read with the target, so the event and the toast describe what was toggled.
+    const targetLogPayload = getLogPayload()
+    const targetBookName = bookName.value
     const getIsTargetSelected = () => targetEditionKey === getEditionKey()
 
     // Right after an edition switch or a login, isInBookList describes something else,
@@ -116,13 +119,13 @@ export function useBookListStatus(options: BookListStatusOptions) {
 
     if (isTargetInList) {
       // Remove from book list
-      useLogEvent('remove_from_cart', getLogPayload())
+      useLogEvent('remove_from_cart', targetLogPayload)
       try {
         await bookListStore.removeItem(targetClassId, targetPriceIndex)
         markTargetStatus(false)
         toast.add({
           title: bookListCopy.value.removedToast,
-          description: bookName.value,
+          description: targetBookName,
           icon: bookListCopy.value.removedIcon,
           color: 'secondary',
         })
@@ -138,13 +141,13 @@ export function useBookListStatus(options: BookListStatusOptions) {
       // The web says "add to cart" and the app "save to list",
       // but the event stays `add_to_wishlist`:
       // `add_to_cart` maps to Meta's AddToCart, reserved for checkout.
-      useLogEvent('add_to_wishlist', getLogPayload())
+      useLogEvent('add_to_wishlist', targetLogPayload)
       try {
         await bookListStore.addItem(targetClassId, targetPriceIndex)
         markTargetStatus(true)
         toast.add({
           title: bookListCopy.value.addedToast,
-          description: bookName.value,
+          description: targetBookName,
           icon: bookListCopy.value.savedIcon,
           color: 'success',
           actions: [
