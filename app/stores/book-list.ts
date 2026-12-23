@@ -7,17 +7,36 @@ export const useBookListStore = defineStore('book-list', () => {
   const items = computed(() => [...itemsMap.value.values()])
   const count = computed(() => itemsMap.value.size)
 
+  // Responses can land out of order, so the cache takes each answer by when it was asked:
+  // a read gets the sequence it started at, and an add or removal the one it finished at,
+  // as its outcome is the newest truth then.
+  let requestSequence = 0
+  // Sequence of the answer the cache holds, for the whole list and for single items.
+  let listSequence = 0
+  const itemSequences = new Map<string, number>()
+  const getItemSequence = (itemId: string) => itemSequences.get(itemId) ?? 0
+
   async function loadItems() {
     isLoading.value = true
+    const sequence = ++requestSequence
     try {
       const response = await apiFetch<{ items: BookListItem[] }>('/book-list/all')
+      // A newer list load or a clear already answered.
+      if (sequence < listSequence) return
 
-      itemsMap.value.clear()
+      const loadedItems = new Map<string, BookListItem>()
       response.items.forEach((item: BookListItem) => {
-        const itemId = getBookListItemId(item.nftClassId, item.priceIndex)
-        itemsMap.value.set(itemId, item)
+        loadedItems.set(getBookListItemId(item.nftClassId, item.priceIndex), item)
       })
-      listRevision += 1
+      // Items answered after this load was asked keep what the cache says of them.
+      itemSequences.forEach((itemSequence, itemId) => {
+        if (itemSequence < sequence) return
+        const cachedItem = itemsMap.value.get(itemId)
+        if (cachedItem) loadedItems.set(itemId, cachedItem)
+        else loadedItems.delete(itemId)
+      })
+      itemsMap.value = loadedItems
+      listSequence = sequence
     }
     catch (error) {
       console.error('[book-list store] Failed to load book list items', error)
@@ -28,14 +47,6 @@ export const useBookListStore = defineStore('book-list', () => {
     }
   }
 
-  // Bumped whenever an item is added or removed here,
-  // and for every item when the whole list is loaded or cleared.
-  // A read that was in flight across one is stale, and the cache holds the newer answer.
-  const itemRevisions = new Map<string, number>()
-  let listRevision = 0
-  const getItemRevision = (itemId: string) => listRevision + (itemRevisions.get(itemId) ?? 0)
-  const bumpItemRevision = (itemId: string) => itemRevisions.set(itemId, (itemRevisions.get(itemId) ?? 0) + 1)
-
   async function checkItemExists(nftClassId: string, priceIndex: number): Promise<boolean> {
     const itemId = getBookListItemId(nftClassId, priceIndex)
 
@@ -44,8 +55,9 @@ export const useBookListStore = defineStore('book-list', () => {
       return true
     }
 
-    const revision = getItemRevision(itemId)
-    const getIsStale = () => revision !== getItemRevision(itemId)
+    const sequence = ++requestSequence
+    // An add, removal, list load or clear asked later has already answered.
+    const getIsStale = () => getItemSequence(itemId) > sequence || listSequence > sequence
     try {
       const item = await $fetch<BookListItem>('/api/book-list', {
         query: {
@@ -57,6 +69,7 @@ export const useBookListStore = defineStore('book-list', () => {
 
       // Cache the result in itemsMap
       itemsMap.value.set(itemId, item)
+      itemSequences.set(itemId, sequence)
       return true
     }
     catch (error) {
@@ -67,6 +80,7 @@ export const useBookListStore = defineStore('book-list', () => {
         && 'statusCode' in error
         && error.statusCode === 404
       ) {
+        itemSequences.set(itemId, sequence)
         return false
       }
       console.error('[book-list store] Failed to check book list item', error)
@@ -89,7 +103,7 @@ export const useBookListStore = defineStore('book-list', () => {
 
     // Add to local state after successful API call
     itemsMap.value.set(itemId, item)
-    bumpItemRevision(itemId)
+    itemSequences.set(itemId, ++requestSequence)
   }
 
   async function deleteItem(nftClassId: string, priceIndex: number) {
@@ -107,7 +121,7 @@ export const useBookListStore = defineStore('book-list', () => {
     // Remove from local state after successful API call
     const itemId = getBookListItemId(nftClassId, priceIndex)
     itemsMap.value.delete(itemId)
-    bumpItemRevision(itemId)
+    itemSequences.set(itemId, ++requestSequence)
   }
 
   // Repeated taps on the same item share one DELETE request.
@@ -126,7 +140,8 @@ export const useBookListStore = defineStore('book-list', () => {
 
   function clearItems() {
     itemsMap.value.clear()
-    listRevision += 1
+    itemSequences.clear()
+    listSequence = ++requestSequence
   }
 
   return {

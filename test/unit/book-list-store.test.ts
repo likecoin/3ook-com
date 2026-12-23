@@ -1,8 +1,11 @@
-import { registerEndpoint } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError } from 'h3'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useBookListStore } from '~/stores/book-list'
+
+const { mockApiFetch } = vi.hoisted(() => ({ mockApiFetch: vi.fn() }))
+mockNuxtImport('apiFetch', () => mockApiFetch)
 
 const NFT_CLASS_ID = '0xbook'
 const PRICE_INDEX = 0
@@ -33,7 +36,16 @@ registerEndpoint('/api/book-list', {
   },
 })
 
+function createGate<T>() {
+  let open!: (value: T) => void
+  const promise = new Promise<T>((resolve) => {
+    open = resolve
+  })
+  return { promise, open }
+}
+
 beforeEach(async () => {
+  mockApiFetch.mockReset()
   getGate = Promise.resolve()
   deleteStatusCode = 200
   deleteCount = 0
@@ -106,5 +118,54 @@ describe('checkItemExists', () => {
     await check
 
     expect(store.count).toBe(0)
+  })
+})
+
+describe('loadItems', () => {
+  it('lets a lookup asked later stand when an older empty list lands first', async () => {
+    const store = useBookListStore()
+    store.clearItems()
+    const list = createGate<{ items: never[] }>()
+    mockApiFetch.mockReturnValueOnce(list.promise)
+    const lookup = createGate<undefined>()
+    getGate = lookup.promise
+
+    const load = store.loadItems()
+    const check = store.checkItemExists(NFT_CLASS_ID, PRICE_INDEX)
+    list.open({ items: [] })
+    await load
+    lookup.open(undefined)
+
+    expect(await check).toBe(true)
+    expect(store.count).toBe(1)
+  })
+
+  it('keeps an item looked up after an older list was asked', async () => {
+    const store = useBookListStore()
+    store.clearItems()
+    const list = createGate<{ items: never[] }>()
+    mockApiFetch.mockReturnValueOnce(list.promise)
+
+    const load = store.loadItems()
+    await store.checkItemExists(NFT_CLASS_ID, PRICE_INDEX)
+    list.open({ items: [] })
+    await load
+
+    expect(store.count).toBe(1)
+  })
+
+  it('ignores an older list that lands after a newer one', async () => {
+    const store = useBookListStore()
+    store.clearItems()
+    const olderList = createGate<{ items: never[] }>()
+    const item = { nftClassId: NFT_CLASS_ID, priceIndex: PRICE_INDEX }
+    mockApiFetch.mockReturnValueOnce(olderList.promise).mockResolvedValueOnce({ items: [item] })
+
+    const olderLoad = store.loadItems()
+    await store.loadItems()
+    olderList.open({ items: [] })
+    await olderLoad
+
+    expect(store.count).toBe(1)
   })
 })
