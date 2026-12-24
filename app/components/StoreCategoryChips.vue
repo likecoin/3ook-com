@@ -26,7 +26,7 @@ import { getGenreSlug } from '~~/shared/utils/book-category'
 
 const props = defineProps<{
   group: BookCategoryGroup
-  // The category's own CMS shelves, listed before its genres.
+  // The category's own CMS shelves, listed after its genres.
   shelves: { id: string, label: string }[]
   activeTagId: string
   listingRouteName: string
@@ -42,9 +42,9 @@ const { data: counts } = useBookCategoryCounts(isLibrary)
 // Routes resolve here once, so moving between chips only flips their variant.
 const chips = computed(() => [
   { id: props.group.slug, label: $t('store_category_all_genres') },
-  ...props.shelves,
   ...getBrowsableGenres(props.group, counts.value)
     .map(genre => ({ id: getGenreSlug(genre), label: getGenreName(genre) })),
+  ...props.shelves,
 ].map(chip => ({
   ...chip,
   to: localeRoute({ name: props.listingRouteName, params: { tagId: chip.id }, query: { ...route.query } }),
