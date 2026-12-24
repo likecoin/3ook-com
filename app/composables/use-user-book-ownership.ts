@@ -50,7 +50,7 @@ export function useUserBookOwnership(nftClassId: MaybeRef<string>) {
       return isOwner.value
     }
     catch (error) {
-      console.error(`Failed to check user's book ownership:`, error)
+      logRequestError(`Failed to check user's book ownership:`, error)
       hasChecked.value = true
       return false
     }
