@@ -114,6 +114,20 @@ describe('assignStoreCategoryExperiment', () => {
     expect(await assignStoreCategoryExperiment(createEvent(), CONFIG)).toBeUndefined()
   })
 
+  it('retries soon after a cold start that PostHog did not answer', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('timeout'))
+    const { assignStoreCategoryExperiment } = await loadModule()
+    expect(await assignStoreCategoryExperiment(createEvent(), CONFIG)).toBeUndefined()
+
+    mockStatus(true)
+    vi.setSystemTime(Date.now() + 5_000)
+    await assignStoreCategoryExperiment(createEvent(), CONFIG)
+    await vi.waitFor(async () => {
+      expect(await assignStoreCategoryExperiment(createEvent(), CONFIG)).toBeDefined()
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
   it('refreshes the status in the background and keeps it through an outage', async () => {
     mockStatus(true)
     const { assignStoreCategoryExperiment } = await loadModule()
