@@ -12,7 +12,7 @@ export function useBookCategoryCounts(isLibrary: boolean) {
   return useAsyncData(
     `${BOOK_CATEGORY_COUNTS_KEY}:${isLibrary ? 'library' : 'store'}`,
     () => fetchBookstoreCategoryCounts({ isLibrary }).then(result => result.counts),
-    { default: () => ({} as Record<string, number>), server: false, lazy: true },
+    { server: false, lazy: true },
   )
 }
 

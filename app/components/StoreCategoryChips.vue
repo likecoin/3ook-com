@@ -37,14 +37,15 @@ const localeRoute = useLocaleRoute()
 const route = useRoute()
 const isLibrary = props.listingRouteName === 'library'
 const { getGenreName, getBrowsableGenres } = useBookCategoryBrowse()
-const { data: counts } = useBookCategoryCounts(isLibrary)
+const { data: counts, error: countsError } = useBookCategoryCounts(isLibrary)
 
 // Routes resolve here once, so moving between chips only flips their variant.
 const chips = computed(() => [
   { id: props.group.slug, label: $t('store_category_all_genres') },
-  ...getBrowsableGenres(props.group, counts.value)
+  ...getBrowsableGenres(props.group, counts.value ?? {})
     .map(genre => ({ id: getGenreSlug(genre), label: getGenreName(genre) })),
-  ...props.shelves,
+  // Held back until the genres are known, which would otherwise push them along.
+  ...(counts.value || countsError.value ? props.shelves : []),
 ].map(chip => ({
   ...chip,
   to: localeRoute({ name: props.listingRouteName, params: { tagId: chip.id }, query: { ...route.query } }),
