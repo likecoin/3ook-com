@@ -83,6 +83,12 @@ export default function (
     return ''
   })
 
+  const contributorGroups = computed(() => groupBookContributorsByRole(bookInfo.contributors.value))
+
+  const contributorBios = computed(() => (
+    bookInfo.contributors.value.filter(contributor => contributor.description)
+  ))
+
   const publisherName = computed(() => getBookEntityName(bookInfo.publisher.value))
 
   const publisherDescription = computed(() => {
@@ -453,6 +459,8 @@ export default function (
     nftClassOwnerName,
     authorName,
     authorDescription,
+    contributorGroups,
+    contributorBios,
     publisherName,
     publisherDescription,
     brandName,

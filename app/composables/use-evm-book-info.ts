@@ -21,6 +21,7 @@ export function useEVMBookInfo(
   const description = computed(() => contentMetadata.value?.description || '')
 
   const author = computed(() => contentMetadata.value?.author)
+  const contributors = computed(() => getBookContributors(contentMetadata.value))
   const publisher = computed(() => contentMetadata.value?.publisher)
 
   const coverSrc = computed(() => normalizeURIToHTTP(contentMetadata.value?.thumbnailUrl || contentMetadata.value?.image))
@@ -55,6 +56,7 @@ export function useEVMBookInfo(
     coverSrc,
     nftClassOwnerWalletAddress,
     author,
+    contributors,
     publisher,
 
     isbn,

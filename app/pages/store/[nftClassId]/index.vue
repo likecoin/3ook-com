@@ -88,13 +88,20 @@
                 '[&>li>div:first-child]:mb-2',
               ]"
             >
-              <li v-if="bookInfo.authorName.value">
-                <div v-text="$t('product_page_author_name_label')" />
-                <EntityItem
-                  :name="bookInfo.authorName.value"
-                  entity-type="author"
-                  :is-library="isLibrary"
-                />
+              <li
+                v-for="group in bookInfo.contributorGroups.value"
+                :key="group.role"
+              >
+                <div v-text="getContributorRoleLabel(group.role)" />
+                <div class="flex flex-wrap gap-2">
+                  <EntityItem
+                    v-for="name in group.names"
+                    :key="name"
+                    :name="name"
+                    entity-type="author"
+                    :is-library="isLibrary"
+                  />
+                </div>
               </li>
               <li v-if="bookInfo.publisherName.value">
                 <div v-text="$t('product_page_publisher_label')" />
@@ -276,10 +283,22 @@
 
         <template #author>
           <ExpandableContent>
-            <div
-              class="markdown"
-              v-html="authorDescriptionHTML"
-            />
+            <div class="flex flex-col gap-4">
+              <section
+                v-for="bio in contributorBiosHTML"
+                :key="bio.heading"
+              >
+                <h3
+                  v-if="bookInfo.contributors.value.length > 1"
+                  class="font-semibold"
+                  v-text="bio.heading"
+                />
+                <div
+                  class="markdown"
+                  v-html="bio.html"
+                />
+              </section>
+            </div>
           </ExpandableContent>
         </template>
 
@@ -1130,9 +1149,21 @@ const previewContentHTML = computed(() => {
   return renderDescription(bookInfo.previewContent?.value || '')
 })
 
-const authorDescriptionHTML = computed(() => {
-  return renderDescription(bookInfo.authorDescription?.value || '')
-})
+function getContributorRoleLabel(role: BookContributorRole) {
+  return role === BOOK_AUTHOR_ROLE
+    ? $t('product_page_author_name_label')
+    : $t(`product_page_contributor_role_${role}`)
+}
+
+const contributorBiosHTML = computed(() => bookInfo.contributorBios.value.map(contributor => ({
+  heading: contributor.role === BOOK_AUTHOR_ROLE
+    ? contributor.name
+    : $t('product_page_contributor_bio_heading', {
+        name: contributor.name,
+        role: getContributorRoleLabel(contributor.role),
+      }),
+  html: renderDescription(contributor.description),
+})))
 
 const publisherDescriptionHTML = computed(() => {
   return renderDescription(bookInfo.publisherDescription?.value || '')
@@ -1174,7 +1205,7 @@ const infoTabItems = computed(() => {
     })
   }
 
-  if (bookInfo.authorDescription.value) {
+  if (bookInfo.contributorBios.value.length) {
     items.push({
       label: $t('product_page_info_tab_author_description'),
       slot: 'author',
