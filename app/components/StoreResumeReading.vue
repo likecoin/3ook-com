@@ -1,0 +1,69 @@
+<template>
+  <section
+    v-if="resumeItems.length"
+    ref="resumeReading"
+    class="section-container pt-6"
+  >
+    <h2
+      class="mb-3 text-lg font-bold text-highlighted"
+      v-text="$t('store_resume_reading_title')"
+    />
+    <ul
+      :class="[
+        'flex tablet:grid tablet:grid-cols-3',
+        'gap-3',
+        'max-tablet:-mx-4 max-tablet:px-4',
+        'max-tablet:overflow-x-auto hide-scrollbar',
+      ]"
+    >
+      <StoreResumeReadingItem
+        v-for="(item, index) in resumeItems"
+        :key="item.nftClassId"
+        class="max-tablet:w-72 max-tablet:only:w-full max-tablet:shrink-0"
+        :nft-class-id="item.nftClassId"
+        :nft-id="item.nftIds[0]"
+        :progress="item.progress"
+        @open="handleItemOpen(item, index)"
+      />
+    </ul>
+  </section>
+</template>
+
+<script setup lang="ts">
+const RESUME_READING_LIMIT = 3
+
+const { user } = useUserSession()
+const bookshelfStore = useBookshelfStore()
+const { getPlusReadingItemAccess } = usePlusReadingItemAccess()
+
+const resumeItems = computed(() => getResumeReadingItems([
+  ...bookshelfStore.items,
+  ...bookshelfStore.plusReadingItems.filter(item => getPlusReadingItemAccess(item.nftClassId).isAccessible),
+  ...bookshelfStore.preLentItems,
+], RESUME_READING_LIMIT))
+
+// The persisted shelf renders first; this brings in books read on other devices.
+// Deferred to idle, so it does not compete with the store listing.
+onNuxtReady(() => {
+  const walletAddress = user.value?.evmWallet
+  if (!walletAddress) return
+  // First: it resets the store for a new wallet, which the lazy fetches depend on.
+  bookshelfStore.fetchAllItems({ walletAddress })
+  bookshelfStore.lazyFetchPlusReadingBooks()
+  bookshelfStore.lazyFetchPreLentBooks()
+})
+
+const { hasBeenVisible } = useVisibility('resumeReading')
+whenever(hasBeenVisible, () => {
+  useLogEvent('store_resume_reading_impression', { book_count: resumeItems.value.length })
+}, { once: true })
+
+function handleItemOpen(item: typeof resumeItems.value[number], index: number) {
+  useLogEvent('store_resume_reading_click', {
+    nft_class_id: item.nftClassId,
+    shelf_item_type: bookshelfStore.getShelfItemType(item.nftClassId),
+    index,
+    progress: Math.round(item.progress * 100),
+  })
+}
+</script>

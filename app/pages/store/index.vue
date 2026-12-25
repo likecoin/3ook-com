@@ -34,6 +34,8 @@
       />
     </section>
 
+    <StoreResumeReading v-if="isResumeReadingEnabled" />
+
     <!--
     Desktop top-aligns the avatar so a long description can't drift it below the name;
     phone keeps only the name beside it and wraps the description below.
@@ -377,7 +379,7 @@ const listingRouteName = computed(() => (isLibraryTab.value ? 'library' : 'store
 const getRouteQuery = useRouteQuery()
 const runtimeConfig = useRuntimeConfig()
 const bookstoreStore = useBookstoreStore()
-const { user } = useUserSession()
+const { loggedIn: hasLoggedIn, user } = useUserSession()
 const walletAddress = computed(() => user.value?.evmWallet?.toLowerCase())
 const queryCache = useQueryCache()
 const isRevalidatingNFTClassMetadata = useIsRevalidatingNFTClassMetadata()
@@ -518,6 +520,9 @@ const isStoreIntroBannerVisible = computed(() => (
   && !isWelcomeBannerVisible.value
   && !isPlusOrDevicePlus.value
 ))
+
+// Offline, the reader could only open books already cached.
+const isResumeReadingEnabled = computed(() => isStoreLanding.value && hasLoggedIn.value && isOnline.value)
 
 // A publisher's owner_wallet listing is often a first landing, e.g. from a shared link or ad,
 // so keep the Plus upsell in reach while scrolling.

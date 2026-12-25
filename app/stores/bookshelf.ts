@@ -178,6 +178,11 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
     }
   }
 
+  async function lazyFetchPreLentBooks() {
+    if (hasFetchedPreLentBooks.value) return
+    return fetchPreLentBooks()
+  }
+
   async function markPreLentBookReturned(nftClassId: string) {
     const normalizedNFTClassId = nftClassId.toLowerCase()
     preLentNFTClassIds.value = preLentNFTClassIds.value.filter(id => id !== normalizedNFTClassId)
@@ -527,6 +532,7 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
     fetchPlusReadingBooks,
     lazyFetchPlusReadingBooks,
     fetchPreLentBooks,
+    lazyFetchPreLentBooks,
     returnBook,
     getTokenIdsByNFTClassId,
     getFirstTokenIdByNFTClassId,
