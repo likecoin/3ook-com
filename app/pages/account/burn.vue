@@ -245,7 +245,7 @@ async function confirmBurn() {
   isConfirmDialogOpen.value = false
 
   try {
-    await accountStore.restoreConnection()
+    if (!await accountStore.restoreConnection()) return
 
     const hash = await burnNFT(nftClassId, nftId)
     await waitForTransaction(hash)

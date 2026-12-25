@@ -69,7 +69,7 @@ async function confirmDeleteAccount() {
   isDeletingAccount.value = true
 
   try {
-    await accountStore.restoreConnection()
+    if (!await accountStore.restoreConnection()) return
 
     // Sign authorize message
     const authorizePayload = JSON.stringify({
