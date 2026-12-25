@@ -236,7 +236,8 @@ async function handleConnectWallet() {
 async function handleStakeButtonClick() {
   isStaking.value = true
   try {
-    await Promise.all([restoreConnection(), refetchLikeBalance()])
+    const [isConnected] = await Promise.all([restoreConnection(), refetchLikeBalance()])
+    if (!isConnected) return
   }
   finally {
     isStaking.value = false
@@ -303,7 +304,7 @@ async function handleStakeButtonClick() {
 }
 
 async function handleUnstakeButtonClick() {
-  await restoreConnection()
+  if (!await restoreConnection()) return
 
   stakeAmount.value = await amountInputModal.open({
     title: $t('staking_unstake_please_input_amount'),
@@ -354,7 +355,7 @@ async function handleUnstakeButtonClick() {
 }
 
 async function handleDonateButtonClick() {
-  await restoreConnection()
+  if (!await restoreConnection()) return
 
   stakeAmount.value = await amountInputModal.open({
     title: $t('donate_reward_please_input_amount'),
