@@ -51,7 +51,7 @@ const resumeItems = computed(() => {
 
 function loadShelf() {
   if (!walletAddress.value) return
-  // First: it resets the store for a new wallet, which the lazy fetches depend on.
+  // First: it resets a shelf persisted for another wallet, which the lazy fetches depend on.
   bookshelfStore.fetchAllItems({ walletAddress: walletAddress.value })
   bookshelfStore.lazyFetchPlusReadingBooks()
   bookshelfStore.lazyFetchPreLentBooks()
@@ -60,7 +60,11 @@ function loadShelf() {
 // The persisted shelf renders first; this brings in books read on other devices.
 // Deferred to idle, so it does not compete with the store listing.
 onNuxtReady(loadShelf)
-watch(walletAddress, loadShelf)
+watch(walletAddress, () => {
+  // Drops the previous account's pending requests, which would otherwise block this load.
+  bookshelfStore.reset()
+  loadShelf()
+})
 
 const { hasBeenVisible } = useVisibility('resumeReading')
 whenever(hasBeenVisible, () => {

@@ -32,6 +32,7 @@ function createStore() {
     plusReadingItems: [createItem('borrowed', 3), createItem('locked', 4)],
     preLentItems: [createItem('lent', 2)],
     getShelfItemType: () => 'borrowed',
+    reset: vi.fn(),
     fetchAllItems: vi.fn(),
     lazyFetchPlusReadingBooks: vi.fn(),
     lazyFetchPreLentBooks: vi.fn(),
@@ -87,6 +88,7 @@ describe('StoreResumeReading', () => {
     await flushPromises()
     expect(getIds()).toEqual([])
     expect(store.fetchAllItems).toHaveBeenCalledWith({ walletAddress: WALLET_B })
+    expect(store.reset.mock.invocationCallOrder[0]).toBeLessThan(store.fetchAllItems.mock.invocationCallOrder[0]!)
   })
 
   it('logs the opened book', async () => {
