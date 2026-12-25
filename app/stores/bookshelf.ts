@@ -112,6 +112,15 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
       .map(nftClassId => buildBookshelfItem(nftClassId, [])),
   )
 
+  function getShelfItemType(nftClassId?: string) {
+    if (!nftClassId) return undefined
+    const normalizedNFTClassId = nftClassId.toLowerCase()
+    if (nftClassIds.value.includes(normalizedNFTClassId)) return 'owned'
+    if (plusReadingBookIds.value.includes(normalizedNFTClassId)) return 'borrowed'
+    if (preLentNFTClassIds.value.includes(normalizedNFTClassId)) return 'pre_lent'
+    return undefined
+  }
+
   // Hydrate aggregated metadata + book settings
   async function hydrateShelfBooks(ids: string[]) {
     await Promise.allSettled([
@@ -123,8 +132,10 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
 
   async function fetchPlusReadingBooks() {
     if (!hasLoggedIn.value) return
+    const generation = resetGeneration
     try {
       const ids = await $fetch('/api/books/plus-reading')
+      if (generation !== resetGeneration) return
       plusReadingBookIds.value = ids.map(id => id.toLowerCase())
       hasFetchedPlusReadingBooks.value = true
       if (!plusReadingBookIds.value.length) return
@@ -138,9 +149,11 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
   async function lazyFetchPlusReadingBooks() {
     if (hasFetchedPlusReadingBooks.value) return
     if (!plusReadingBooksPromise) {
-      plusReadingBooksPromise = fetchPlusReadingBooks().finally(() => {
-        plusReadingBooksPromise = null
+      const promise = fetchPlusReadingBooks().finally(() => {
+        // A reset may have let a newer fetch take the slot.
+        if (plusReadingBooksPromise === promise) plusReadingBooksPromise = null
       })
+      plusReadingBooksPromise = promise
     }
     return plusReadingBooksPromise
   }
@@ -167,6 +180,11 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
     finally {
       isFetchingPreLentBooks.value = false
     }
+  }
+
+  async function lazyFetchPreLentBooks() {
+    if (hasFetchedPreLentBooks.value) return
+    return fetchPreLentBooks()
   }
 
   async function markPreLentBookReturned(nftClassId: string) {
@@ -511,12 +529,14 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
     preLentNFTClassIds,
     visiblePreLentNFTClassIds,
     preLentItems,
+    getShelfItemType,
 
     fetchItems,
     fetchAllItems,
     fetchPlusReadingBooks,
     lazyFetchPlusReadingBooks,
     fetchPreLentBooks,
+    lazyFetchPreLentBooks,
     returnBook,
     getTokenIdsByNFTClassId,
     getFirstTokenIdByNFTClassId,
