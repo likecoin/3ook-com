@@ -1,3 +1,5 @@
+import { FetchError } from 'ofetch'
+
 // Liker Plus subscription-management state machine for the account page.
 export function usePlusManagement() {
   const { t: $t } = useI18n()
@@ -8,6 +10,7 @@ export function usePlusManagement() {
   const localePath = useLocalePath()
   const config = useRuntimeConfig()
   const { handleError } = useErrorHandler()
+  const toast = useToast()
   const plusSessionAPI = usePlusSessionAPI()
   const { isCivicMember } = useSubscription()
   const eligibility = usePlusEligibility()
@@ -117,6 +120,45 @@ export function usePlusManagement() {
     }
   }
 
+  async function retryLikerPlusPayment() {
+    try {
+      await plusSessionAPI.retryLikerPlusPayment()
+    }
+    catch (error) {
+      const statusCode = getErrorStatusCode(error)
+      if (statusCode === 402) {
+        toast.add({
+          title: $t('account_page_payment_retry_failed_title'),
+          description: getErrorMessage(error) === 'PAYMENT_AUTHENTICATION_REQUIRED'
+            ? $t('account_page_payment_retry_authentication_description')
+            : $t('account_page_payment_retry_declined_description'),
+          color: 'error',
+        })
+        return
+      }
+      // 404 means no invoice is left to pay, e.g. it was just settled on Stripe's page,
+      // so only the session needs to catch up.
+      if (statusCode !== 404) {
+        // Sentry captures console.error; a dropped connection is not a bug.
+        const log = error instanceof FetchError && !statusCode ? console.warn : console.error
+        log('Failed to retry past_due payment after billing portal:', error)
+        // The charge may still have gone through, so don't call it failed.
+        toast.add({
+          title: $t('account_page_payment_retry_unconfirmed_title'),
+          description: $t('subscription_success_refresh_error_description'),
+          color: 'error',
+        })
+        return
+      }
+    }
+    try {
+      await accountStore.refreshSessionInfo()
+    }
+    catch (error) {
+      console.error('Failed to refresh session info after retrying payment:', error)
+    }
+  }
+
   return {
     // Re-exported so the account page reads plan state and management from one
     // composable; other surfaces call usePlusEligibility() directly.
@@ -127,6 +169,6 @@ export function usePlusManagement() {
     isOpeningBillingPortal,
     isManagingSubscription,
     handleLikerPlusButtonClick,
-    retryLikerPlusPayment: plusSessionAPI.retryLikerPlusPayment,
+    retryLikerPlusPayment,
   }
 }
