@@ -35,15 +35,32 @@ describe('publication year search results', () => {
 
   it('keeps the listing order and pages on its cursor', async () => {
     mockFetchByYear
-      .mockResolvedValueOnce(makePage(['0xb', '0xa'], 'itr/rec1'))
+      .mockResolvedValueOnce(makePage(['0xb', '0xa'], '2023-07-01_0xa'))
       .mockResolvedValueOnce(makePage(['0xc']))
 
     await store.fetchSearchResults('year', '2023', { isRefresh: true })
     await store.fetchSearchResults('year', '2023')
 
     expect(mockFetchByYear).toHaveBeenNthCalledWith(1, '2023', expect.objectContaining({ offset: undefined, isLibrary: false }))
-    expect(mockFetchByYear).toHaveBeenNthCalledWith(2, '2023', expect.objectContaining({ offset: 'itr/rec1' }))
+    expect(mockFetchByYear).toHaveBeenNthCalledWith(2, '2023', expect.objectContaining({ offset: '2023-07-01_0xa' }))
     expect(getClassIds('year:2023')).toEqual(['0xb', '0xa', '0xc'])
+  })
+
+  it('keeps the cursor of an empty page so paging can continue', async () => {
+    mockFetchByYear
+      .mockResolvedValueOnce(makePage([], '2023-12-01_0x1'))
+      .mockResolvedValueOnce(makePage(['0xa']))
+
+    await store.fetchSearchResults('year', '2023')
+    expect(store.getBookstoreSearchResultsByQuery('year:2023')).toMatchObject({
+      items: [],
+      hasFetchedItems: true,
+      nextItemsKey: '2023-12-01_0x1',
+    })
+
+    await store.fetchSearchResults('year', '2023')
+    expect(mockFetchByYear).toHaveBeenNthCalledWith(2, '2023', expect.objectContaining({ offset: '2023-12-01_0x1' }))
+    expect(getClassIds('year:2023')).toEqual(['0xa'])
   })
 
   it('keeps library results apart from the store', async () => {
