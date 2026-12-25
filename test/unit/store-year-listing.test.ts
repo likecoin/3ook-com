@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as v from 'valibot'
 
 import { StoreYearQuerySchema } from '~~/server/schemas/store'
-import { fetchAirtableCMSPublicationsByYear } from '~~/server/utils/airtable'
+import { checkIsYearListingCursor, fetchBookstoreYearListing } from '~~/server/utils/bookstore'
 
 const { mockFetch } = vi.hoisted(() => ({ mockFetch: vi.fn() }))
+
+vi.mock('~~/shared/utils/api', () => ({ getLikeCoinAPIFetch: () => mockFetch }))
 
 describe('StoreYearQuerySchema', () => {
   it.each([
@@ -32,41 +34,58 @@ describe('StoreYearQuerySchema', () => {
   })
 })
 
-describe('fetchAirtableCMSPublicationsByYear', () => {
+describe('fetchBookstoreYearListing', () => {
   beforeEach(() => {
     mockFetch.mockReset()
-    mockFetch.mockResolvedValue({
-      records: [{ id: 'rec1', fields: { 'ID': '0xa', 'Name': 'Book', 'In Library': true } }],
-      offset: 'itr/rec1',
-    })
-    vi.spyOn($fetch, 'create').mockReturnValue(mockFetch as unknown as typeof $fetch)
+    mockFetch.mockResolvedValue({ list: [{ classId: '0xa', name: 'Book' }], nextKey: '2023-07-01_0xa' })
   })
 
-  function getRequest() {
-    const [url, options] = mockFetch.mock.calls[0] ?? []
-    return { url, method: options?.method, body: options?.body }
-  }
+  it('passes the cursor through untouched in both directions', async () => {
+    const result = await fetchBookstoreYearListing('2023', { pageSize: 50, nextKey: '2023-12-31_0xb' })
 
-  it('lists the books of the year, newest publication first', async () => {
-    const result = await fetchAirtableCMSPublicationsByYear('2023', { pageSize: 50, offset: 'itr/rec0' })
-
-    const { url, method, body } = getRequest()
-    expect(url).toMatch(/\/listRecords$/)
-    expect(method).toBe('POST')
-    expect(body).toEqual({
-      view: 'search',
-      pageSize: 50,
-      offset: 'itr/rec0',
-      filterByFormula: 'AND({Published Date}, YEAR({Published Date})=2023)',
-      sort: [{ field: 'Published Date', direction: 'desc' }],
+    expect(mockFetch).toHaveBeenCalledWith('/likernft/book/store/list/year', {
+      query: { year: '2023', limit: 50, key: '2023-12-31_0xb', library: undefined },
     })
-    expect(result).toMatchObject({ records: [{ classId: '0xa', title: 'Book' }], offset: 'itr/rec1' })
+    expect(result).toMatchObject({
+      records: [{ classId: '0xa', title: 'Book' }],
+      offset: '2023-07-01_0xa',
+      hasMore: true,
+    })
   })
 
   it('narrows the library listing to Plus-reading books', async () => {
-    await fetchAirtableCMSPublicationsByYear('2023', { isLibrary: true })
+    await fetchBookstoreYearListing('2023', { isLibrary: true })
+    expect(mockFetch.mock.calls[0]?.[1].query.library).toBe('1')
+  })
 
-    expect(getRequest().body.filterByFormula)
-      .toBe('AND({In Library}, AND({Published Date}, YEAR({Published Date})=2023))')
+  it('has more after an empty page that carries a cursor', async () => {
+    mockFetch.mockResolvedValue({ list: [], nextKey: '2023-07-01_0xa' })
+    expect(await fetchBookstoreYearListing('2023')).toEqual({ records: [], offset: '2023-07-01_0xa', hasMore: true })
+  })
+
+  it('ends on a null cursor', async () => {
+    mockFetch.mockResolvedValue({ list: [{ classId: '0xa' }], nextKey: null })
+    expect(await fetchBookstoreYearListing('2023')).toMatchObject({ offset: undefined, hasMore: false })
+  })
+})
+
+describe('checkIsYearListingCursor', () => {
+  it.each([
+    '2023-07-01_0xa',
+    '2023_0xa',
+    '2023-07-01T00:00:00+08:00_0xa',
+  ])('accepts %j', (cursor) => {
+    expect(checkIsYearListingCursor(cursor, '2023')).toBe(true)
+  })
+
+  it.each([
+    '2024-07-01_0xa',
+    '2023-07-01',
+    '2023-07-01_',
+    '2023-07-01_a/b',
+    'itr/rec1',
+    '100',
+  ])('rejects %j', (cursor) => {
+    expect(checkIsYearListingCursor(cursor, '2023')).toBe(false)
   })
 })

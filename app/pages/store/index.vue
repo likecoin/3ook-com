@@ -308,7 +308,7 @@
       </footer>
 
       <div
-        v-if="hasMoreItems && (itemsCount > 0 || isGiftTag)"
+        v-if="hasMoreItems && (itemsCount > 0 || isGiftTag || hasMoreAfterEmptySearch)"
         ref="infiniteScrollDetector"
         class="flex justify-center py-48"
       >
@@ -911,6 +911,7 @@ const isSearchResultEmpty = computed(() => (
   searchResults.value
   && searchResults.value.items.length === 0
   && searchResults.value.hasFetchedItems
+  && !searchResults.value.nextItemsKey
 ))
 
 function shouldFilterAdultOnly(bookstoreInfo: BookstoreInfo | null | undefined): boolean {
@@ -1044,6 +1045,12 @@ const isLoadingInitialItems = computed(() => (
     || (isLibraryTab.value && isRevalidatingNFTClassMetadata.value)
   )
 ))
+// Hidden or filtered books can leave a search with nothing to show while more pages follow,
+// so keep the load-more sentinel up instead of settling on no results.
+const hasMoreAfterEmptySearch = computed(() => (
+  itemsCount.value === 0
+  && !!searchResults.value?.nextItemsKey
+))
 const hasMoreItems = computed(() => !!products.value.nextItemsKey || !!products.value.mayHaveMore || !products.value.hasFetchedItems)
 
 // Order matters: the first matching status wins.
@@ -1051,6 +1058,7 @@ const storeListStatus = computed(() => {
   if (isProfileNotFound.value) return 'profile-not-found' as const
   // Ahead of the loading check: this profile has no listing to wait for.
   if (isProfileListingEmpty.value) return 'no-items' as const
+  if (hasMoreAfterEmptySearch.value) return null
   if (isLoadingInitialItems.value) return 'loading' as const
   if (isSearchResultEmpty.value) return 'search-empty' as const
   if (
