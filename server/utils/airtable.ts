@@ -281,10 +281,9 @@ interface FetchAirtableCMSPublicationsOptions {
 
 async function fetchAirtableCMSPublicationsByFormula(
   filterByFormula: string,
-  { pageSize, offset, sort }: {
+  { pageSize, offset }: {
     pageSize: number
     offset?: string
-    sort?: { field: string, direction: 'asc' | 'desc' }
   },
 ): Promise<FetchBookstoreCMSProductsResponseData> {
   const config = useRuntimeConfig()
@@ -300,7 +299,6 @@ async function fetchAirtableCMSPublicationsByFormula(
         pageSize,
         filterByFormula,
         offset,
-        ...(sort && { sort: [sort] }),
       },
       retry: 1,
     },
@@ -389,20 +387,4 @@ export async function fetchAirtableCMSPublicationsByGenre(
 ): Promise<FetchBookstoreCMSProductsResponseData> {
   const filterByFormula = getScopedSearchFormula(`{Genre}="${sanitizeAirtableGenre(genre)}"`, { isLibrary })
   return fetchAirtableCMSPublicationsByFormula(filterByFormula, { pageSize, offset })
-}
-
-export async function fetchAirtableCMSPublicationsByYear(
-  year: string,
-  {
-    pageSize = 100,
-    offset,
-    isLibrary = false,
-  }: FetchAirtableCMSPublicationsOptions = {},
-): Promise<FetchBookstoreCMSProductsResponseData> {
-  const filterByFormula = getScopedSearchFormula(`AND({Published Date}, YEAR({Published Date})=${Number(year)})`, { isLibrary })
-  return fetchAirtableCMSPublicationsByFormula(filterByFormula, {
-    pageSize,
-    offset,
-    sort: { field: 'Published Date', direction: 'desc' },
-  })
 }
