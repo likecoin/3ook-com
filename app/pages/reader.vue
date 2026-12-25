@@ -30,6 +30,7 @@ const { t: $t } = useI18n()
 const nftClassId = computed(() => getRouteQuery('nft_class_id'))
 const nftId = computed(() => getRouteQuery('nft_id'))
 const isStandaloneMode = useStandaloneReaderMode()
+const isClassOwnerPreview = provideClassOwnerPreview()
 
 if (!nftClassId.value && !isStandaloneMode.value) {
   await navigateTo(localeRoute({ name: 'shelf', query: route.query }))
@@ -61,6 +62,10 @@ else {
   const bookshelfStore = useBookshelfStore()
   const { notifyPlusReadingRemoved } = usePlusReadingRemovedNotice()
   const { notifyReaderAccessDenied } = useReaderAccessDeniedNotice()
+  const { isListingOwner, checkIsClassOwner } = useClassOwnership({
+    nftClassId,
+    listingOwnerWalletAddress: bookInfo.nftClassOwnerWalletAddress,
+  })
 
   const isPreviewRequested = getRouteQuery('preview') === '1'
 
@@ -142,8 +147,16 @@ else {
         query,
       }), { replace: true })
     }
+    // The publisher opens their own book without a copy, unless they are borrowing it already.
+    // Everyone else skips the chain lookup when they can open the book anyway.
+    if (import.meta.client && !isOwner && !isPreviewRequested && (!canBorrow || isListingOwner.value)) {
+      if (canBorrow) await bookshelfStore.lazyFetchPlusReadingBooks()
+      const isBorrowing = canBorrow
+        && (isPreLent || bookshelfStore.plusReadingBookIds.includes(normalizedNFTClassId))
+      isClassOwnerPreview.value = !isBorrowing && await checkIsClassOwner()
+    }
     const canPreview = isPreviewRequested && bookInfo.isPreviewEnabled.value
-    const canOpen = isOwner || canBorrow || canPreview
+    const canOpen = isOwner || canBorrow || canPreview || isClassOwnerPreview.value
     // The RPC endpoint may refuse the server, which then can't tell an owner from a stranger,
     // so a signed-in reader is only turned away in the browser.
     if (!canOpen && (import.meta.client || isPreviewRequested)) {
