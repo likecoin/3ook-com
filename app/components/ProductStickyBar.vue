@@ -3,7 +3,8 @@
     v-if="isUserBookOwner
       || actionButtons.isCheckoutVisible
       || actionButtons.isPlusReadingCtaVisible
-      || actionButtons.isPreviewCtaVisible"
+      || actionButtons.isPreviewCtaVisible
+      || actionButtons.isSaveCtaVisible"
     :class="[
       'fixed',
       'bottom-17',

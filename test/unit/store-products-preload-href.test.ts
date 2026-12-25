@@ -28,6 +28,7 @@ const CASES: [label: string, tagId: string, options: BookstoreCMSProductsQueryOp
   ['the library listing', 'latest', { ts: TS, isLibrary: true }],
   ['a tag needing percent-encoding', '測試 tag', { ts: TS }],
   ['no ts', 'latest', {}],
+  ['a category behind its flag', 'fiction', { ts: TS, isCategoryEnabled: true }],
 ]
 
 beforeEach(() => {
@@ -40,6 +41,11 @@ describe('store products preload href', () => {
     expect(getBookstoreCMSProductsPreloadHref('latest', { ts: TS })).toBe(
       `/api/store/products?tag=latest&limit=${MAX_BOOKSTORE_PAGE_SIZE}&ts=${TS}`,
     )
+  })
+
+  it('asks for category listings only when the flag is on', () => {
+    expect(getBookstoreCMSProductsPreloadHref('fiction', { ts: TS })).not.toContain('category=')
+    expect(getBookstoreCMSProductsPreloadHref('fiction', { ts: TS, isCategoryEnabled: true })).toContain('&category=1')
   })
 
   it.each(CASES)('matches the fetched URL for %s', async (_label, tagId, options) => {

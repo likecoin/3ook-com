@@ -10,6 +10,71 @@
       "sha256_cert_fingerprints": [
         "CF:DD:F5:A1:DC:D8:8B:9F:14:CF:81:FF:43:DA:3B:1E:87:FF:49:B1:FC:E4:06:C5:36:76:BE:44:08:EF:C5:81"
       ]
+    },
+    "relation_extensions": {
+      "delegate_permission/common.handle_all_urls": {
+        "dynamic_app_link_components": [
+          {
+            "/": "/store",
+            "exclude": true
+          },
+          {
+            "/": "/store/*",
+            "exclude": true
+          },
+          {
+            "/": "/en/store",
+            "exclude": true
+          },
+          {
+            "/": "/en/store/*",
+            "exclude": true
+          },
+          {
+            "/": "/s",
+            "exclude": true
+          },
+          {
+            "/": "/s/*",
+            "exclude": true
+          },
+          {
+            "/": "/checkout",
+            "exclude": true
+          },
+          {
+            "/": "/en/checkout",
+            "exclude": true
+          },
+          {
+            "/": "/plus/checkout",
+            "exclude": true
+          },
+          {
+            "/": "/en/plus/checkout",
+            "exclude": true
+          },
+          {
+            "/": "/gift",
+            "exclude": true
+          },
+          {
+            "/": "/gift/*",
+            "exclude": true
+          },
+          {
+            "/": "/en/gift",
+            "exclude": true
+          },
+          {
+            "/": "/en/gift/*",
+            "exclude": true
+          },
+          {
+            "/": "*"
+          }
+        ]
+      }
     }
   }
 ]

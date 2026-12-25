@@ -54,6 +54,7 @@ defineProps({
 })
 
 const { isApp, isAndroid } = useAppDetection()
+const { isStoreVisibleInApp } = useStoreInAppExperiment()
 
 const route = useRoute()
 const localeRoute = useLocaleRoute()
@@ -63,9 +64,9 @@ function navigateToTab(name: string) {
   navigateTo(localeRoute({ name }))
 }
 
-// The app hides the store tab, so the shortcut stays hidden there too.
+// The shortcut stays unavailable wherever the store tab is hidden.
 function handleStoreShortcut() {
-  if (isApp.value) return
+  if (!isStoreVisibleInApp.value) return
   navigateToTab('store')
 }
 
@@ -76,12 +77,12 @@ const listingPageStates = {
 
 // The shelf filters its own books on `/`;
 // anywhere else lands on a search box opened via `?search=1`,
-// the library's when the store is hidden (in the app) or the library is already open.
+// the library's when the store is hidden or the library is already open.
 function handleSearchShortcut(event: KeyboardEvent) {
   const routeBaseName = getRouteBaseNameString()
   if (routeBaseName.startsWith('shelf')) return
   event.preventDefault()
-  const name = isApp.value || routeBaseName.startsWith('library') ? 'library' : 'store'
+  const name = !isStoreVisibleInApp.value || routeBaseName.startsWith('library') ? 'library' : 'store'
   // Otherwise the listing restores its saved query on mount,
   // which swaps the header to search results and unmounts the box.
   listingPageStates[name].clear()

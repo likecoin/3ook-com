@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { getPublishedDateParts, getPublishedYear } from '~/utils/published-date'
+import { getPublishedYearLabel, getPublishedYear } from '~/utils/published-date'
 
 const DATE = new Date('2023-01-01')
 
-describe('getPublishedDateParts', () => {
+describe('getPublishedYearLabel', () => {
   it.each([
-    ['en', 'January 1, 2023'],
-    ['zh-Hant', '2023年1月1日'],
-  ])('isolates the year without changing the %s date', (locale, expected) => {
-    const parts = getPublishedDateParts(DATE, locale)
-    expect(parts.map(part => part.value).join('')).toBe(expected)
-    expect(parts.filter(part => part.type === 'year').map(part => part.value)).toEqual(['2023'])
+    ['en', '2023'],
+    ['zh-Hant', '2023 年'],
+  ])('shows only the year in %s', (locale, expected) => {
+    expect(getPublishedYearLabel(DATE, locale)).toBe(expected)
   })
 })
 

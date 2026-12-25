@@ -151,11 +151,11 @@
 
     <template
       v-if="!hasLoggedIn"
-      #cta-mobile
+      #cta-mobile="{ subscribeButtonLabel }"
     >
       <div class="flex flex-col items-center gap-3">
         <UButton
-          :label="$t(couponOffer?.loginCtaLabelKey ?? 'pricing_page_login_cta_button')"
+          :label="couponOffer?.loginCtaLabelKey ? $t(couponOffer.loginCtaLabelKey) : subscribeButtonLabel"
           icon="i-material-symbols-login-rounded"
           size="xl"
           block
