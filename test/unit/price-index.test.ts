@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolvePriceIndex } from '~/utils/price-index'
+import { getPriceIndexQuery, resolvePriceIndex } from '~/utils/price-index'
 
 describe('resolvePriceIndex', () => {
   const items = [{ index: 3 }, { index: 1 }]
@@ -17,5 +17,18 @@ describe('resolvePriceIndex', () => {
 
   it('returns 0 when there is no edition', () => {
     expect(resolvePriceIndex([], 2)).toBe(0)
+  })
+})
+
+describe('getPriceIndexQuery', () => {
+  const query = { from: '@ckxpress', utm_source: 'newsletter' }
+
+  it('sets the price index and keeps the other params', () => {
+    expect(getPriceIndexQuery(query, 2)).toEqual({ ...query, price_index: '2' })
+    expect(getPriceIndexQuery({ ...query, price_index: '1' }, 2)).toEqual({ ...query, price_index: '2' })
+  })
+
+  it('removes the param for price index 0', () => {
+    expect(getPriceIndexQuery({ ...query, price_index: '2' }, 0)).toEqual(query)
   })
 })

@@ -1366,6 +1366,8 @@ const bookReviewURLWithUTM = computed(() => {
 
 function handlePricingItemClick(index: number) {
   requestedPriceIndex.value = index
+  // Omitting the hash would scroll the page back to the top.
+  router.replace({ query: getPriceIndexQuery(route.query, index), hash: route.hash })
 }
 
 const formattedLogPayload = computed(() => {
