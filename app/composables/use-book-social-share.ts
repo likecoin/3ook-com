@@ -5,7 +5,6 @@ interface BookSocialShareOptions {
   canonicalURL: Ref<string>
   from: Ref<string | undefined>
   priceIndex: Ref<number>
-  selectedPricingItemIndex: Ref<number>
   isLibrary: Ref<boolean>
 }
 
@@ -18,7 +17,6 @@ export function useBookSocialShare(options: BookSocialShareOptions) {
     canonicalURL,
     from,
     priceIndex,
-    selectedPricingItemIndex,
     isLibrary,
   } = options
 
@@ -66,6 +64,6 @@ export function useBookSocialShare(options: BookSocialShareOptions) {
   return useSocialShare({
     getShareURL,
     shareText,
-    logEventItemId: computed(() => `${nftClassId.value}-${selectedPricingItemIndex.value}`),
+    logEventItemId: computed(() => `${nftClassId.value}-${priceIndex.value}`),
   })
 }
