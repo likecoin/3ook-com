@@ -503,17 +503,21 @@ function handleWelcomeBannerDismiss() {
 // also self-hides until its experiment flag resolves.
 const { isDismissed: isStoreIntroBannerDismissed } = useStoreIntroBanner()
 const isMounted = useMounted()
-const isStoreIntroBannerVisible = computed(() =>
+// The plain store listing on the web, not a category, search or library page.
+const isStoreLanding = computed(() => (
   isMounted.value
-  && !isIntroBannerSuppressed.value
-  && !isStoreIntroBannerDismissed.value
   && !isApp.value
   && !isLibraryTab.value
   && !isSearchMode.value
+  && !getStoreTagIdFromRoute(route)
+))
+const isStoreIntroBannerVisible = computed(() => (
+  isStoreLanding.value
+  && !isIntroBannerSuppressed.value
+  && !isStoreIntroBannerDismissed.value
   && !isWelcomeBannerVisible.value
   && !isPlusOrDevicePlus.value
-  && !getStoreTagIdFromRoute(route),
-)
+))
 
 // A publisher's owner_wallet listing is often a first landing, e.g. from a shared link or ad,
 // so keep the Plus upsell in reach while scrolling.

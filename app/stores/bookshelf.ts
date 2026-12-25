@@ -112,6 +112,15 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
       .map(nftClassId => buildBookshelfItem(nftClassId, [])),
   )
 
+  function getShelfItemType(nftClassId?: string) {
+    if (!nftClassId) return undefined
+    const normalizedNFTClassId = nftClassId.toLowerCase()
+    if (nftClassIds.value.includes(normalizedNFTClassId)) return 'owned'
+    if (plusReadingBookIds.value.includes(normalizedNFTClassId)) return 'borrowed'
+    if (preLentNFTClassIds.value.includes(normalizedNFTClassId)) return 'pre_lent'
+    return undefined
+  }
+
   // Hydrate aggregated metadata + book settings
   async function hydrateShelfBooks(ids: string[]) {
     await Promise.allSettled([
@@ -511,6 +520,7 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
     preLentNFTClassIds,
     visiblePreLentNFTClassIds,
     preLentItems,
+    getShelfItemType,
 
     fetchItems,
     fetchAllItems,
