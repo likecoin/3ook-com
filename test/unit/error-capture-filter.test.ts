@@ -3,10 +3,13 @@ import { describe, expect, it } from 'vitest'
 import {
   getIsExpectedNotFoundError,
   getIsIgnoredCapturedException,
+  getIsInjectedScriptEvalError,
   getIsLocalhostHostname,
   getIsNativePostMessageAccessError,
   getStableExceptionFingerprint,
+  METAMASK_INVALID_UNLOCK_STATE_LOG,
   normalizeCapturedExceptionMessage,
+  RESIZE_OBSERVER_LOOP_PATTERN,
   WEB3MODAL_API_LOAD_FAILED_PATTERN,
   WEIXIN_BRIDGE_MISSING,
 } from '~/utils/error-capture-filter'
@@ -178,6 +181,40 @@ describe('WEB3MODAL_API_LOAD_FAILED_PATTERN', () => {
   })
 })
 
+describe('RESIZE_OBSERVER_LOOP_PATTERN', () => {
+  it.each([
+    'ResizeObserver loop limit exceeded',
+    'ResizeObserver loop completed with undelivered notifications.',
+  ])('matches %s', (message) => {
+    expect(RESIZE_OBSERVER_LOOP_PATTERN.test(message)).toBe(true)
+  })
+
+  it.each([
+    'ResizeObserver is not defined',
+    'Failed to execute \'observe\' on \'ResizeObserver\': parameter 1 is not of type \'Element\'.',
+    'ResizeObserver loop limit exceeded while measuring tabs',
+    'Reader failed: ResizeObserver loop limit exceeded',
+  ])('keeps %s', (message) => {
+    expect(RESIZE_OBSERVER_LOOP_PATTERN.test(message)).toBe(false)
+  })
+})
+
+describe('METAMASK_INVALID_UNLOCK_STATE_LOG', () => {
+  it('matches the malformed unlock notification', () => {
+    const message = 'MetaMask: Received invalid isUnlocked parameter. Please report this bug.'
+    expect(METAMASK_INVALID_UNLOCK_STATE_LOG.test(message)).toBe(true)
+  })
+
+  it.each([
+    'MetaMask: Received invalid accounts parameter. Please report this bug.',
+    'MetaMask: \'eth_accounts\' unexpectedly updated accounts. Please report this bug.',
+    'MetaMask - RPC Error: User rejected the request.',
+    'Login failed: MetaMask: Received invalid isUnlocked parameter. Please report this bug.',
+  ])('keeps %s', (message) => {
+    expect(METAMASK_INVALID_UNLOCK_STATE_LOG.test(message)).toBe(false)
+  })
+})
+
 describe('getIsNativePostMessageAccessError', () => {
   function createEvent(type: string, topFunction: string) {
     return {
@@ -204,6 +241,33 @@ describe('getIsNativePostMessageAccessError', () => {
 
   it('keeps an event without exception', () => {
     expect(getIsNativePostMessageAccessError({})).toBe(false)
+  })
+})
+
+describe('getIsInjectedScriptEvalError', () => {
+  const CSP_MESSAGE = 'Refused to evaluate a string as JavaScript because \'unsafe-eval\' or \'trusted-types-eval\' is not an allowed source of script in the following Content Security Policy directive: "script-src \'self\' https:".'
+  const nativeFrame = { function: 'eval', filename: '[native code]' }
+
+  function createEvent({ type = 'EvalError', value = CSP_MESSAGE, frames = [nativeFrame] } = {}) {
+    return { exception: { values: [{ type, value, stacktrace: { frames } }] } }
+  }
+
+  it('drops a refused eval whose stack is all native code', () => {
+    expect(getIsInjectedScriptEvalError(createEvent())).toBe(true)
+  })
+
+  it.each([
+    ['called from our bundle', { frames: [{ function: 'run', filename: 'https://3ook.com/_nuxt/entry.js' }, nativeFrame] }],
+    ['called from an inline script', { frames: [{ function: '?', filename: 'https://3ook.com/about' }, nativeFrame] }],
+    ['without stack frames', { frames: [] }],
+    ['with another message', { value: 'Invalid eval' }],
+    ['of another type', { type: 'TypeError' }],
+  ])('keeps an error %s', (_, overrides) => {
+    expect(getIsInjectedScriptEvalError(createEvent(overrides))).toBe(false)
+  })
+
+  it('keeps an event without exception', () => {
+    expect(getIsInjectedScriptEvalError({})).toBe(false)
   })
 })
 
