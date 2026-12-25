@@ -1,6 +1,7 @@
 import type { Connector } from '@wagmi/core'
+import { UserRejectedRequestError } from 'viem'
 import { describe, expect, it, vi } from 'vitest'
-import { ensureWalletConnectChain } from '~/utils/wallet-connect'
+import { ensureWalletConnectChain, getIsWalletConnectModalClosedError } from '~/utils/wallet-connect'
 
 const BASE_CHAIN_ID = 8453
 
@@ -39,5 +40,20 @@ describe('ensureWalletConnectChain', () => {
     const connector = createConnector('walletConnect', 1)
     connector.switchChain.mockRejectedValue(new Error('User rejected the request.'))
     await expect(ensureWalletConnectChain(connector, BASE_CHAIN_ID)).rejects.toThrow('User rejected')
+  })
+})
+
+describe('getIsWalletConnectModalClosedError', () => {
+  it('matches the rejection raised by closing the modal', () => {
+    const cause = new Error('Connection request reset. Please try again.')
+    expect(getIsWalletConnectModalClosedError(new UserRejectedRequestError(cause))).toBe(true)
+  })
+
+  it.each([
+    ['another failure wrapped as a user rejection', new UserRejectedRequestError(new Error('Failed to add chain'))],
+    ['an unwrapped connection failure', new Error('Connection request reset')],
+    ['a missing error', undefined],
+  ])('keeps %s', (_, error) => {
+    expect(getIsWalletConnectModalClosedError(error)).toBe(false)
   })
 })

@@ -431,7 +431,7 @@ async function handleClaimRewards() {
   try {
     isLoading.value = true
     error.value = null
-    await accountStore.restoreConnection()
+    if (!await accountStore.restoreConnection()) return
     if (isAutoRestakeEnabled.value) {
       const hash = await restakeReward(walletAddress.value)
       await waitForTransaction(hash)
@@ -477,7 +477,7 @@ async function handleClaimLegacyRewards() {
   try {
     isLoading.value = true
     error.value = null
-    await accountStore.restoreConnection()
+    if (!await accountStore.restoreConnection()) return
     for (const reward of claimable) {
       const hash = await claimLegacyReward(reward.address, walletAddress.value)
       await waitForTransaction(hash)
@@ -513,7 +513,7 @@ async function handleStake() {
   try {
     isLoading.value = true
     error.value = null
-    await accountStore.restoreConnection()
+    if (!await accountStore.restoreConnection()) return
     const amount = parseUnits(stakeAmount.value.toString(), likeCoinTokenDecimals)
 
     if (amount > likeBalance.value) {
@@ -564,7 +564,7 @@ async function handleWithdraw() {
   try {
     isLoading.value = true
     error.value = null
-    await accountStore.restoreConnection()
+    if (!await accountStore.restoreConnection()) return
     const amount = parseUnits(withdrawAmount.value.toString(), likeCoinTokenDecimals)
 
     const hash = await withdraw(amount, walletAddress.value, walletAddress.value)
@@ -658,7 +658,7 @@ function formatLockTimeRemaining(secondsRemaining: number): string {
 async function handleWatchTokenButtonClick() {
   useLogEvent('watch_token_button_click')
   try {
-    await accountStore.restoreConnection()
+    if (!await accountStore.restoreConnection()) return
     await watchAsset($wagmiConfig, {
       type: 'ERC20',
       options: {
@@ -676,7 +676,7 @@ async function handleWatchTokenButtonClick() {
 async function handleWatchVeTokenButtonClick() {
   useLogEvent('watch_ve_token_button_click')
   try {
-    await accountStore.restoreConnection()
+    if (!await accountStore.restoreConnection()) return
     await watchAsset($wagmiConfig, {
       type: 'ERC20',
       options: {

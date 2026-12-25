@@ -99,7 +99,7 @@ export function useNFTClassStakingData(nftClassId: ComputedRef<string>) {
     try {
       isClaimingRewards.value = true
 
-      await restoreConnection()
+      if (!await restoreConnection()) return
       await claimWalletRewardsOfNFTClass(user.value!.evmWallet, nftClassId.value)
 
       toast.add({

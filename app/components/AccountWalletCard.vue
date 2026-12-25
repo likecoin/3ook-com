@@ -176,7 +176,7 @@ async function handleClaimStakingRewardButtonClick() {
   if (!user.value?.evmWallet || totalUnclaimedRewards.value <= 0n) return
 
   try {
-    await accountStore.restoreConnection()
+    if (!await accountStore.restoreConnection()) return
 
     const hash = await claimWalletRewards(user.value.evmWallet)
     await waitForTransaction(hash)
