@@ -112,6 +112,10 @@ export const WEIXIN_BRIDGE_MISSING = '(evaluating \'window.weixinPostMessageHand
 // WebKit names the host when such a fetch drops on the network.
 export const WEB3MODAL_API_LOAD_FAILED_PATTERN = /^(?:TypeError: )?Load failed \(api\.web3modal\.org\)$/
 
+// Browsers report this when observer callbacks need another frame to settle; the rest are delivered then, so nothing breaks.
+// Sentry drops only the newer wording by default, so older Chromium still gets through.
+export const RESIZE_OBSERVER_LOOP_PATTERN = /^ResizeObserver loop (?:limit exceeded|completed with undelivered notifications)\.?$/
+
 interface SentryEventLike {
   exception?: {
     values?: Array<{

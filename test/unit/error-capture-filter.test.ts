@@ -9,6 +9,7 @@ import {
   getStableExceptionFingerprint,
   METAMASK_INVALID_UNLOCK_STATE_LOG,
   normalizeCapturedExceptionMessage,
+  RESIZE_OBSERVER_LOOP_PATTERN,
   WEB3MODAL_API_LOAD_FAILED_PATTERN,
   WEIXIN_BRIDGE_MISSING,
 } from '~/utils/error-capture-filter'
@@ -177,6 +178,24 @@ describe('WEB3MODAL_API_LOAD_FAILED_PATTERN', () => {
     '[GET] "https://api.web3modal.org/getWallets": <no response> Load failed',
   ])('keeps %s', (message) => {
     expect(WEB3MODAL_API_LOAD_FAILED_PATTERN.test(message)).toBe(false)
+  })
+})
+
+describe('RESIZE_OBSERVER_LOOP_PATTERN', () => {
+  it.each([
+    'ResizeObserver loop limit exceeded',
+    'ResizeObserver loop completed with undelivered notifications.',
+  ])('matches %s', (message) => {
+    expect(RESIZE_OBSERVER_LOOP_PATTERN.test(message)).toBe(true)
+  })
+
+  it.each([
+    'ResizeObserver is not defined',
+    'Failed to execute \'observe\' on \'ResizeObserver\': parameter 1 is not of type \'Element\'.',
+    'ResizeObserver loop limit exceeded while measuring tabs',
+    'Reader failed: ResizeObserver loop limit exceeded',
+  ])('keeps %s', (message) => {
+    expect(RESIZE_OBSERVER_LOOP_PATTERN.test(message)).toBe(false)
   })
 })
 
