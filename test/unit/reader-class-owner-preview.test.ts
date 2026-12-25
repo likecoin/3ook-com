@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
 const mocks = vi.hoisted(() => ({
   navigateTo: vi.fn(),
   checkIsClassOwner: vi.fn(),
+  lazyFetchPlusReadingBooks: vi.fn(),
   notifyReaderAccessDenied: vi.fn(() => ({})),
 }))
 
@@ -37,9 +38,9 @@ mockNuxtImport('useReaderAccessDeniedNotice', () => () => ({
 }))
 mockNuxtImport('ensureNFTClassAggregatedMetadataThroughCache', () => async () => {})
 mockNuxtImport('useBookshelfStore', () => () => ({
-  plusReadingBookIds: state.plusReadingBookIds,
+  get plusReadingBookIds() { return state.plusReadingBookIds },
   preLentNFTClassIds: [],
-  lazyFetchPlusReadingBooks: async () => {},
+  lazyFetchPlusReadingBooks: mocks.lazyFetchPlusReadingBooks,
 }))
 mockNuxtImport('useBookInfo', () => () => ({
   name: ref('Book'),
@@ -85,6 +86,7 @@ beforeEach(() => {
   })
   mocks.navigateTo.mockReset()
   mocks.notifyReaderAccessDenied.mockClear()
+  mocks.lazyFetchPlusReadingBooks.mockReset()
   mocks.checkIsClassOwner.mockReset().mockResolvedValue(false)
 })
 
@@ -119,6 +121,19 @@ describe('reader gate for the class owner', () => {
     mocks.checkIsClassOwner.mockResolvedValue(true)
     expect((await openReader()).isClassOwnerPreview.value).toBe(false)
     expect(mocks.navigateTo).not.toHaveBeenCalled()
+  })
+
+  it('previews a book whose borrow was returned on another device', async () => {
+    Object.assign(state, {
+      isLikerPlus: true,
+      isPlusReadingEnabled: true,
+      plusReadingBookIds: [NFT_CLASS_ID],
+    })
+    mocks.checkIsClassOwner.mockResolvedValue(true)
+    mocks.lazyFetchPlusReadingBooks.mockImplementation(async () => {
+      state.plusReadingBookIds = []
+    })
+    expect((await openReader()).isClassOwnerPreview.value).toBe(true)
   })
 
   it('keeps reading as an NFT owner when they hold a copy', async () => {
@@ -167,13 +182,10 @@ describe('reader gate for everyone else', () => {
     expect(mocks.navigateTo).toHaveBeenCalledExactlyOnceWith({ name: 'shelf', query: state.query })
   })
 
-  it('lets a library reader borrow, and skips the chain lookup once they have', async () => {
+  it('lets a library reader borrow without refreshing their shelf first', async () => {
     Object.assign(state, { isLikerPlus: true, isPlusReadingEnabled: true })
     expect((await openReader()).isClassOwnerPreview.value).toBe(false)
-    expect(mocks.checkIsClassOwner).toHaveBeenCalledOnce()
-    state.plusReadingBookIds = [NFT_CLASS_ID]
-    await openReader()
-    expect(mocks.checkIsClassOwner).toHaveBeenCalledOnce()
+    expect(mocks.lazyFetchPlusReadingBooks).not.toHaveBeenCalled()
     expect(mocks.navigateTo).not.toHaveBeenCalled()
   })
 

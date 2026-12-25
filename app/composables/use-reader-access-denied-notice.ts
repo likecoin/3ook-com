@@ -9,9 +9,8 @@ export function useReaderAccessDeniedNotice() {
   const { t: $t } = useI18n()
   const toast = useToast()
   const getRouteQuery = useRouteQuery()
-  // A reject during hydration reloads the document before any toast can show,
-  // so it tags the redirect for the shelf to read back on its own first render.
-  const isHydrating = import.meta.client && useNuxtApp().isHydrating
+  const nuxtApp = useNuxtApp()
+  const isSSRLanding = import.meta.client && nuxtApp.isHydrating
 
   function showNotice() {
     toast.add({
@@ -22,15 +21,17 @@ export function useReaderAccessDeniedNotice() {
     })
   }
 
-  // Returns the query the redirect to the shelf must carry.
+  // Returns the query the redirect to the shelf must carry:
+  // a reject during hydration reloads the document before any toast can show,
+  // so it tags the redirect for the shelf to read back on its own first render.
   function notifyReaderAccessDenied(): Record<string, string> {
-    if (isHydrating) return { [READER_NOTICE_QUERY_KEY]: READER_ACCESS_DENIED_NOTICE }
+    if (nuxtApp.isHydrating) return { [READER_NOTICE_QUERY_KEY]: READER_ACCESS_DENIED_NOTICE }
     showNotice()
     return {}
   }
 
   function catchReaderAccessDeniedRedirect() {
-    if (!isHydrating) return
+    if (!isSSRLanding) return
     if (getRouteQuery(READER_NOTICE_QUERY_KEY) !== READER_ACCESS_DENIED_NOTICE) return
     showNotice()
   }

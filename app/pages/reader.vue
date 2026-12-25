@@ -70,9 +70,9 @@ else {
   const isPreviewRequested = getRouteQuery('preview') === '1'
 
   // Routing away mid-hydration leaves a blank page, so load the document afresh then.
-  const isHydrating = import.meta.client && useNuxtApp().isHydrating
+  const nuxtApp = useNuxtApp()
   async function leaveReader(route: Parameters<typeof navigateTo>[0]) {
-    if (!isHydrating) return navigateTo(route)
+    if (!nuxtApp.isHydrating) return navigateTo(route)
     await navigateTo(route, { external: true, replace: true })
     // Never settles, or the book would start loading before the new document takes over.
     return new Promise<never>(() => {})
@@ -148,13 +148,13 @@ else {
       }), { replace: true })
     }
     // The publisher opens their own book without a copy, unless they are borrowing it already.
-    const getIsBorrowing = () => canBorrow
-      && (isPreLent || bookshelfStore.plusReadingBookIds.includes(normalizedNFTClassId))
     let isClassOwnerPreview = false
-    if (import.meta.client && !isOwner && !isPreviewRequested && !getIsBorrowing() && await checkIsClassOwner()) {
-      // The persisted shelf may lack a borrow made on another device.
+    if (import.meta.client && !isOwner && !isPreviewRequested && await checkIsClassOwner()) {
+      // The persisted shelf can miss a borrow or a return made on another device.
       if (canBorrow) await bookshelfStore.lazyFetchPlusReadingBooks()
-      isClassOwnerPreview = !getIsBorrowing()
+      const isBorrowing = canBorrow
+        && (isPreLent || bookshelfStore.plusReadingBookIds.includes(normalizedNFTClassId))
+      isClassOwnerPreview = !isBorrowing
     }
     classOwnerPreviewNFTClassId.value = isClassOwnerPreview ? normalizedNFTClassId : ''
     const canPreview = isPreviewRequested && bookInfo.isPreviewEnabled.value

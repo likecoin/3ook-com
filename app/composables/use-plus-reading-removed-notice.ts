@@ -15,12 +15,13 @@ export function usePlusReadingRemovedNotice() {
   const { t: $t } = useI18n()
   const toast = useToast()
   const getRouteQuery = useRouteQuery()
+  const nuxtApp = useNuxtApp()
   // The reader's gate also rejects during SSR and hydration, where the redirect
   // replaces the document before any toast can show — so the notice fires on the
   // landing page instead. True only for the first render of an SSR response, so a
   // client-side reject that already toasted never repeats it there, and neither
   // does a later page inheriting the tags from `middleware/query.global.ts`.
-  const isSSRLanding = import.meta.client && useNuxtApp().isHydrating
+  const isSSRLanding = import.meta.client && nuxtApp.isHydrating
 
   function showNotice(nftClassId: string, source: PlusReadingRemovedSource) {
     useLogEvent('plus_reading_removed_notice', {
@@ -38,7 +39,8 @@ export function usePlusReadingRemovedNotice() {
   function notifyPlusReadingRemoved(
     { nftClassId, source }: { nftClassId: string, source: PlusReadingRemovedSource },
   ) {
-    if (import.meta.client && !isSSRLanding) {
+    // Read live: a shelf item set up during hydration may only be clicked long after.
+    if (import.meta.client && !nuxtApp.isHydrating) {
       showNotice(nftClassId, source)
     }
     return { llMedium: PLUS_READING_REMOVED_LL_MEDIUM, llSource: source }
