@@ -60,6 +60,7 @@ else {
   const queryCache = useQueryCache()
   const bookshelfStore = useBookshelfStore()
   const { notifyPlusReadingRemoved } = usePlusReadingRemovedNotice()
+  const { notifyReaderAccessDenied } = useReaderAccessDeniedNotice()
 
   const isPreviewRequested = getRouteQuery('preview') === '1'
 
@@ -154,8 +155,14 @@ else {
           query: route.query,
         }))
       }
-      else {
+      else if (isPreviewRequested || isOffline) {
         await leaveReader(rejectRoute.value)
+      }
+      else {
+        await leaveReader(localeRoute({
+          name: 'shelf',
+          query: { ...route.query, ...notifyReaderAccessDenied() },
+        }))
       }
     }
 
