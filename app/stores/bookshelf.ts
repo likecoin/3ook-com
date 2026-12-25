@@ -132,8 +132,10 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
 
   async function fetchPlusReadingBooks() {
     if (!hasLoggedIn.value) return
+    const generation = resetGeneration
     try {
       const ids = await $fetch('/api/books/plus-reading')
+      if (generation !== resetGeneration) return
       plusReadingBookIds.value = ids.map(id => id.toLowerCase())
       hasFetchedPlusReadingBooks.value = true
       if (!plusReadingBookIds.value.length) return
@@ -147,9 +149,11 @@ export const useBookshelfStore = defineStore('bookshelf', () => {
   async function lazyFetchPlusReadingBooks() {
     if (hasFetchedPlusReadingBooks.value) return
     if (!plusReadingBooksPromise) {
-      plusReadingBooksPromise = fetchPlusReadingBooks().finally(() => {
-        plusReadingBooksPromise = null
+      const promise = fetchPlusReadingBooks().finally(() => {
+        // A reset may have let a newer fetch take the slot.
+        if (plusReadingBooksPromise === promise) plusReadingBooksPromise = null
       })
+      plusReadingBooksPromise = promise
     }
     return plusReadingBooksPromise
   }
