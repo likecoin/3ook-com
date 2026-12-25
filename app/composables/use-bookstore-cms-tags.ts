@@ -63,3 +63,8 @@ export function getBookstoreCMSTagByIdFromCache(
 ): BookstoreCMSTag | undefined {
   return queryCache.getQueryData<BookstoreCMSTag>(getBookstoreCMSTagQueryKey(tagId))
 }
+
+// Whether a tab lists the tag among its pills or chips.
+export function getIsCMSTagListedForTab(tag: BookstoreCMSTag, isLibraryTab: boolean): boolean {
+  return tag.isPublic && (isLibraryTab ? tag.isForLibrary : tag.isForStore)
+}

@@ -1,5 +1,6 @@
 import type { StickerPack, StickerPackManifest } from '../types/sticker-pack'
 import fictionSocietyManifest from '../sticker-packs/fiction-society.json'
+import fictionSocietyFestivalManifest from '../sticker-packs/fiction-society-festival.json'
 import kin1Manifest from '../sticker-packs/kin-1.json'
 import kin2Manifest from '../sticker-packs/kin-2.json'
 import qAgentManifest from '../sticker-packs/q-agent.json'
@@ -67,6 +68,10 @@ export const stickerPacks: StickerPack[] = [
     signal: {
       packURL: 'https://signal.art/addstickers/#pack_id=ccc26cc39808946d776e853639ae09a6&pack_key=7b40bfaad35a15bcce5e12815c4f167a075e3353980b1f29f3fbed96ef788a61',
     },
+  },
+  {
+    manifest: fictionSocietyFestivalManifest as StickerPackManifest,
+    isListed: false,
   },
 ]
 

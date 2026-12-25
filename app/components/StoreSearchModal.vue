@@ -126,7 +126,7 @@ const props = defineProps<{
 
 const { t: $t } = useI18n()
 const localeRoute = useLocaleRoute()
-const { isApp } = useAppDetection()
+const { isStoreVisibleInApp } = useStoreInAppExperiment()
 const openStoreBookAppNotice = useStoreBookAppNotice()
 const route = useRoute()
 
@@ -180,7 +180,7 @@ async function handleSearchSuggestionSelect(suggestion: StoreSearchSuggestion) {
     item_name: suggestion.title,
   })
   isSearchInputOpen.value = false
-  if (isApp.value && props.isLibraryTab && !suggestion.isPlusReadingEnabled) {
+  if (!isStoreVisibleInApp.value && props.isLibraryTab && !suggestion.isPlusReadingEnabled) {
     openStoreBookAppNotice()
     return
   }

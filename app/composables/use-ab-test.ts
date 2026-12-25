@@ -7,6 +7,9 @@ export interface ABTestConfig {
   // While false the flag is never read, so an ineligible visitor
   // records no exposure and gets no variant.
   enabled?: MaybeRefOrGetter<boolean>
+  // The variant the server already rendered.
+  // A visitor PostHog puts elsewhere records no exposure and gets no variant.
+  renderedVariant?: MaybeRefOrGetter<string | undefined>
 }
 
 export function useABTest(config: ABTestConfig) {
@@ -17,7 +20,10 @@ export function useABTest(config: ABTestConfig) {
   // Reading the flag is what records the exposure,
   // hence the gate here rather than at the call sites.
   const readVariant = (posthog: PostHog) => {
-    const flag = isEnabled.value ? posthog.getFeatureFlag(experimentKey.value) : null
+    const rendered = toValue(config.renderedVariant)
+    const isReadable = isEnabled.value
+      && (!rendered || posthog.getFeatureFlag(experimentKey.value, { send_event: false }) === rendered)
+    const flag = isReadable ? posthog.getFeatureFlag(experimentKey.value) : null
     const next = typeof flag === 'string' ? flag : null
     if (variant.value !== next) variant.value = next
   }

@@ -219,8 +219,8 @@
                   v-model="selectedPlan"
                   :tier="selectedTier"
                   :is-yearly-hidden="isYearlyHidden"
-                  :trial-period-days="trialPeriodDays"
-                  :is-paid-trial-override="isPaidTrial"
+                  :trial-period-days="isPlusMemberOnPlusTab ? 0 : trialPeriodDays"
+                  :is-paid-trial-override="isPlusMemberOnPlusTab ? false : isPaidTrial"
                   :trial-price-string="trialPriceString"
                   :monthly-price-string="monthlyPriceString"
                   :yearly-price-string="yearlyPriceString"
@@ -248,7 +248,10 @@
                   v-if="$slots['cta-mobile']"
                   class="laptop:hidden mt-4"
                 >
-                  <slot name="cta-mobile" />
+                  <slot
+                    name="cta-mobile"
+                    :subscribe-button-label="subscribeButtonLabel"
+                  />
                 </div>
                 <UButton
                   :class="['mt-4', { 'max-laptop:hidden': $slots['cta-mobile'] }]"
@@ -571,6 +574,7 @@ watchImmediate(() => props.isYearlyHidden, (isYearlyHidden) => {
 
 // A logged-in Plus member owns Plus already, so the Plus tab is informational —
 // their current plan — with one real action: switching monthly → yearly.
+// Switching to yearly isn't a new subscription, so their plan cards carry no trial.
 const isPlusMemberOnPlusTab = computed(() =>
   isLikerPlus.value && !isCivicMember.value && !isCivicTierSelected.value,
 )

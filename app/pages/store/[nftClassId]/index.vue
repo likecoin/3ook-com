@@ -400,7 +400,7 @@
             ]"
           >
             <section
-              v-if="(!isLibrary && pricingItems.length && !bookInfo.isRegionUnsupported.value) || isUserBookOwner || isPlusReadingCTAVisible"
+              v-if="(!isLibrary && pricingItems.length && !bookInfo.isRegionUnsupported.value) || isUserBookOwner || isPlusReadingCTAVisible || isSaveCTAVisible"
               ref="pricingSection"
               :class="[
                 'bg-white',
@@ -688,6 +688,7 @@ const entryLinkTagProperties = useEntryLinkTagProperties()
 
 const isDesktopScreen = useDesktopScreen()
 const { isApp } = useAppDetection()
+const bookListCopy = useBookListCopy()
 
 const nftClassId = computed(() => getRouteParam('nftClassId'))
 // The product page renders the owner, so it opts into fetching their profile.
@@ -815,13 +816,13 @@ const isGiftCTAVisible = computed(() =>
 )
 const bookListButtonProps = computed(() => (isInBookList.value
   ? {
-      icon: 'i-material-symbols-shopping-cart-rounded',
-      label: $t('product_page_remove_from_book_list_button_label'),
+      icon: bookListCopy.value.savedIcon,
+      label: bookListCopy.value.removeLabel,
       isDisabled: false,
     }
   : {
-      icon: 'i-material-symbols-add-shopping-cart-rounded',
-      label: $t('product_page_add_to_book_list_button_label'),
+      icon: bookListCopy.value.addIcon,
+      label: bookListCopy.value.addLabel,
       // Checkout rejects an unapproved listing, so don't let it into the cart;
       // one already there stays removable.
       isDisabled: !bookInfo.isApprovedForSale.value,
@@ -887,7 +888,6 @@ const plusReadingCTAIcon = computed(() =>
 )
 
 const productActionButtonProps = computed<ProductActionButtonsProps>(() => ({
-  isLibrary: isLibrary.value,
   isUserBookOwner: isUserBookOwner.value,
   isCheckoutVisible: isCheckoutVisible.value,
   checkoutButtonProps: checkoutButtonProps.value,
@@ -903,6 +903,7 @@ const productActionButtonProps = computed<ProductActionButtonsProps>(() => ({
   plusReadingCtaIcon: plusReadingCTAIcon.value,
   plusReadingCtaVariant: plusReadingCTAVariant.value,
   isPreviewCtaVisible: isPreviewCTAVisible.value,
+  isSaveCtaVisible: isSaveCTAVisible.value,
 }))
 const {
   generateBookStructuredData,
@@ -1289,6 +1290,27 @@ const selectedPricingItem = computed(() => {
 const priceIndex = computed(() => selectedPricingItem.value?.index || 0)
 const isSelectedPricingItemFree = computed(() => selectedPricingItem.value?.price === 0)
 
+// The app drops paid editions from pricingItems,
+// so Save reads the unfiltered list to keep a paid book reachable
+// without showing its price or checkout.
+const { isStoreVisibleInApp, fetchIsStoreVisibleInApp } = useStoreInAppExperiment()
+const savePriceIndex = computed(() => getSavePriceIndex(bookInfo.pricingItems.value))
+const isSaveCTAVisible = computed(() =>
+  isApp.value
+  && isStoreVisibleInApp.value
+  && !isLibrary.value
+  && !isUserBookOwner.value
+  && savePriceIndex.value !== undefined
+  && bookInfo.isApprovedForSale.value
+  && !isDisplayOnly.value
+  && !bookInfo.isRegionUnsupported.value,
+)
+// The list status check and toggle must both target the edition Save adds,
+// also when a free edition keeps the checkout group and its list button on screen.
+const bookListPriceIndex = computed(() =>
+  (isSaveCTAVisible.value ? savePriceIndex.value! : priceIndex.value),
+)
+
 const stickyEditionDropdownItems = computed(() => {
   return pricingItems.value.map((item, index) => ({
     label: item.label,
@@ -1363,6 +1385,28 @@ const formattedLogPayload = computed(() => {
   }
 })
 
+// Save adds an edition the app filtered out of selectedPricingItem,
+// so its list events describe that edition instead.
+const bookListLogPayload = computed(() => {
+  const payload = formattedLogPayload.value
+  if (!isSaveCTAVisible.value) return payload
+  const saveItem = bookInfo.pricingItems.value.find(item => item.index === savePriceIndex.value)
+  if (!saveItem) return payload
+  const currency = saveItem.currency || 'USD'
+  return {
+    ...payload,
+    currency,
+    value: saveItem.price,
+    items: payload.items.map(item => ({
+      ...item,
+      id: `${nftClassId.value}-${saveItem.index}`,
+      price: saveItem.price,
+      currency,
+      quantity: 1,
+    })),
+  }
+})
+
 const {
   isInBookList,
   isCheckingBookList,
@@ -1371,9 +1415,9 @@ const {
   handleBookListButtonClickDebounced,
 } = useBookListStatus({
   nftClassId,
-  priceIndex,
+  priceIndex: bookListPriceIndex,
   bookName,
-  getLogPayload: () => formattedLogPayload.value,
+  getLogPayload: () => bookListLogPayload.value,
 })
 
 const { socialButtons, handleSocialButtonClick } = useBookSocialShare({
@@ -1501,14 +1545,21 @@ onMounted(async () => {
   // An SSR reject from the reader lands here with no toast of its own.
   catchPlusReadingRemovedRedirect({ nftClassId: nftClassId.value })
 
-  // The app hides the store, so send Plus-reading titles to the library.
+  // An app reader without the store reads Plus titles in the library.
+  // This runs on the client only, so the variant read can resolve here.
   if (!isLibrary.value && isApp.value && bookInfo.isPlusReadingEnabled.value) {
-    await navigateTo(localeRoute({
-      name: 'library-nftClassId',
-      params: { nftClassId: nftClassId.value },
-      query: route.query,
-    }), { replace: true })
-    return
+    const startPath = router.currentRoute.value.path
+    const isStoreVisible = await fetchIsStoreVisibleInApp()
+    // A reader who left during the variant read stays where they went.
+    if (router.currentRoute.value.path !== startPath) return
+    if (!isStoreVisible) {
+      await navigateTo(localeRoute({
+        name: 'library-nftClassId',
+        params: { nftClassId: nftClassId.value },
+        query: route.query,
+      }), { replace: true })
+      return
+    }
   }
 
   // The metadata fetch runs in callOnce, so it never reruns on the client and
@@ -1564,10 +1615,16 @@ onMounted(async () => {
 const isPurchasing = ref(false)
 const isReadBookDrawerOpen = ref(false)
 
+// Back from Stripe can restore this page from bfcache with the redirect's loading state.
+useEventListener('pageshow', (event: PageTransitionEvent) => {
+  if (event.persisted) isPurchasing.value = false
+})
+
 async function handlePurchaseButtonClick() {
   // `?edition=` calls this directly, bypassing the disabled button.
-  if (!selectedPricingItem.value || isDisplayOnly.value) return
+  if (!selectedPricingItem.value || isDisplayOnly.value || isPurchasing.value) return
   useLogEvent('add_to_cart', formattedLogPayload.value)
+  let isRedirecting = false
   try {
     isPurchasing.value = true
     // Free books skip the Plus upsell and proceed to the tipping/donation flow when eligible.
@@ -1646,16 +1703,22 @@ async function handlePurchaseButtonClick() {
       transaction_id: paymentId,
     })
     await navigateTo(url, { external: true })
+    isRedirecting = true
   }
   catch (error) {
     useLogEvent('checkout_error', {
       nft_class_id: nftClassId.value,
       error_message: getErrorMessage(error),
     })
-    await handleError(error)
+    await handleError(error, {
+      customHandlerMap: {
+        429: { description: $t('error_purchase_too_many_requests') },
+      },
+    })
   }
   finally {
-    isPurchasing.value = false
+    // The external redirect resolves before the page unloads, so stay loading until then: a second click would start another checkout.
+    if (!isRedirecting) isPurchasing.value = false
   }
 }
 
