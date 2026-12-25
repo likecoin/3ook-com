@@ -17,7 +17,7 @@ const state = vi.hoisted(() => ({
 const mocks = vi.hoisted(() => ({
   navigateTo: vi.fn(),
   checkIsClassOwner: vi.fn(),
-  lazyFetchPlusReadingBooks: vi.fn(),
+  fetchPlusReadingBooks: vi.fn(),
   notifyReaderAccessDenied: vi.fn(() => ({})),
 }))
 
@@ -40,7 +40,7 @@ mockNuxtImport('ensureNFTClassAggregatedMetadataThroughCache', () => async () =>
 mockNuxtImport('useBookshelfStore', () => () => ({
   get plusReadingBookIds() { return state.plusReadingBookIds },
   preLentNFTClassIds: [],
-  lazyFetchPlusReadingBooks: mocks.lazyFetchPlusReadingBooks,
+  fetchPlusReadingBooks: mocks.fetchPlusReadingBooks,
 }))
 mockNuxtImport('useBookInfo', () => () => ({
   name: ref('Book'),
@@ -86,7 +86,7 @@ beforeEach(() => {
   })
   mocks.navigateTo.mockReset()
   mocks.notifyReaderAccessDenied.mockClear()
-  mocks.lazyFetchPlusReadingBooks.mockReset()
+  mocks.fetchPlusReadingBooks.mockReset()
   mocks.checkIsClassOwner.mockReset().mockResolvedValue(false)
 })
 
@@ -130,7 +130,7 @@ describe('reader gate for the class owner', () => {
       plusReadingBookIds: [NFT_CLASS_ID],
     })
     mocks.checkIsClassOwner.mockResolvedValue(true)
-    mocks.lazyFetchPlusReadingBooks.mockImplementation(async () => {
+    mocks.fetchPlusReadingBooks.mockImplementation(async () => {
       state.plusReadingBookIds = []
     })
     expect((await openReader()).isClassOwnerPreview.value).toBe(true)
@@ -185,7 +185,7 @@ describe('reader gate for everyone else', () => {
   it('lets a library reader borrow without refreshing their shelf first', async () => {
     Object.assign(state, { isLikerPlus: true, isPlusReadingEnabled: true })
     expect((await openReader()).isClassOwnerPreview.value).toBe(false)
-    expect(mocks.lazyFetchPlusReadingBooks).not.toHaveBeenCalled()
+    expect(mocks.fetchPlusReadingBooks).not.toHaveBeenCalled()
     expect(mocks.navigateTo).not.toHaveBeenCalled()
   })
 

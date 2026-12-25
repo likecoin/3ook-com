@@ -150,8 +150,8 @@ else {
     // The publisher opens their own book without a copy, unless they are borrowing it already.
     let isClassOwnerPreview = false
     if (import.meta.client && !isOwner && !isPreviewRequested && await checkIsClassOwner()) {
-      // The persisted shelf can miss a borrow or a return made on another device.
-      if (canBorrow) await bookshelfStore.lazyFetchPlusReadingBooks()
+      // The shelf in hand can miss a borrow or a return made on another device.
+      if (canBorrow) await bookshelfStore.fetchPlusReadingBooks()
       const isBorrowing = canBorrow
         && (isPreLent || bookshelfStore.plusReadingBookIds.includes(normalizedNFTClassId))
       isClassOwnerPreview = !isBorrowing
