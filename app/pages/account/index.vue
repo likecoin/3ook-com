@@ -206,13 +206,7 @@ watchImmediate(hasLoggedIn, async (loggedIn) => {
     }
     if (route.query.action === 'billing-return') {
       if (isPaymentPastDue.value) {
-        try {
-          await retryLikerPlusPayment()
-          await accountStore.refreshSessionInfo()
-        }
-        catch (error) {
-          console.error('Failed to retry past_due payment after billing portal:', error)
-        }
+        await retryLikerPlusPayment()
       }
       const { action: _action, ...nextQuery } = route.query
       await navigateTo({ query: nextQuery }, { replace: true })
