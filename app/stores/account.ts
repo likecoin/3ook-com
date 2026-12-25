@@ -431,13 +431,14 @@ export const useAccountStore = defineStore('account', () => {
     }
   }
 
-  async function restoreConnection() {
+  // Resolves to false when the user backs out, so callers stop without reporting an error.
+  async function restoreConnection(): Promise<boolean> {
     // Read live state: the deferred reconnect() in plugins/wagmi.ts may not have
     // run yet, and returning early on an empty ref skips the mismatch check.
     const connection = getConnection($wagmiConfig)
     if (connection.isConnected && connection.address) {
       assertConnectedWalletMatchesAccount(connection.address)
-      return
+      return true
     }
     const lastUsedConnectorId = user.value?.loginMethod
     let connector
@@ -450,16 +451,23 @@ export const useAccountStore = defineStore('account', () => {
     }
     if (!connector) {
       await login()
-      return
+      return getConnection($wagmiConfig).isConnected
     }
     // Magic can only reconnect silently while its client session is alive; if
     // it has expired, connectAsync falls into the connector's OTP form with no
     // email and hangs, so fall back to the explicit login flow instead.
     if (connector.id === 'magic' && !(await isMagicSessionAlive(connector))) {
       await login()
-      return
+      return getConnection($wagmiConfig).isConnected
     }
-    const restored = await ensureConnection(connector)
+    let restored: GetConnectionReturnType
+    try {
+      restored = await ensureConnection(connector)
+    }
+    catch (error) {
+      if (getIsWalletConnectModalClosedError(error)) return false
+      throw error
+    }
     // Callers chain writeContractAsync/signMessageAsync straight onto this, so
     // returning without a live connector hands them a bare wagmi
     // ConnectorNotConnectedError instead of a message they can act on.
@@ -470,6 +478,7 @@ export const useAccountStore = defineStore('account', () => {
       })
     }
     assertConnectedWalletMatchesAccount(restored.address)
+    return true
   }
 
   async function login({ connectorId: preferredConnectorId, email: preferredEmail, title, isRetry = false }: { connectorId?: string, email?: string, title?: string, isRetry?: boolean } = {}) {
