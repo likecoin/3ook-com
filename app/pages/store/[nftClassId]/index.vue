@@ -1231,7 +1231,7 @@ const isStakingTabActive = computed(() => {
 watch(activeTabValue, (newTabValue) => {
   const tabValue = infoTabItems.value.find(item => item.value === newTabValue)
   if (tabValue) {
-    router.replace({ hash: `#${tabValue.slot}` })
+    router.replace({ query: route.query, hash: `#${tabValue.slot}` })
   }
   if (isTabInitialized.value && newTabValue === 'preview-content') {
     useLogEvent('product_page_preview_content_tab_click', { nft_class_id: nftClassId.value })
