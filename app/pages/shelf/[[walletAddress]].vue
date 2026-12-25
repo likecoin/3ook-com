@@ -490,6 +490,7 @@ const queryCache = useQueryCache()
 const uploadedBooksStore = useUploadedBooksStore()
 const stakingStore = useStakingStore()
 const toast = useToast()
+const { catchReaderAccessDeniedRedirect } = useReaderAccessDeniedNotice()
 const { isLikerPlus, isExpiredLikerPlus } = useSubscription()
 const { isApp } = useAppDetection()
 const isUploadedBookFeatureEnabled = useFeatureFlagEnabled('plus-upload-files')
@@ -1013,6 +1014,7 @@ async function handleDeleteUploadedBook(bookId: string) {
 }
 
 onMounted(async () => {
+  catchReaderAccessDeniedRedirect()
   // Not awaited with the shelf data: which books are cached is independent of
   // the network round-trip, and offline it is the only status worth showing.
   refreshOfflineBooks()

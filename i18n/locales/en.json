@@ -999,6 +999,8 @@
   "product_page_tts_enabled": "Supported",
   "product_page_tts_plus_explainer": "\"Text-To-Speech+\" means this book supports narration, a Plus member exclusive feature.",
   "product_page_tts_plus_explainer_cta": "Learn about Plus",
+  "reader_access_denied_toast_description": "If you published this book, sign in with the account that owns it.",
+  "reader_access_denied_toast_title": "You don't have access to this book",
   "reader_annotation_add_note": "Add Note",
   "reader_annotation_cancel": "Cancel",
   "reader_annotation_copy": "Copy",
