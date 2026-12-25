@@ -9,7 +9,6 @@ const state = vi.hoisted(() => ({
   query: {} as Record<string, string>,
   hasLoggedIn: true,
   isOwner: false,
-  isListingOwner: false,
   isLikerPlus: false,
   isPlusReadingEnabled: false,
   ownedNFTId: undefined as string | undefined,
@@ -31,7 +30,6 @@ mockNuxtImport('useUserSession', () => () => ({ loggedIn: ref(state.hasLoggedIn)
 mockNuxtImport('useSubscription', () => () => ({ isLikerPlus: ref(state.isLikerPlus), isExpiredLikerPlus: ref(false) }))
 mockNuxtImport('useUserBookOwnership', () => () => ({ checkOwnership: async () => state.isOwner }))
 mockNuxtImport('useClassOwnership', () => () => ({
-  isListingOwner: ref(state.isListingOwner),
   checkIsClassOwner: mocks.checkIsClassOwner,
 }))
 mockNuxtImport('useReaderAccessDeniedNotice', () => () => ({
@@ -80,7 +78,6 @@ beforeEach(() => {
     query: { nft_class_id: NFT_CLASS_ID, index: '1' },
     hasLoggedIn: true,
     isOwner: false,
-    isListingOwner: false,
     isLikerPlus: false,
     isPlusReadingEnabled: false,
     ownedNFTId: undefined,
@@ -108,14 +105,13 @@ describe('reader gate for the class owner', () => {
   })
 
   it('previews a library book rather than borrowing it', async () => {
-    Object.assign(state, { isListingOwner: true, isLikerPlus: true, isPlusReadingEnabled: true })
+    Object.assign(state, { isLikerPlus: true, isPlusReadingEnabled: true })
     mocks.checkIsClassOwner.mockResolvedValue(true)
     expect((await openReader()).isClassOwnerPreview.value).toBe(true)
   })
 
   it('keeps an existing borrow a library read', async () => {
     Object.assign(state, {
-      isListingOwner: true,
       isLikerPlus: true,
       isPlusReadingEnabled: true,
       plusReadingBookIds: [NFT_CLASS_ID],
@@ -126,11 +122,32 @@ describe('reader gate for the class owner', () => {
   })
 
   it('keeps reading as an NFT owner when they hold a copy', async () => {
-    Object.assign(state, { isOwner: true, isListingOwner: true, ownedNFTId: '7' })
+    Object.assign(state, { isOwner: true, ownedNFTId: '7' })
     mocks.checkIsClassOwner.mockResolvedValue(true)
     const reader = await openReader()
     expect(reader.isClassOwnerPreview.value).toBe(false)
     expect(reader.nftId.value).toBe('7')
+  })
+})
+
+describe('useIsClassOwnerPreview', () => {
+  it('stops applying once the reader moves on to another book', async () => {
+    const nftClassId = ref('0xABC')
+    let isClassOwnerPreview!: Ref<boolean>
+    await mountSuspended(defineComponent({
+      setup() {
+        provideClassOwnerPreview().value = NFT_CLASS_ID
+        return () => h(defineComponent({
+          setup() {
+            isClassOwnerPreview = useIsClassOwnerPreview(nftClassId)
+            return () => h('div')
+          },
+        }))
+      },
+    }))
+    expect(isClassOwnerPreview.value).toBe(true)
+    nftClassId.value = '0xdef'
+    expect(isClassOwnerPreview.value).toBe(false)
   })
 })
 
@@ -150,10 +167,13 @@ describe('reader gate for everyone else', () => {
     expect(mocks.navigateTo).toHaveBeenCalledExactlyOnceWith({ name: 'shelf', query: state.query })
   })
 
-  it('skips the chain lookup for a library reader', async () => {
+  it('lets a library reader borrow, and skips the chain lookup once they have', async () => {
     Object.assign(state, { isLikerPlus: true, isPlusReadingEnabled: true })
+    expect((await openReader()).isClassOwnerPreview.value).toBe(false)
+    expect(mocks.checkIsClassOwner).toHaveBeenCalledOnce()
+    state.plusReadingBookIds = [NFT_CLASS_ID]
     await openReader()
-    expect(mocks.checkIsClassOwner).not.toHaveBeenCalled()
+    expect(mocks.checkIsClassOwner).toHaveBeenCalledOnce()
     expect(mocks.navigateTo).not.toHaveBeenCalled()
   })
 

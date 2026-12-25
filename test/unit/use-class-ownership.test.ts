@@ -33,9 +33,7 @@ describe('useClassOwnership', () => {
 
   it('refuses a wallet that only the listing calls the owner', async () => {
     mockFetchNFTClassOwner.mockResolvedValue(STRANGER)
-    const { isListingOwner, checkIsClassOwner } = setup(OWNER)
-    expect(isListingOwner.value).toBe(true)
-    expect(await checkIsClassOwner()).toBe(false)
+    expect(await setup(OWNER).checkIsClassOwner()).toBe(false)
   })
 
   it('falls back to the listing when the chain cannot be read', async () => {
@@ -45,10 +43,8 @@ describe('useClassOwnership', () => {
     expect(await setup(STRANGER).checkIsClassOwner()).toBe(false)
   })
 
-  it('never matches a guest or a book without a known owner', async () => {
-    expect(setup().isListingOwner.value).toBe(false)
+  it('never matches a guest', async () => {
     mockUser.value = undefined
-    expect(setup().isListingOwner.value).toBe(false)
     expect(await setup().checkIsClassOwner()).toBe(false)
     expect(mockFetchNFTClassOwner).not.toHaveBeenCalled()
   })

@@ -26,7 +26,7 @@ export default function (params: {
     !isUploadedBook.value && getRouteQuery('preview') === '1',
   )
 
-  const isClassOwnerPreview = useClassOwnerPreview()
+  const isClassOwnerPreview = useIsClassOwnerPreview(nftClassId)
 
   // A preview reader owns no copy, so the shelf can't show the book they were
   // reading: exit to the product page instead, where they can still buy it.

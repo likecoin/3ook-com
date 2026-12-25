@@ -7,13 +7,13 @@ export function useClassOwnership({ nftClassId, listingOwnerWalletAddress }: {
 
   const userWalletAddress = computed(() => checksumEVMAddress(user.value?.evmWallet))
 
-  // Only a hint that the chain is worth asking: a listing can lag behind an ownership transfer.
+  // A listing can lag behind an ownership transfer, so it only stands in for the chain.
   const isListingOwner = computed(() => (
     !!userWalletAddress.value
     && checksumEVMAddress(listingOwnerWalletAddress.value) === userWalletAddress.value
   ))
 
-  // Asks the chain, as ebook-cors does; the listing answers only when the chain can't.
+  // Asks the chain, as ebook-cors does.
   async function checkIsClassOwner() {
     if (!userWalletAddress.value) return false
     if (!navigator.onLine) return isListingOwner.value
@@ -27,5 +27,5 @@ export function useClassOwnership({ nftClassId, listingOwnerWalletAddress }: {
     }
   }
 
-  return { isListingOwner, checkIsClassOwner }
+  return { checkIsClassOwner }
 }
