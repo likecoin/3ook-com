@@ -1,8 +1,8 @@
 <template>
   <ul class="space-y-2">
     <li
-      v-for="(item, index) in items"
-      :key="index"
+      v-for="item in items"
+      :key="item.index"
     >
       <button
         :class="[
@@ -26,7 +26,7 @@
         ]"
         :aria-pressed="item.isSelected"
         :disabled="item.isSoldOut"
-        @click="emit('select', index)"
+        @click="emit('select', item.index)"
       >
         <div class="relative shrink-0 w-[24px] h-[24px] flex items-center justify-center">
           <span
@@ -134,7 +134,7 @@ import type { ProductPricingSelectorProps } from './ProductPricingSelector.props
 defineProps<ProductPricingSelectorProps>()
 
 const emit = defineEmits<{
-  select: [index: number]
+  select: [priceIndex: number]
 }>()
 
 const { t: $t } = useI18n()

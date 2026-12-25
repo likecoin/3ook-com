@@ -23,7 +23,6 @@ function getShareURL(utmSource = 'copy-link', from?: string): string {
     canonicalURL: ref(`https://3ook.com/store/${NFT_CLASS_ID}`),
     from: ref(from),
     priceIndex: ref(0),
-    selectedPricingItemIndex: ref(0),
     isLibrary: ref(false),
   })
   const { getShareURL } = mockUseSocialShare.mock.calls.at(-1)![0]

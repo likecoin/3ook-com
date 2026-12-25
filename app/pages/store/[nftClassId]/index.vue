@@ -1003,7 +1003,16 @@ const authorStore = useAuthorStore()
 const { getResizedImageURL } = useImageResize()
 const bookCoverSrc = computed(() => getResizedImageURL(bookInfo.coverSrc.value, { size: 600 }))
 
-const selectedPricingItemIndex = ref(Number(getRouteQuery('price_index') || 0))
+const isDisplayOnly = bookInfo.isDisplayOnly
+const visiblePricingItems = computed(() => (
+  isDisplayOnly.value
+    // Not for sale outranks sold out, which would otherwise replace the price.
+    ? bookInfo.unlistedPricingItems.value.map(item => ({ ...item, isSoldOut: false }))
+    : bookInfo.pricingItems.value.filter(item => !isApp.value || item.price === 0)
+))
+
+const requestedPriceIndex = ref(Number(getRouteQuery('price_index')))
+const priceIndex = computed(() => resolvePriceIndex(visiblePricingItems.value, requestedPriceIndex.value))
 
 const from = computed(() => getRouteQuery('from') || undefined)
 // Our own `from=liker_land` is no affiliate: checkout keeps the Plus discount on it.
@@ -1093,7 +1102,7 @@ useHead(() => ({
     { property: 'og:description', content: ogDescription.value },
     { property: 'og:image', content: bookInfo.coverSrc.value },
     { property: 'og:url', content: canonicalURL.value },
-    ...generateOGMetaTags({ selectedPricingItemIndex: selectedPricingItemIndex.value }),
+    ...generateOGMetaTags({ priceIndex: priceIndex.value }),
     ...(bookInfo.isHidden.value || !bookInfo.isApprovedForIndexing.value
       ? [{ name: 'robots', content: 'noindex, nofollow' }]
       : []),
@@ -1222,7 +1231,7 @@ const isStakingTabActive = computed(() => {
 watch(activeTabValue, (newTabValue) => {
   const tabValue = infoTabItems.value.find(item => item.value === newTabValue)
   if (tabValue) {
-    router.replace({ hash: `#${tabValue.slot}` })
+    router.replace({ query: route.query, hash: `#${tabValue.slot}` })
   }
   if (isTabInitialized.value && newTabValue === 'preview-content') {
     useLogEvent('product_page_preview_content_tab_click', { nft_class_id: nftClassId.value })
@@ -1239,17 +1248,12 @@ function initializeTabFromHash() {
   }
 }
 
-const isDisplayOnly = bookInfo.isDisplayOnly
 // The app shows no paid price; a display-only book keeps its editions but hides the amount.
 const isPriceHidden = computed(() => isFreeBorrowOnly.value || (isDisplayOnly.value && isApp.value))
 
 const pricingItems = computed(() => {
-  const items = isDisplayOnly.value
-    // Not for sale outranks sold out, which would otherwise replace the price.
-    ? bookInfo.unlistedPricingItems.value.map(item => ({ ...item, isSoldOut: false }))
-    : bookInfo.pricingItems.value.filter(item => !isApp.value || item.price === 0)
-  return items
-    .map((item, index) => {
+  return visiblePricingItems.value
+    .map((item) => {
       // The flat discount honours the affiliate opt-out; a non-NFT member price
       // applies on any channel, gated on eligibility inside formatMemberPrice.
       const isMemberPriceShown = (
@@ -1278,16 +1282,15 @@ const pricingItems = computed(() => {
         plusMemberPriceNote: plusMemberPrice && isNonNFT.value && likerPlusPeriod.value === 'month'
           ? $t('product_page_plus_price_yearly_only_note')
           : undefined,
-        isSelected: index === selectedPricingItemIndex.value,
+        isSelected: item.index === priceIndex.value,
         renderedDescription: renderDescription(item.description || ''),
       }
     })
 })
 
 const selectedPricingItem = computed(() => {
-  return pricingItems.value[selectedPricingItemIndex.value]
+  return pricingItems.value.find(item => item.isSelected)
 })
-const priceIndex = computed(() => selectedPricingItem.value?.index || 0)
 const isSelectedPricingItemFree = computed(() => selectedPricingItem.value?.price === 0)
 
 // The app drops paid editions from pricingItems,
@@ -1312,10 +1315,10 @@ const bookListPriceIndex = computed(() =>
 )
 
 const stickyEditionDropdownItems = computed(() => {
-  return pricingItems.value.map((item, index) => ({
+  return pricingItems.value.map(item => ({
     label: item.label,
     disabled: item.isSoldOut,
-    onSelect: () => handlePricingItemClick(index),
+    onSelect: () => handlePricingItemClick(item.index),
   }))
 })
 
@@ -1362,7 +1365,9 @@ const bookReviewURLWithUTM = computed(() => {
 })
 
 function handlePricingItemClick(index: number) {
-  selectedPricingItemIndex.value = index
+  requestedPriceIndex.value = index
+  // Omitting the hash would scroll the page back to the top.
+  router.replace({ query: getPriceIndexQuery(route.query, index), hash: route.hash })
 }
 
 const formattedLogPayload = computed(() => {
@@ -1372,7 +1377,7 @@ const formattedLogPayload = computed(() => {
     currency,
     value: price * quantity.value,
     items: [{
-      id: `${nftClassId.value}-${selectedPricingItemIndex.value}`,
+      id: `${nftClassId.value}-${priceIndex.value}`,
       name: bookName.value,
       price: price,
       currency,
@@ -1427,7 +1432,6 @@ const { socialButtons, handleSocialButtonClick } = useBookSocialShare({
   canonicalURL,
   from,
   priceIndex,
-  selectedPricingItemIndex,
   isLibrary,
 })
 
@@ -1592,8 +1596,7 @@ onMounted(async () => {
       console.error(`Failed to fetch author owned class for wallet address ${ownerWalletAddress}:`, error)
     })
   }
-  const selectedPricingItemIndex = getRouteQuery('edition')
-  if (selectedPricingItemIndex) {
+  if (getRouteQuery('edition')) {
     handlePurchaseButtonClick()
   }
 
@@ -1632,7 +1635,7 @@ async function handlePurchaseButtonClick() {
       const upsellCloseReason = await openUpsellPlusModalIfEligible({
         nftClassId: nftClassId.value,
         bookPrice: selectedPricingItem.value.price,
-        selectedPricingItemIndex: selectedPricingItemIndex.value,
+        selectedPricingItemIndex: priceIndex.value,
         utmSource: 'product-page',
         utmMedium: 'upsell-plus-modal',
         utmContent: nftClassId.value,
