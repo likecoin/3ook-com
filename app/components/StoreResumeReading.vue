@@ -36,22 +36,31 @@ const { user } = useUserSession()
 const bookshelfStore = useBookshelfStore()
 const { getPlusReadingItemAccess } = usePlusReadingItemAccess()
 
-const resumeItems = computed(() => getResumeReadingItems([
-  ...bookshelfStore.items,
-  ...bookshelfStore.plusReadingItems.filter(item => getPlusReadingItemAccess(item.nftClassId).isAccessible),
-  ...bookshelfStore.preLentItems,
-], RESUME_READING_LIMIT))
+const walletAddress = computed(() => user.value?.evmWallet)
+
+const resumeItems = computed(() => {
+  // The persisted shelf may still be another account's until the fetch below resets it.
+  const shelfWalletAddress = bookshelfStore.persistedWalletAddress
+  if (shelfWalletAddress && shelfWalletAddress !== walletAddress.value?.toLowerCase()) return []
+  return getResumeReadingItems([
+    ...bookshelfStore.items,
+    ...bookshelfStore.plusReadingItems.filter(item => getPlusReadingItemAccess(item.nftClassId).isAccessible),
+    ...bookshelfStore.preLentItems,
+  ], RESUME_READING_LIMIT)
+})
+
+function loadShelf() {
+  if (!walletAddress.value) return
+  // First: it resets the store for a new wallet, which the lazy fetches depend on.
+  bookshelfStore.fetchAllItems({ walletAddress: walletAddress.value })
+  bookshelfStore.lazyFetchPlusReadingBooks()
+  bookshelfStore.lazyFetchPreLentBooks()
+}
 
 // The persisted shelf renders first; this brings in books read on other devices.
 // Deferred to idle, so it does not compete with the store listing.
-onNuxtReady(() => {
-  const walletAddress = user.value?.evmWallet
-  if (!walletAddress) return
-  // First: it resets the store for a new wallet, which the lazy fetches depend on.
-  bookshelfStore.fetchAllItems({ walletAddress })
-  bookshelfStore.lazyFetchPlusReadingBooks()
-  bookshelfStore.lazyFetchPreLentBooks()
-})
+onNuxtReady(loadShelf)
+watch(walletAddress, loadShelf)
 
 const { hasBeenVisible } = useVisibility('resumeReading')
 whenever(hasBeenVisible, () => {
