@@ -8,6 +8,8 @@ import {
 import { getPostHogPersistenceKey } from '~~/shared/utils/posthog-config'
 
 const STATUS_TTL_MS = 60 * 1000
+// Short, since a cold instance whose first check fails shows everyone the old version until the next.
+const STATUS_RETRY_MS = 5 * 1000
 const STATUS_TIMEOUT_MS = 1000
 // Holds a new visitor's device ID until PostHog stores it,
 // so a redirect on the first visit lands on the variant that caused it.
@@ -42,15 +44,16 @@ async function refreshStatus(host: string, apiKey: string) {
       retry: 0,
     })
     isRunning = !!flags?.[STORE_CATEGORY_EXPERIMENT_KEY]?.enabled
+    statusExpiresAt = Date.now() + STATUS_TTL_MS
   }
   catch (error) {
     // Keep the last known status: flipping every visitor back over a blip would mix the groups.
     // Without one, assume it is off, so no later page waits for an answer either.
     isRunning ??= false
+    statusExpiresAt = Date.now() + STATUS_RETRY_MS
     console.warn('[store-category-experiment] Failed to refresh status:', error)
   }
   finally {
-    statusExpiresAt = Date.now() + STATUS_TTL_MS
     pendingStatus = undefined
   }
 }
