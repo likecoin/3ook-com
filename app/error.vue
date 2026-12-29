@@ -41,6 +41,11 @@ const props = defineProps({
   error: Object as () => NuxtError<{ rawMessage?: string }>,
 })
 
+// app.vue does not render on an SSR error,
+// so without this the reader leaves the error page with no IP country to gate on.
+const { initializeServerGeolocation } = useDetectedGeolocation()
+initializeServerGeolocation()
+
 const routeBaseName = computed(() => getRouteBaseNameString())
 
 const backButtonLabel = computed(() => {
