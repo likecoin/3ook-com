@@ -222,10 +222,35 @@
       :class="{ '-mb-3 laptop:-mb-4': selectedTier !== 'civic' }"
     >
       <template #content>
+        <i18n-t
+          keypath="pricing_page_civic_mission"
+          tag="p"
+          :class="[
+            'mb-3 laptop:mb-4 text-sm text-left',
+            isDarkBackground ? 'text-white/80' : 'text-muted',
+          ]"
+        >
+          <template #project>
+            <!-- The project site links to web checkout, so the app shows plain text. -->
+            <span
+              v-if="isApp"
+              v-text="$t('pricing_page_civic_mission_link')"
+            />
+            <a
+              v-else
+              :href="OUT_OF_PRINT_PROJECT_URL"
+              target="_blank"
+              rel="noopener"
+              class="underline"
+              @click="handleClickCivicMission"
+              v-text="$t('pricing_page_civic_mission_link')"
+            />
+          </template>
+        </i18n-t>
         <ul :class="featureListClass">
           <li>
             <UIcon name="i-material-symbols-check" />
-            <span v-text="$t('pricing_page_civic_benefit_gift')" />
+            <span v-text="$t('pricing_page_civic_benefit_request')" />
           </li>
           <li>
             <UIcon name="i-material-symbols-check" />
@@ -242,10 +267,6 @@
                 />
               </template>
             </i18n-t>
-          </li>
-          <li>
-            <UIcon name="i-material-symbols-check" />
-            <span v-text="$t('pricing_page_civic_benefit_request')" />
           </li>
         </ul>
       </template>
@@ -289,6 +310,9 @@ const selectedTier = defineModel<LikerPlusTier>('tier', { default: 'plus' })
 
 const { t: $t } = useI18n()
 const localeRoute = useLocaleRoute()
+const { isApp } = useAppDetection()
+
+const OUT_OF_PRINT_PROJECT_URL = 'https://poop.3ook.com'
 
 const BENEFIT_DETAIL_CLASS = 'mt-1 text-sm opacity-80'
 
@@ -355,6 +379,10 @@ function handleClickLibrary() {
   useLogEvent('pricing_benefit_click_library', {
     pricing_benefits_variant: props.benefitsCopyVariant,
   })
+}
+
+function handleClickCivicMission() {
+  useLogEvent('pricing_benefit_click_civic_mission')
 }
 
 function handleShowVoices() {
