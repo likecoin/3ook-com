@@ -103,10 +103,14 @@ const open = defineModel<boolean>('open', { default: false })
 
 const { t: $t } = useI18n()
 const localeRoute = useLocaleRoute()
+const queryCache = useQueryCache()
+const { getIsBookVisibleInRegion } = useBookVisibility()
 const config = ref<AffiliatePublicConfig | null>(null)
 const isConfigLoading = ref(false)
 
-const bookClassIds = computed(() => (config.value?.active ? config.value.affiliateClassIds : []))
+const bookClassIds = computed(() => (
+  config.value?.active ? config.value.affiliateClassIds.filter(getIsBookVisibleInRegion) : []
+))
 const publisherWallets = computed(() => (config.value?.active ? config.value.affiliatePublisherWallets : []))
 // The wallets only appear once the config lands, so these stay idle until then.
 const { publishers, isPending: isPublishersPending } = useAffiliatePublishers(publisherWallets)
@@ -126,6 +130,8 @@ async function loadData() {
   const likerId = props.affiliateLikerId
   try {
     const result = await apiFetch<AffiliatePublicConfig>(`/affiliate/${encodeURIComponent(likerId)}`)
+    // Resolved before publishing, so a region-restricted book never shows and then drops.
+    if (result.active) await prefetchBookstoreInfo(queryCache, result.affiliateClassIds)
     // Discard a response superseded by a newer affiliateLikerId
     if (likerId !== props.affiliateLikerId) return
     config.value = result
@@ -135,6 +141,8 @@ async function loadData() {
   }
   finally {
     isConfigLoading.value = false
+    // The watcher's own load was refused while this one was in flight.
+    if (open.value && likerId !== props.affiliateLikerId) loadData()
   }
 }
 

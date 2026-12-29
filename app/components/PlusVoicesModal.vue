@@ -105,6 +105,8 @@ const open = defineModel<boolean>('open', { default: false })
 
 const { t: $t } = useI18n()
 const localeRoute = useLocaleRoute()
+const queryCache = useQueryCache()
+const { getIsBookVisibleInRegion } = useBookVisibility()
 
 const sources = ref<PlusAffiliateSourcesResponse['sources']>([])
 const isLoading = ref(false)
@@ -115,7 +117,7 @@ const voiceGroups = computed(() => sources.value
   .map(source => ({
     likerId: source.likerId,
     voices: source.customVoices,
-    bookClassIds: source.affiliateClassIds.slice(0, CIVIC_VOICES_PREVIEW_BOOK_LIMIT),
+    bookClassIds: source.affiliateClassIds.filter(getIsBookVisibleInRegion).slice(0, CIVIC_VOICES_PREVIEW_BOOK_LIMIT),
     hasMore: source.affiliateClassIds.length > CIVIC_VOICES_PREVIEW_BOOK_LIMIT
       || source.affiliatePublisherWallets.length > 0,
   })))
@@ -130,6 +132,8 @@ async function loadData() {
   try {
     const result = await apiFetch<PlusAffiliateSourcesResponse>('/plus/voices')
     sources.value = result?.sources ?? []
+    // Resolved while still loading, so a region-restricted book never shows and then drops.
+    await prefetchBookstoreInfo(queryCache, sources.value.flatMap(source => source.affiliateClassIds))
     hasLoaded.value = true
   }
   catch (error) {

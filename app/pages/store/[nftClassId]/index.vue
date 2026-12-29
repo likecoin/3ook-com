@@ -990,6 +990,15 @@ async function handleWithheldPendingReview() {
 }
 await handleWithheldPendingReview()
 
+async function handleRegionConcealed() {
+  if (!bookInfo.isRegionConcealed.value) return
+  await handleProductPageError(createError({ statusCode: 404 }))
+}
+await handleRegionConcealed()
+// The listing or the region can resolve after setup:
+// callOnce skips client-side navigations, and the locale fallback waits for mount.
+watch(bookInfo.isRegionConcealed, handleRegionConcealed)
+
 // The library only serves Plus-reading titles; send the rest to the store.
 if (isLibrary.value && !bookInfo.isPlusReadingEnabled.value) {
   await navigateTo(localeRoute({
