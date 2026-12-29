@@ -6,13 +6,17 @@ export function useBookVisibility() {
   const isAdultContentEnabled = useAdultContentSetting()
   const { getIsRegionRestricted } = useBookRegionGate()
 
+  function getIsBookVisibleInRegion(nftClassId: string) {
+    const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, nftClassId)
+    return !getIsRegionRestricted(bookstoreInfo?.restrictedTerritories)
+  }
+
   function getIsBookVisible(nftClassId: string) {
     const bookstoreInfo = getBookstoreInfoByNFTClassIdFromCache(queryCache, nftClassId)
     if (getIsBookDelistedFromCache(queryCache, nftClassId)) return false
     if (!isAdultContentEnabled.value && bookstoreInfo?.isAdultOnly) return false
-    if (getIsRegionRestricted(bookstoreInfo?.restrictedTerritories)) return false
-    return true
+    return getIsBookVisibleInRegion(nftClassId)
   }
 
-  return { getIsBookVisible }
+  return { getIsBookVisible, getIsBookVisibleInRegion }
 }
