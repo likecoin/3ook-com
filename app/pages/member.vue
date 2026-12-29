@@ -539,7 +539,7 @@ onMounted(async () => {
   // see the Civic upgrade; only Civic members are redirected to the account.
   // With Civic hidden there is no upgrade to show, so Plus members leave too.
   await checkout.redirectIfSubscribed({ tier: isCivicVisible.value ? 'civic' : 'plus' })
-  // A Plus member who can't upgrade to Civic here (store-billed, shared-seat,
+  // A Plus member who can't upgrade to Civic here (store-billed,
   // trial, or a shell without Civic IAP) has no purchasable action on this page —
   // send them to the account page rather than strand them on a disabled Plus box.
   if (isLikerPlus.value && !isCivicMember.value && !canUpgradeToCivic.value) {

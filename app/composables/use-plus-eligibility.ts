@@ -24,9 +24,6 @@ export function usePlusEligibility() {
 
   const likerPlusManageMode = computed<LikerPlusManageMode>(() => {
     if (!user.value?.isLikerPlus && !user.value?.isExpiredLikerPlus) return 'none'
-    // Seat-granted members have no billing of their own: the membership
-    // follows the giver's Civic subscription, so there is nothing to manage.
-    if (user.value?.likerPlusProvider === 'shared') return 'none'
     if (user.value?.likerPlusProvider === 'revenuecat') {
       return isIAPSupported.value && isSubscriptionStoreOnThisDevice.value
         ? 'native-store'
@@ -40,7 +37,7 @@ export function usePlusEligibility() {
 
   // An in-place tier upgrade bills through whatever already owns the plan, so it
   // is possible exactly where the plan is actionable — plus, on a store, a shell
-  // whose catalogue carries Civic. Trials and seat-granted members would 400.
+  // whose catalogue carries Civic. Trials would 400.
   const canUpgradeToCivic = computed(() => {
     if (!user.value?.isLikerPlus || isCivicMember.value || user.value.isLikerPlusTrial) {
       return false
@@ -49,8 +46,8 @@ export function usePlusEligibility() {
     return likerPlusManageMode.value === 'stripe-portal'
   })
 
-  // Store-billed plans change tier through the store sheet, and a seat-granted member
-  // has no billing at all, so only a Stripe-billed Civic member can switch down here.
+  // Store-billed plans change tier through the store sheet,
+  // so only a Stripe-billed Civic member can switch down here.
   // No trial guard is needed on the way down: Civic has no trial.
   const canDowngradeToPlus = computed(() => {
     if (!isCivicMember.value) return false

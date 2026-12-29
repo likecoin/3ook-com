@@ -273,7 +273,7 @@ onMounted(async () => {
     }
     else if (isCivic.value) {
       // Civic has no library "welcome" to show — the payoff is on the account
-      // page (Civic status, member seat-sharing, concierge), so land there.
+      // page (Civic status, concierge), so land there.
       accountStore.savePlusRedirectRoute(null)
       setTimeout(redirectToAccount, 1000)
     }

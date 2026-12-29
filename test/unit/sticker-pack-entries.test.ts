@@ -44,7 +44,6 @@ async function mountAccountPage() {
         AccountAvatarSection: true,
         AccountIdentityCard: true,
         AccountPlusCard: true,
-        AccountSharedMembersCard: true,
         AccountRestorePurchasesCard: true,
         AccountWalletCard: true,
         AccountPreferencesCard: true,

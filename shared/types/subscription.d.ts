@@ -1,7 +1,6 @@
 declare type SubscriptionPlan = 'monthly' | 'yearly'
 declare type LikerPlusStatus = 'month' | 'year'
-// 'shared' means Plus granted via a Civic subscriber's shared member seat.
-declare type LikerPlusProvider = 'stripe' | 'revenuecat' | 'shared'
+declare type LikerPlusProvider = 'stripe' | 'revenuecat'
 // Which store bills a 'revenuecat' subscription. Undefined for every other
 // provider, and on sessions predating the field.
 declare type LikerPlusStore = 'app_store' | 'play_store'
