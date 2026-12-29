@@ -24,10 +24,6 @@ export function usePlusManagement() {
       if (isCivicMember.value) {
         return $t('account_page_subscription_civic')
       }
-      // Plus granted via a Civic subscriber's shared member seat, not self-paid.
-      if (user.value.likerPlusProvider === 'shared') {
-        return $t('account_page_subscription_plus_shared')
-      }
       return $t('account_page_subscription_plus')
     }
     if (user.value.isExpiredLikerPlus) {

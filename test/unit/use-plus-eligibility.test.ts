@@ -116,15 +116,6 @@ describe('canUpgradeToCivic — billing source vs current surface', () => {
     mockUser.value = { isLikerPlus: true, likerPlusProvider: 'stripe' }
     expect(usePlusEligibility().canUpgradeToCivic.value).toBe(true)
   })
-
-  it('blocks a shared-seat member everywhere', () => {
-    setupStoreSubscriberInApp({ likerPlusProvider: 'shared' })
-    mockIsIOS.value = true
-    expect(usePlusEligibility().canUpgradeToCivic.value).toBe(false)
-
-    mockIsApp.value = false
-    expect(usePlusEligibility().canUpgradeToCivic.value).toBe(false)
-  })
 })
 
 describe('canUpgradeToCivic — cross-store', () => {
@@ -311,11 +302,6 @@ describe('canDowngradeToPlus', () => {
     setupStripeCivicMember({ likerPlusProvider: 'revenuecat', likerPlusStore: 'app_store' })
     mockIsIOS.value = true
     mockIsIAPSupported.value = true
-    expect(usePlusEligibility().canDowngradeToPlus.value).toBe(false)
-  })
-
-  it('blocks a seat-granted member, who has no billing of their own', () => {
-    setupStripeCivicMember({ likerPlusProvider: 'shared' })
     expect(usePlusEligibility().canDowngradeToPlus.value).toBe(false)
   })
 

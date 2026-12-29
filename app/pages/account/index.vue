@@ -6,8 +6,6 @@
 
     <AccountPlusCard />
 
-    <AccountSharedMembersCard />
-
     <AccountRestorePurchasesCard />
 
     <AccountWalletCard />

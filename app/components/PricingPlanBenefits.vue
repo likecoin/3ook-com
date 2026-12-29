@@ -225,10 +225,6 @@
         <ul :class="featureListClass">
           <li>
             <UIcon name="i-material-symbols-check" />
-            <span v-text="$t('pricing_page_civic_benefit_gift')" />
-          </li>
-          <li>
-            <UIcon name="i-material-symbols-check" />
             <i18n-t
               keypath="pricing_page_civic_benefit_voices"
               tag="span"
