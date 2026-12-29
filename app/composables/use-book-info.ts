@@ -217,9 +217,13 @@ export default function (
       && !!getIsBookstorePendingReviewFromCache(queryCache, toValue(nftClassId))
   })
 
-  const { getIsRegionRestricted, getIsRegionUnsupported } = useBookRegionGate()
+  const { getIsRegionRestricted, getIsRegionConcealed, getIsRegionUnsupported } = useBookRegionGate()
   const isRegionRestricted = computed(() => {
     return getIsRegionRestricted(bookstoreInfo.value?.restrictedTerritories)
+  })
+
+  const isRegionConcealed = computed(() => {
+    return getIsRegionConcealed(bookstoreInfo.value?.restrictedTerritories)
   })
 
   // What the buy CTA gates on: compliance blocks plus the shipping allow-list.
@@ -476,6 +480,7 @@ export default function (
     hasBookstoreInfo,
     isWithheldPendingReview,
     isRegionRestricted,
+    isRegionConcealed,
     isRegionUnsupported,
     isApprovedForSale,
     isApprovedForIndexing,
