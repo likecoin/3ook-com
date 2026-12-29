@@ -46,15 +46,25 @@ export function withTTSChapterPauses(player: TTSAudioPlayer): TTSAudioPlayer {
       player.load({ ...options, segments: tracks, startIndex: currentTrack })
     },
     skipTo: index => skipToTrack(segmentToTrack[index] ?? index),
+    // Speech only: silence in the runway is nothing a dropout can be ridden out on.
+    getWarmRunway() {
+      const warmedThrough = Math.min(currentTrack + player.getWarmRunway(), trackToSegment.length - 1)
+      let runway = 0
+      for (let track = currentTrack + 1; track <= warmedThrough; track++) {
+        if (!isPauseTrack(track)) runway++
+      }
+      return runway
+    },
     on(event, handler) {
       if (event === 'trackChanged') {
         const onTrackChanged = handler as TTSAudioPlayerEvents['trackChanged']
         player.on('trackChanged', (track, meta) => {
           currentTrack = track
-          // The highlight waits for speech, except on a resync, which is the
-          // only word of where background playback got to.
-          if (isPauseTrack(track) && !meta?.isResync) return
-          onTrackChanged(trackToSegment[track] ?? track, meta)
+          const segment = trackToSegment[track] ?? track
+          if (!isPauseTrack(track)) return onTrackChanged(segment, meta)
+          // The highlight waits for speech. A resync still has to say where
+          // background playback got to: the segment before, the last one heard.
+          if (meta?.isResync) onTrackChanged(segment - 1, meta)
         })
       }
       else if (event === 'ended') {

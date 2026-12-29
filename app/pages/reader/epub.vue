@@ -2032,11 +2032,11 @@ async function extractTTSSegments(book: Book) {
       chapterTitles[section.index ?? 0] = chapterTitle
 
       // Only sections the TOC names: a long chapter can span several files.
-      const isChapterStart = getChapterTitleForSectionHref(section.href) !== undefined
+      const isChapterStart = navHrefBySpineHref.has(section.href)
 
       getTTSTextBlocks(chapter).forEach(({ element, text: concatText, textNodes }, elIndex) => {
         const isHeading = isTTSHeadingBlock({ element, text: concatText })
-        const hasPauseBefore = (elIndex === 0 && isChapterStart) || isHeading !== isPrevHeading
+        const hasPauseBefore = (elIndex === 0 && isChapterStart) || isHeading || isPrevHeading
         isPrevHeading = isHeading
         const elementCFI = section.cfiFromElement(element)
         const text = concatText.trim()

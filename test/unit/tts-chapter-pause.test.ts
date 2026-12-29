@@ -9,6 +9,7 @@ function setup(startIndex = 0) {
   const inner = {
     load: vi.fn(),
     skipTo: vi.fn(),
+    getWarmRunway: vi.fn(() => 0),
     on: (event: keyof TTSAudioPlayerEvents, handler: never) => { handlers[event] = handler },
   }
   const player = withTTSChapterPauses(inner as unknown as TTSAudioPlayer)
@@ -56,14 +57,24 @@ describe('withTTSChapterPauses', () => {
     expect(ended).toHaveBeenCalledOnce()
   })
 
-  it('reports segment indexes and hides the pause, except on a resync', () => {
+  it('reports segment indexes, and the segment before a pause on a resync', () => {
     const { handlers, trackChanged } = setup()
     handlers.trackChanged!(1)
     expect(trackChanged).not.toHaveBeenCalled()
     handlers.trackChanged!(1, { isResync: true })
-    expect(trackChanged).toHaveBeenLastCalledWith(1, { isResync: true })
+    expect(trackChanged).toHaveBeenLastCalledWith(0, { isResync: true })
     handlers.trackChanged!(3)
     expect(trackChanged).toHaveBeenLastCalledWith(2, undefined)
+  })
+
+  it('counts only speech in the warm runway', () => {
+    const { inner, handlers, player } = setup()
+    inner.getWarmRunway.mockReturnValue(2)
+    expect(player.getWarmRunway()).toBe(1)
+    handlers.trackChanged!(1)
+    expect(player.getWarmRunway()).toBe(2)
+    inner.getWarmRunway.mockReturnValue(9)
+    expect(player.getWarmRunway()).toBe(2)
   })
 
   it('skips a pause that fails to load', () => {
