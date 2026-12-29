@@ -28,6 +28,10 @@ export function useBookRegionGate() {
     return getIsBookRegionRestricted(restrictedTerritories, region.value)
   }
 
+  function getIsRegionConcealed(restrictedTerritories: string[] | undefined): boolean {
+    return getIsBookRegionConcealed(restrictedTerritories, region.value)
+  }
+
   // Merchandising/logistics gate, not compliance: merch lists the regions it ships
   // to. Denial outranks availability, so a territory on both lists stays blocked.
   function getIsRegionUnsupported(
@@ -40,7 +44,7 @@ export function useBookRegionGate() {
       || getIsRegionUnavailable(availableTerritories, region.value)
   }
 
-  return { getIsRegionRestricted, getIsRegionUnsupported }
+  return { getIsRegionRestricted, getIsRegionConcealed, getIsRegionUnsupported }
 }
 
 export function useRegionLabel() {

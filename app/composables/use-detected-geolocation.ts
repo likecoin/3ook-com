@@ -1,10 +1,6 @@
 function getDetectedCountryFromHeaders(): string | null {
-  if (import.meta.server) {
-    const headers = useRequestHeaders()
-    const country = headers['cf-ipcountry']?.toUpperCase()
-    return country || null
-  }
-  return null
+  const headers = useRequestHeaders()
+  return headers['cf-ipcountry']?.toUpperCase() || null
 }
 
 function getDetectedCountryFromBrowserLocale(): string {
@@ -33,6 +29,8 @@ export function useDetectedGeolocation() {
   const detectedCountry = computed(() => ipCountry.value || localeCountry.value)
 
   function initializeServerGeolocation() {
+    // The header never reaches the client, so running there would only erase the payload's value.
+    if (!import.meta.server) return
     ipCountry.value = getDetectedCountryFromHeaders()
   }
 
