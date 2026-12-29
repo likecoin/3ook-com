@@ -110,4 +110,15 @@ describe('useBookRegionGate', () => {
 
     expect(getIsRegionRestricted(['HK'])).toBe(false)
   })
+
+  it('conceals only a CN-restricted book from a CN reader', () => {
+    geo.ipCountry.value = 'CN'
+    const { getIsRegionConcealed } = useBookRegionGate()
+
+    expect(getIsRegionConcealed(['CN'])).toBe(true)
+    expect(getIsRegionConcealed(['HK'])).toBe(false)
+
+    geo.ipCountry.value = 'HK'
+    expect(getIsRegionConcealed(['HK', 'CN'])).toBe(false)
+  })
 })

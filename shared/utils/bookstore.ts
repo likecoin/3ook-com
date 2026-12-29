@@ -68,6 +68,20 @@ export function getIsBookRegionRestricted(
   return restrictedTerritories.some(territory => territory.toUpperCase() === region)
 }
 
+// Where a restricted book must look nonexistent (404), not merely unavailable.
+const CONCEALED_BOOK_REGIONS: readonly RegionCode[] = ['CN']
+
+export function getIsBookRegionConcealed(
+  restrictedTerritories: string[] | undefined,
+  region: RegionCode | undefined,
+): boolean {
+  return (
+    !!region
+    && CONCEALED_BOOK_REGIONS.includes(region)
+    && getIsBookRegionRestricted(restrictedTerritories, region)
+  )
+}
+
 // The inverse gate: a good sold in one market only lists the regions it may be
 // offered in, where restrictedTerritories lists the ones it may not. An absent or
 // empty list means everywhere, so books are unaffected. A region that has not
