@@ -4,6 +4,8 @@ declare interface TTSSegment {
   sectionIndex: number
   elementIndex?: number
   cfi?: string
+  // Starts a chapter or sits next to a heading, so playback pauses before it.
+  hasPauseBefore?: boolean
   audioSrc?: string
 }
 

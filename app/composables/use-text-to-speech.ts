@@ -136,8 +136,8 @@ export function useTextToSpeech(options: TTSOptions) {
 
   // Both players are created upfront (inert until load()); the proxy below
   // delegates to the correct one based on the reactive isNativeBridge flag.
-  const nativePlayer = useNativeAudioPlayer(isNativeBridge)
-  const webPlayer = useWebAudioPlayer()
+  const nativePlayer = withTTSChapterPauses(useNativeAudioPlayer(isNativeBridge))
+  const webPlayer = withTTSChapterPauses(useWebAudioPlayer())
   const activePlayer = () => isNativeBridge.value ? nativePlayer : webPlayer
   const player: TTSAudioPlayer = {
     load: options => activePlayer().load(options),
