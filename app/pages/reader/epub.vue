@@ -2006,6 +2006,7 @@ async function extractTTSSegments(book: Book) {
 
   const segments: TTSSegment[] = []
   const chapterTitles: Record<number, string> = {}
+  let isPrevHeading = false
 
   // Long enough to be unique within a paragraph in practice, short enough
   // that any whitespace-normalization mismatch from mergeParts stays inside
@@ -2030,7 +2031,13 @@ async function extractTTSSegments(book: Book) {
         : chapter.querySelector('h1, h2, h3')?.textContent?.trim() || ''
       chapterTitles[section.index ?? 0] = chapterTitle
 
+      // Only sections the TOC names: a long chapter can span several files.
+      const isChapterStart = navHrefBySpineHref.has(section.href)
+
       getTTSTextBlocks(chapter).forEach(({ element, text: concatText, textNodes }, elIndex) => {
+        const isHeading = isTTSHeadingBlock({ element, text: concatText })
+        const hasPauseBefore = (elIndex === 0 && isChapterStart) || isHeading || isPrevHeading
+        isPrevHeading = isHeading
         const elementCFI = section.cfiFromElement(element)
         const text = concatText.trim()
 
@@ -2098,6 +2105,7 @@ async function extractTTSSegments(book: Book) {
             cfi,
             sectionIndex: section.index ?? 0,
             elementIndex: elIndex,
+            hasPauseBefore: hasPauseBefore && segIndex === 0,
           })
         })
       })

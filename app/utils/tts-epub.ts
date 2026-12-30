@@ -41,6 +41,14 @@ function isFootnote(node: Element): boolean {
   return false
 }
 
+// Chapter numbers that books often set as plain paragraphs: 三, 第三章, 第12回.
+const CHAPTER_NUMBER_RE = /^(?:[〇零一二三四五六七八九十百]+|第\s*[〇零一二三四五六七八九十百千\d]+\s*[章回節节卷部篇])$/
+
+export function isTTSHeadingBlock({ element, text }: Pick<TTSTextBlock, 'element' | 'text'>): boolean {
+  // Lowercase selectors match XHTML's authored case, as in isFootnote.
+  return !!element.closest('h1, h2, h3') || CHAPTER_NUMBER_RE.test(text.trim())
+}
+
 export interface TTSTextBlock {
   // Nearest block ancestor of the text, for an element-level CFI fallback
   element: Element
