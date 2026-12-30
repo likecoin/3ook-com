@@ -1,4 +1,5 @@
 export interface ProductPricingSelectorItem {
+  index: number
   name?: string
   label?: string
   originalPrice: string

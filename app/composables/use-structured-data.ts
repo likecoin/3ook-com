@@ -265,8 +265,8 @@ export function useStructuredData(
   const { getPlusDiscountRate } = useSubscription()
   const { memberProgramTiers } = useMemberProgramStructuredData()
   function generateOGMetaTags({
-    selectedPricingItemIndex = 0,
-  }) {
+    priceIndex,
+  }: { priceIndex: number }) {
     const nftClassIdValue = toValue(nftClassId)
     const authorName = bookInfo.authorName.value
     const isbn = bookInfo.isbn.value
@@ -275,7 +275,7 @@ export function useStructuredData(
     const brand = bookInfo.brandName.value
 
     const pricingItems = bookInfo.pricingItems.value
-    const pricingItem = pricingItems[selectedPricingItemIndex]
+    const pricingItem = pricingItems.find(item => item.index === priceIndex)
     // The tags below describe an e-book (category, catalog id); merch has no schema here yet.
     if (!pricingItem || bookInfo.isHidden.value || !bookInfo.isApprovedForAds.value || bookInfo.isNonNFT.value) {
       return []
