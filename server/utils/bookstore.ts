@@ -13,6 +13,7 @@ export const BUILT_IN_LIST_PATHS: Record<BookstoreBuiltInListType, string> = {
   'bestselling': `${BOOKSTORE_API_BASE_PATH}/list/bestselling`,
 }
 
+const YEAR_LIST_PATH = `${BOOKSTORE_API_BASE_PATH}/list/year`
 const BOOK_CATEGORY_LIST_PATH = `${BOOKSTORE_API_BASE_PATH}/list/genre`
 
 export async function fetchBookstoreGenreCounts({ isLibrary = false }: { isLibrary?: boolean } = {}): Promise<Record<string, number>> {
@@ -63,17 +64,18 @@ interface NFTBookListResponse {
   nextKey?: number | null
 }
 
-interface NFTBookPopularListResponse {
+interface NFTBookStringCursorListResponse {
   list: NFTBookListingInfo[]
   // /list/popular resumes from the previous page's last class id: ranking ties
   // (most of the catalogue sits at zero reading time) can't be resumed from a value.
+  // /list/year prefixes that id with the publication date.
   nextKey?: string | null
 }
 
 export interface BookstoreListingFetchOptions {
   pageSize?: number
-  // Pagination cursor: numeric offset for /cms/list, timestamp key for /list*
-  // (categories included), class id for /list/popular.
+  // Pagination cursor: numeric offset for /cms/list, timestamp key for /list* (categories included),
+  // class id for /list/popular, `<datePublished>_<classId>` for /list/year.
   nextKey?: string
   // When true, restricts results to Plus-reading titles via the upstream `library` flag.
   isLibrary?: boolean
@@ -233,22 +235,22 @@ export function fetchBookCategoryPage(
 // Kept separate from fetchBookstoreBookListing rather than merged behind a flag: that
 // one coerces the cursor with `Number(key)`, which silently parses a class id as hex
 // (`Number('0x1a') === 26`). The dialects must not share a code path.
-export async function fetchBookstorePopularListing(
+async function fetchStringCursorListing(
   path: string,
   {
     pageSize = MAX_BOOKSTORE_PAGE_SIZE,
     nextKey: key,
     isLibrary = false,
-    filter,
-  }: BookstorePopularListingFetchOptions = {},
+  }: BookstoreListingFetchOptions,
+  params: Record<string, string | undefined>,
 ): Promise<FetchBookstoreCMSProductsResponseData> {
   const fetch = getLikeCoinAPIFetch()
-  const { list, nextKey } = await fetch<NFTBookPopularListResponse>(path, {
+  const { list, nextKey } = await fetch<NFTBookStringCursorListResponse>(path, {
     query: {
       limit: pageSize,
       key,
       library: isLibrary ? '1' : undefined,
-      filter,
+      ...params,
     },
   })
   return {
@@ -256,6 +258,25 @@ export async function fetchBookstorePopularListing(
     offset: nextKey || undefined,
     hasMore: !!nextKey,
   }
+}
+
+export function fetchBookstorePopularListing(
+  path: string,
+  { filter, ...opts }: BookstorePopularListingFetchOptions = {},
+): Promise<FetchBookstoreCMSProductsResponseData> {
+  return fetchStringCursorListing(path, opts, { filter })
+}
+
+export function fetchBookstoreYearListing(
+  year: string,
+  opts: BookstoreListingFetchOptions = {},
+): Promise<FetchBookstoreCMSProductsResponseData> {
+  return fetchStringCursorListing(YEAR_LIST_PATH, opts, { year })
+}
+
+// The upstream API rejects a cursor that is malformed or belongs to another year.
+export function checkIsYearListingCursor(cursor: string, year: string): boolean {
+  return cursor.startsWith(year) && /_[a-zA-Z0-9]+$/.test(cursor)
 }
 
 // Parse a `<name>=1` query flag, such as `library=1` or `category=1`.
