@@ -435,6 +435,7 @@ const {
   fileIndex,
   isUploadedBook,
   isPreviewMode,
+  isClassOwnerPreview,
   backRoute,
   bookInfo,
   bookCoverSrc,
@@ -445,10 +446,18 @@ const {
   replaceStaleNFTId,
 } = useReader()
 
-// A standalone preview has no on-chain class to borrow, same as an uploaded book.
+// A standalone preview has no on-chain class, same as an uploaded book,
+// and a publisher checking their own book must not count as its reader:
+// borrows and reading time feed the statistics and revenue share they receive.
+const isUntrackedRead = computed(() => (
+  isUploadedBook.value
+  || isStandaloneMode.value
+  || isClassOwnerPreview.value
+))
+
 const { isLibraryBook, libraryBookCheck } = usePlusReadingTracker({
   nftClassId,
-  isUploadedBook: computed(() => isUploadedBook.value || isStandaloneMode.value),
+  isUploadedBook: isUntrackedRead,
   isPlusReadingEnabled: bookInfo.isPlusReadingEnabled,
   hasFreeEdition: bookInfo.hasFreeEdition,
   nftId,
@@ -478,7 +487,7 @@ const { openPreviewEndModal, handlePreviewEndBoundary } = usePreviewEndModal({
 const { handleBookEndBoundary } = useBookEndModal({
   nftClassId,
   isLibraryBook,
-  isEnabled: !isPreviewMode.value && !isUploadedBook.value && !isStandaloneMode.value,
+  isEnabled: !isPreviewMode.value && !isUntrackedRead.value,
 })
 
 const { fetchCustomVoice } = useCustomVoice()
@@ -770,7 +779,7 @@ const { recordNavigation } = useReadingSession({
   chapterIndex: currentSectionIndex,
   isLibraryBook,
   isPreview: isPreviewMode,
-  isEnabled: !isUploadedBook.value && !isStandaloneMode.value,
+  isEnabled: !isUntrackedRead.value,
 })
 
 const percentage = ref(0)
@@ -1494,7 +1503,8 @@ async function loadEPub() {
   const buffer = isStandaloneMode.value
     ? await localEPUBFile.value?.arrayBuffer()
     : await loadFileAsBuffer(bookFileURLWithCORS.value, {
-      cacheKey: bookFileCacheKey.value,
+      // A replaced file keeps its index, so a stored copy would show the publisher the old one.
+      cacheKey: isClassOwnerPreview.value ? undefined : bookFileCacheKey.value,
       isCustomMessageEnabled: isCustomMessageEnabled.value,
     })
   if (!buffer) {
@@ -1532,8 +1542,9 @@ async function loadEPub() {
       // Break sections by 1000 chars for calculating percentage
       book.locations!.generate(1000).then(() => {
         try {
-          // Every local file would share one cache key.
-          if (window.localStorage && !isStandaloneMode.value) {
+          // Every local file would share one cache key,
+          // and locations are only read back for a stored file.
+          if (window.localStorage && !isStandaloneMode.value && !isClassOwnerPreview.value) {
             window.localStorage.setItem(locationCacheKey, book.locations!.save())
           }
         }

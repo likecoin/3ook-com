@@ -30,6 +30,7 @@ const { t: $t } = useI18n()
 const nftClassId = computed(() => getRouteQuery('nft_class_id'))
 const nftId = computed(() => getRouteQuery('nft_id'))
 const isStandaloneMode = useStandaloneReaderMode()
+const classOwnerPreviewNFTClassId = provideClassOwnerPreview()
 
 if (!nftClassId.value && !isStandaloneMode.value) {
   await navigateTo(localeRoute({ name: 'shelf', query: route.query }))
@@ -60,8 +61,22 @@ else {
   const queryCache = useQueryCache()
   const bookshelfStore = useBookshelfStore()
   const { notifyPlusReadingRemoved } = usePlusReadingRemovedNotice()
+  const { notifyReaderAccessDenied } = useReaderAccessDeniedNotice()
+  const { checkIsClassOwner } = useClassOwnership({
+    nftClassId,
+    listingOwnerWalletAddress: bookInfo.nftClassOwnerWalletAddress,
+  })
 
   const isPreviewRequested = getRouteQuery('preview') === '1'
+
+  // Routing away mid-hydration leaves a blank page, so load the document afresh then.
+  const nuxtApp = useNuxtApp()
+  async function leaveReader(route: Parameters<typeof navigateTo>[0]) {
+    if (!nuxtApp.isHydrating) return navigateTo(route)
+    await navigateTo(route, { external: true, replace: true })
+    // Never settles, or the book would start loading before the new document takes over.
+    return new Promise<never>(() => {})
+  }
 
   // Bouncing a rejected preview visitor to the shelf is a dead end — they own
   // no copy of the book — so send them back to the product page they came from.
@@ -132,18 +147,37 @@ else {
         query,
       }), { replace: true })
     }
+    // The publisher opens their own book without a copy, unless they are borrowing it already.
+    let isClassOwnerPreview = false
+    if (import.meta.client && !isOwner && !isPreviewRequested && await checkIsClassOwner()) {
+      // The shelf in hand can miss a borrow or a return made on another device.
+      if (canBorrow) await bookshelfStore.fetchPlusReadingBooks()
+      const isBorrowing = canBorrow
+        && (isPreLent || bookshelfStore.plusReadingBookIds.includes(normalizedNFTClassId))
+      isClassOwnerPreview = !isBorrowing
+    }
+    classOwnerPreviewNFTClassId.value = isClassOwnerPreview ? normalizedNFTClassId : ''
     const canPreview = isPreviewRequested && bookInfo.isPreviewEnabled.value
-    if (!isOwner && !canBorrow && !canPreview) {
+    const canOpen = isOwner || canBorrow || canPreview || isClassOwnerPreview
+    // The RPC endpoint may refuse the server, which then can't tell an owner from a stranger,
+    // so a signed-in reader is only turned away in the browser.
+    if (!canOpen && (import.meta.client || isPreviewRequested)) {
       // The shelf renders a removed book as locked and would bounce the reader
       // straight back here, so that reject goes to the product page instead.
       if (isRemovedFromLibrary) {
-        await navigateTo(bookInfo.getProductPageRoute({
+        await leaveReader(bookInfo.getProductPageRoute({
           ...notifyPlusReadingRemoved({ nftClassId: nftClassId.value, source: 'reader' }),
           query: route.query,
         }))
       }
+      else if (isPreviewRequested || isOffline) {
+        await leaveReader(rejectRoute.value)
+      }
       else {
-        await navigateTo(rejectRoute.value)
+        await leaveReader(localeRoute({
+          name: 'shelf',
+          query: { ...route.query, ...notifyReaderAccessDenied() },
+        }))
       }
     }
 

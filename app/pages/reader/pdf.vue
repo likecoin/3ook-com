@@ -73,6 +73,7 @@ const {
   nftId,
   isUploadedBook,
   isPreviewMode,
+  isClassOwnerPreview,
   backRoute,
   bookInfo,
   bookCoverSrc,
@@ -83,9 +84,13 @@ const {
   replaceStaleNFTId,
 } = useReader()
 
+// A publisher checking their own book must not count as its reader:
+// borrows and reading time feed the statistics and revenue share they receive.
+const isUntrackedRead = computed(() => isUploadedBook.value || isClassOwnerPreview.value)
+
 const { isLibraryBook, libraryBookCheck } = usePlusReadingTracker({
   nftClassId,
-  isUploadedBook,
+  isUploadedBook: isUntrackedRead,
   isPlusReadingEnabled: bookInfo.isPlusReadingEnabled,
   hasFreeEdition: bookInfo.hasFreeEdition,
   nftId,
@@ -114,7 +119,7 @@ const { handlePreviewEndBoundary } = usePreviewEndModal({
 const { handleBookEndBoundary } = useBookEndModal({
   nftClassId,
   isLibraryBook,
-  isEnabled: !isPreviewMode.value && !isUploadedBook.value,
+  isEnabled: !isPreviewMode.value && !isUntrackedRead.value,
 })
 
 const { fetchCustomVoice } = useCustomVoice()
@@ -143,7 +148,7 @@ const { recordNavigation } = useReadingSession({
   pageIndex: currentPageIndex,
   isLibraryBook,
   isPreview: isPreviewMode,
-  isEnabled: !isUploadedBook.value,
+  isEnabled: !isUntrackedRead.value,
 })
 
 const fileBuffer = ref<ArrayBuffer | null>(null)
@@ -223,7 +228,8 @@ onMounted(() => {
 
 async function loadPDF() {
   const buffer = await loadFileAsBuffer(bookFileURLWithCORS.value, {
-    cacheKey: bookFileCacheKey.value,
+    // A replaced file keeps its index, so a stored copy would show the publisher the old one.
+    cacheKey: isClassOwnerPreview.value ? undefined : bookFileCacheKey.value,
     isCustomMessageEnabled: isCustomMessageEnabled.value,
   })
   if (!buffer) {

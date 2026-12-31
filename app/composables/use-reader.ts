@@ -26,6 +26,8 @@ export default function (params: {
     !isUploadedBook.value && getRouteQuery('preview') === '1',
   )
 
+  const isClassOwnerPreview = useIsClassOwnerPreview(nftClassId)
+
   // A preview reader owns no copy, so the shelf can't show the book they were
   // reading: exit to the product page instead, where they can still buy it.
   const backRoute = computed(() => {
@@ -40,6 +42,8 @@ export default function (params: {
     if (isUploadedBook.value) return undefined
     // The preview file variant conflicts with nft_id server-side.
     if (isPreviewMode.value) return undefined
+    // The publisher holds no copy, so an nft_id in the route is someone else's.
+    if (isClassOwnerPreview.value) return undefined
     const id = getRouteQuery('nft_id')
     return id || ('firstUserOwnedNFTId' in bookInfo ? bookInfo.firstUserOwnedNFTId.value : undefined)
   })
@@ -108,6 +112,7 @@ export default function (params: {
     fileIndex,
     isUploadedBook,
     isPreviewMode,
+    isClassOwnerPreview,
     backRoute,
 
     bookInfo,
