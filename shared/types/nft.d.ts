@@ -18,6 +18,8 @@ declare interface NFTClassMetadata {
   external_link: string
   ['@type']: string
   author: BookEntity
+  // Everyone credited with a role, authors included; `author` stays their summary.
+  contributors?: { name: string, role: string, description?: string }[]
   nft_meta_collection_description: string
   nft_meta_collection_id: string
   publicationDate: string
