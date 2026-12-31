@@ -461,7 +461,7 @@
 import { formatUnits } from 'viem'
 import type { RouteLocationAsRelativeGeneric } from 'vue-router'
 import { DeleteUploadedBookModal } from '#components'
-import { getBookEntityName, getHasFreeEdition, getIsPlusReadingRemoved } from '~~/shared/utils/bookstore'
+import { getBookEntityName } from '~~/shared/utils/bookstore'
 
 import type { BookshelfItem } from '~/stores/bookshelf'
 import type { StakingItem } from '~/stores/staking'
@@ -497,24 +497,7 @@ const overlay = useOverlay()
 const deleteModal = overlay.create(DeleteUploadedBookModal)
 
 const isUploadedBookAccessible = computed(() => isLikerPlus.value && !isExpiredLikerPlus.value)
-// Active Plus reads any borrowed book; free-edition borrows stay readable without
-// it. A lapsed member's paid borrows render locked (resubscribe CTA), free ones don't.
-const isActivePlusReadingAccessible = computed(() => isLikerPlus.value && !isExpiredLikerPlus.value)
-// Both flags read the same listing, so they're derived together: one lookup per
-// item, and no way for a book to render accessible and removed at once.
-function getPlusReadingItemAccess(nftClassId: string) {
-  // A pre-lent grant stands on its own, independent of the library listing.
-  if (bookshelfStore.preLentNFTClassIds.includes(nftClassId)) {
-    return { isAccessible: true, isRemoved: false }
-  }
-  const info = getBookstoreInfoByNFTClassIdFromCache(queryCache, nftClassId)
-  // A book pulled from the library is gone for every borrower, Plus or not.
-  if (getIsPlusReadingRemoved(info)) return { isAccessible: false, isRemoved: true }
-  // Free books never lock behind a resubscribe CTA; the reader gate backstops.
-  const isAccessible = isActivePlusReadingAccessible.value
-    || (!!info?.isPlusReadingEnabled && getHasFreeEdition(info?.prices))
-  return { isAccessible, isRemoved: false }
-}
+const { getPlusReadingItemAccess } = usePlusReadingItemAccess()
 const canUploadBook = computed(() => isMyBookshelf.value && isUploadedBookFeatureEnabled.value && isUploadedBookAccessible.value && !isApp.value)
 const isUploadedBookVisible = computed(() => isMyBookshelf.value && isUploadedBookFeatureEnabled.value && hasUploadedBooks.value)
 
@@ -637,7 +620,7 @@ const activeTab = computed<ShelfTab>({
 // rises to the top instead of sinking into the never-opened tail.
 const readingItems = computed(() => {
   const ownedReading = bookshelfItemsAll.value
-    .filter(item => !isMyBookshelf.value || (item.archivedAt == null && item.completedAt == null && item.didNotFinishAt == null))
+    .filter(item => !isMyBookshelf.value || getIsInReadingState(item))
   return [...ownedReading, ...plusReadingItemsAll.value]
     .sort((a, b) => {
       if (b.lastOpenedTime !== a.lastOpenedTime) return b.lastOpenedTime - a.lastOpenedTime
@@ -1080,15 +1063,6 @@ watch(isMyBookshelf, async (isMine, wasMine) => {
   }
 })
 
-function getShelfItemType(nftClassId?: string) {
-  if (!nftClassId) return undefined
-  const normalizedNFTClassId = nftClassId.toLowerCase()
-  if (bookshelfStore.nftClassIds.includes(normalizedNFTClassId)) return 'owned'
-  if (bookshelfStore.plusReadingBookIds.includes(normalizedNFTClassId)) return 'borrowed'
-  if (bookshelfStore.preLentNFTClassIds.includes(normalizedNFTClassId)) return 'pre_lent'
-  return undefined
-}
-
 // Pre-lent books are granted server-side and never claimed, so nothing recorded
 // that a free book was on offer. Anchored on the tab header, not the grid: the
 // case worth catching is a grid that renders nothing at all.
@@ -1134,7 +1108,7 @@ function handleBookshelfItemOpen({
   useLogEvent('shelf_open_book', {
     content_type: type,
     nft_class_id: nftClassId,
-    shelf_item_type: getShelfItemType(nftClassId),
+    shelf_item_type: bookshelfStore.getShelfItemType(nftClassId),
     ...(isTTS && { tts: '1' }),
   })
 }
@@ -1183,7 +1157,7 @@ async function handleMarkBookAsFinished(nftClassId: string) {
   // Suggest what to read next, seeded by the finished book; an empty result
   // (guest, error, no candidates) simply skips the modal. Finishing a borrowed
   // book suggests library picks, so the next read stays included in Plus.
-  const shelfItemType = getShelfItemType(nftClassId)
+  const shelfItemType = bookshelfStore.getShelfItemType(nftClassId)
   const recommendations = await fetchBookRecommendations({
     seed: nftClassId,
     limit: 6,
