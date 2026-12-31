@@ -26,7 +26,7 @@
     <template #body>
       <div
         class="w-full p-3 rounded-lg text-sm line-clamp-3"
-        :style="{ backgroundColor: selectedColorRgba }"
+        :style="{ backgroundColor: selectedColorRGBA }"
         v-text="text"
       />
 
@@ -112,7 +112,7 @@ const open = defineModel<boolean>('open')
 const selectedColor = ref<AnnotationColor>(props.initialColor)
 const note = ref(props.annotation?.note || '')
 
-const selectedColorRgba = computed(() => {
+const selectedColorRGBA = computed(() => {
   return ANNOTATION_COLORS_MAP[selectedColor.value]
 })
 

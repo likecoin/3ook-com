@@ -18,7 +18,7 @@ export function useBookDownload() {
     mp4: 'video/mp4',
   }
 
-  const getMimeType = (ext: string): string =>
+  const getMIMEType = (ext: string): string =>
     mimeTypeMap[ext.toLowerCase()] || 'application/octet-stream'
 
   const downloadBookFile = async ({
@@ -58,7 +58,7 @@ export function useBookDownload() {
         })
       }
 
-      const blob = new Blob([buffer], { type: getMimeType(type) })
+      const blob = new Blob([buffer], { type: getMIMEType(type) })
       await saveAs(blob, filename)
 
       toast.add({
@@ -76,5 +76,5 @@ export function useBookDownload() {
     }
   }
 
-  return { getMimeType, downloadBookFile }
+  return { getMIMEType, downloadBookFile }
 }

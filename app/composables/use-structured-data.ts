@@ -356,21 +356,21 @@ export function useStructuredData(
     }
 
     const promotionalImages = bookInfo.promotionalImages.value || []
-    for (const imageUrl of promotionalImages) {
-      if (imageUrl) {
+    for (const imageURL of promotionalImages) {
+      if (imageURL) {
         meta.push({
           property: 'og:image',
-          content: imageUrl,
+          content: imageURL,
         })
       }
     }
 
     const promotionalVideos = bookInfo.promotionalVideos.value || []
-    for (const videoUrl of promotionalVideos) {
-      if (videoUrl) {
+    for (const videoURL of promotionalVideos) {
+      if (videoURL) {
         meta.push({
           property: 'og:video',
-          content: videoUrl,
+          content: videoURL,
         })
       }
     }
@@ -444,7 +444,7 @@ export function useStructuredData(
               'name': name,
               'contentUrl': url,
               ...(youtubeId && { embedUrl: `https://www.youtube.com/embed/${youtubeId}` }),
-              'thumbnailUrl': youtubeId ? getYouTubeThumbnailUrl(youtubeId) : coverImage,
+              'thumbnailUrl': youtubeId ? getYouTubeThumbnailURL(youtubeId) : coverImage,
               'uploadDate': datePublished,
             }
           }),
@@ -516,7 +516,7 @@ export function useStructuredData(
             'name': name,
             'contentUrl': url,
             ...(youtubeId && { embedUrl: `https://www.youtube.com/embed/${youtubeId}` }),
-            'thumbnailUrl': youtubeId ? getYouTubeThumbnailUrl(youtubeId) : coverImage,
+            'thumbnailUrl': youtubeId ? getYouTubeThumbnailURL(youtubeId) : coverImage,
             'uploadDate': datePublished,
           }
         }),

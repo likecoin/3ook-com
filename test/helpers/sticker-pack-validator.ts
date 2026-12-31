@@ -126,7 +126,7 @@ function parseWebP(b: Uint8Array): WebPInfo | undefined {
   return { ...image, animated: false, frameDurations: [] }
 }
 
-function isPng96(b: Uint8Array) {
+function isPNG96(b: Uint8Array) {
   if (b.length < 24 || !PNG_SIGNATURE.every((value, i) => b[i] === value) || ascii(b, 12, 4) !== 'IHDR') return false
   const view = new DataView(b.buffer, b.byteOffset, b.byteLength)
   if (view.getUint32(16) !== TRAY_SIZE || view.getUint32(20) !== TRAY_SIZE) return false
@@ -190,7 +190,7 @@ function validateSticker(name: string, animated: boolean, readFile: ReadFile): s
 function validateTray(name: string, readFile: ReadFile): string[] {
   if (!isFileName(name, TRAY_FILE_NAME_PATTERN)) return [`${name}: invalid file name`]
   const bytes = tryRead(name, readFile)
-  if (!bytes || !isPng96(bytes)) return [`${name}: expected ${TRAY_SIZE}x${TRAY_SIZE} PNG`]
+  if (!bytes || !isPNG96(bytes)) return [`${name}: expected ${TRAY_SIZE}x${TRAY_SIZE} PNG`]
   return bytes.length > MAX_TRAY_BYTES ? [`${name}: over 50 KB`] : []
 }
 

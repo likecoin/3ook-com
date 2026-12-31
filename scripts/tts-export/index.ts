@@ -87,7 +87,7 @@ function getSourceName(source: string): string {
   return basename(withoutQuery).replace(/\.epub$/i, '')
 }
 
-async function fetchEpub(source: string): Promise<Buffer> {
+async function fetchEPUB(source: string): Promise<Buffer> {
   if (/^https?:\/\//.test(source)) {
     const response = await fetch(source)
     if (!response.ok) throw new Error(`Failed to fetch EPUB: ${response.status}`)
@@ -204,7 +204,7 @@ export async function main(argv: string[]) {
   await mkdir(outDir, { recursive: true })
 
   console.log(`[export] Reading ${values.epub}`)
-  const { segments: allSegments, chapterTitles } = await extractTTSSegments(await fetchEpub(values.epub))
+  const { segments: allSegments, chapterTitles } = await extractTTSSegments(await fetchEPUB(values.epub))
 
   const range = parseChapterRange(values.chapters)
   let selected = range

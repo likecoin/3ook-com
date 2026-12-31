@@ -3,7 +3,7 @@ import type { Firestore } from 'firebase-admin/firestore'
 
 let db: Firestore | undefined
 
-export function getFirestoreDb(): Firestore {
+export function getFirestoreDB(): Firestore {
   if (!db) {
     const firebaseApp = getFirebaseApp()
     db = getFirestore(firebaseApp)
@@ -12,6 +12,6 @@ export function getFirestoreDb(): Firestore {
 }
 
 export function getUserCollection() {
-  const firestore = getFirestoreDb()
+  const firestore = getFirestoreDB()
   return firestore.collection('book-users')
 }

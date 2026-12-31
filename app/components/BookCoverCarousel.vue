@@ -47,7 +47,7 @@
 
           <BookCoverCarouselVideoThumbnail
             v-else-if="item.type === 'youtube' && item.videoId"
-            :src="getYouTubeThumbnailUrl(item.videoId)"
+            :src="getYouTubeThumbnailURL(item.videoId)"
             :alt="props.alt"
           />
 
@@ -225,21 +225,21 @@ const carouselItems = computed<CarouselItem[]>(() => {
     })
   }
 
-  for (const imageUrl of props.promotionalImages) {
-    if (imageUrl) {
+  for (const imageURL of props.promotionalImages) {
+    if (imageURL) {
       items.push({
         type: 'image',
-        src: getResizedImageURL(imageUrl, { size: IMAGE_THUMBNAIL_SIZE }),
-        fullSrc: getResizedImageURL(imageUrl, { size: IMAGE_FULL_SIZE }),
+        src: getResizedImageURL(imageURL, { size: IMAGE_THUMBNAIL_SIZE }),
+        fullSrc: getResizedImageURL(imageURL, { size: IMAGE_FULL_SIZE }),
       })
     }
   }
 
-  for (const videoUrl of props.promotionalVideos) {
-    if (!videoUrl) continue
+  for (const videoURL of props.promotionalVideos) {
+    if (!videoURL) continue
 
-    if (isYouTubeUrl(videoUrl)) {
-      const videoId = extractYouTubeVideoId(videoUrl)
+    if (isYouTubeURL(videoURL)) {
+      const videoId = extractYouTubeVideoId(videoURL)
       if (videoId) {
         items.push({
           type: 'youtube',
@@ -250,7 +250,7 @@ const carouselItems = computed<CarouselItem[]>(() => {
     else {
       items.push({
         type: 'video',
-        src: videoUrl,
+        src: videoURL,
       })
     }
   }

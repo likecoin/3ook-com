@@ -13,10 +13,10 @@ export function extractYouTubeVideoId(url: string): string | null {
   return null
 }
 
-export function isYouTubeUrl(url: string): boolean {
+export function isYouTubeURL(url: string): boolean {
   return url.includes('youtube.com') || url.includes('youtu.be')
 }
 
-export function getYouTubeThumbnailUrl(videoId: string, quality: 'default' | 'hqdefault' | 'mqdefault' | 'sddefault' | 'maxresdefault' = 'hqdefault'): string {
+export function getYouTubeThumbnailURL(videoId: string, quality: 'default' | 'hqdefault' | 'mqdefault' | 'sddefault' | 'maxresdefault' = 'hqdefault'): string {
   return `https://i.ytimg.com/vi/${videoId}/${quality}.jpg`
 }

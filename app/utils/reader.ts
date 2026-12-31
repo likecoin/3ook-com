@@ -278,11 +278,11 @@ export function getBookProgressKeyPrefix({
   nftClassId: string
   cacheKeyPrefix: string
 }): string {
-  const normalizedNftClassId = nftClassId.toLowerCase()
+  const normalizedNFTClassId = nftClassId.toLowerCase()
   return [
     cacheKeyPrefix,
     READER_CACHE_KEY,
-    normalizedNftClassId,
+    normalizedNFTClassId,
   ].join('-')
 }
 

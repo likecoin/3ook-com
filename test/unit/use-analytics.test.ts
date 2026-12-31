@@ -134,7 +134,7 @@ describe('getAnalyticsParameters acquisition channel', () => {
   })
 
   it('rejects an install referrer our own download links tagged', () => {
-    // useAppDownloadUrls falls back to `3ookcom`/`app_download` when the visitor
+    // useAppDownloadURLs falls back to `3ookcom`/`app_download` when the visitor
     // carried no campaign, so the store hands back an internal surface.
     setInstallAttribution({
       utm_source: '3ookcom',

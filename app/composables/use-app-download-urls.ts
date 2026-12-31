@@ -19,7 +19,7 @@ export type AppDownloadStore = 'app_store' | 'google_play'
 const STATIC_SOURCE = '3ookcom'
 const STATIC_MEDIUM = 'app_download'
 
-export function useAppDownloadUrls(placement: AppDownloadPlacement) {
+export function useAppDownloadURLs(placement: AppDownloadPlacement) {
   const { lastTouch: attribution } = usePostHogAttribution()
   const getRouteQuery = useRouteQuery()
 
@@ -40,7 +40,7 @@ export function useAppDownloadUrls(placement: AppDownloadPlacement) {
 
   // Play wants the whole UTM string as one URL-encoded `referrer` value.
   const referrer = encodeURIComponent(new URLSearchParams(params).toString())
-  const googlePlayUrl = `${GOOGLE_PLAY_URL}&referrer=${referrer}`
+  const googlePlayURL = `${GOOGLE_PLAY_URL}&referrer=${referrer}`
 
   // Apple `ct` is free campaign text, <=40 chars, kept equal to utm_campaign
   // so App Store Connect and PostHog report the same campaign name;
@@ -48,9 +48,9 @@ export function useAppDownloadUrls(placement: AppDownloadPlacement) {
   // `mt=8` marks it an app link.
   const ct = utmCampaign.replace(/[^\w-]/g, '_').slice(0, 40)
   const appStoreParams = new URLSearchParams({ pt: APP_STORE_PROVIDER_TOKEN, ct, mt: '8' })
-  const appStoreUrl = `${APP_STORE_URL}?${appStoreParams.toString()}`
+  const appStoreURL = `${APP_STORE_URL}?${appStoreParams.toString()}`
 
   // `params` is also reported on app_download_click,
   // so clicks and installs can be matched on the same values.
-  return { appStoreUrl, googlePlayUrl, params }
+  return { appStoreURL, googlePlayURL, params }
 }

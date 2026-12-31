@@ -10,7 +10,7 @@ import {
   CustomVoiceFieldsSchema,
 } from '~~/server/schemas/custom-voice'
 
-function getExtFromMime(mime: string): string {
+function getExtFromMIME(mime: string): string {
   const map: Record<string, string> = {
     'audio/mpeg': 'mp3',
     'audio/mp3': 'mp3',
@@ -133,13 +133,13 @@ export default defineEventHandler(async (event): Promise<CustomVoiceData> => {
     })
   })
 
-  const audioExt = getExtFromMime(audioPart!.type!)
+  const audioExt = getExtFromMIME(audioPart!.type!)
   const audioBlob = new File([audioPart!.data], `voice.${audioExt}`, { type: AUDIO_EXT_MIME[audioExt] || audioPart!.type })
   const audioUploadPromise = client.uploadFile(audioBlob, 'voice_clone')
 
   let promptUploadPromise: Promise<FileUploadResult | undefined> = Promise.resolve(undefined)
   if (promptAudioPart?.data && promptAudioPart.type) {
-    const promptExt = getExtFromMime(promptAudioPart.type)
+    const promptExt = getExtFromMIME(promptAudioPart.type)
     const promptBlob = new File([promptAudioPart.data], `prompt.${promptExt}`, { type: AUDIO_EXT_MIME[promptExt] || promptAudioPart.type })
     promptUploadPromise = client.uploadFile(promptBlob, 'prompt_audio')
   }
@@ -188,7 +188,7 @@ export default defineEventHandler(async (event): Promise<CustomVoiceData> => {
     await oldPromptDeleted
     if (!voiceBucket || !promptAudioPart?.data || !promptAudioPart.type) return
     try {
-      const promptStorageExt = getExtFromMime(promptAudioPart.type)
+      const promptStorageExt = getExtFromMIME(promptAudioPart.type)
       const promptPath = getCustomVoicePromptAudioPath(wallet, promptStorageExt)
       await voiceBucket.file(promptPath).save(promptAudioPart.data, {
         metadata: { contentType: promptAudioPart.type },
@@ -203,7 +203,7 @@ export default defineEventHandler(async (event): Promise<CustomVoiceData> => {
     await oldAvatarDeleted
     if (!voiceBucket || !avatarPart?.data || !avatarPart.type) return {}
     try {
-      const avatarExt = getExtFromMime(avatarPart.type)
+      const avatarExt = getExtFromMIME(avatarPart.type)
       const avatarPath = getCustomVoiceAvatarPath(wallet, avatarExt)
       const downloadToken = generateFirebaseDownloadToken()
       await voiceBucket.file(avatarPath).save(avatarPart.data, {

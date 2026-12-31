@@ -8,9 +8,9 @@ export const UPLOADED_BOOK_MAX_FILE_SIZE = 100 * 1024 * 1024 // 100 MB
 export const UPLOADED_BOOK_MAX_COUNT = 20
 export const UPLOADED_BOOK_ALLOWED_TYPES = ['application/epub+zip', 'application/pdf']
 
-export type UploadedBookMimeType = 'application/epub+zip' | 'application/pdf'
+export type UploadedBookMIMEType = 'application/epub+zip' | 'application/pdf'
 
-export const UPLOADED_BOOK_CONTENT_TYPE_TO_MIME: Record<'epub' | 'pdf', UploadedBookMimeType> = {
+export const UPLOADED_BOOK_CONTENT_TYPE_TO_MIME: Record<'epub' | 'pdf', UploadedBookMIMEType> = {
   epub: 'application/epub+zip',
   pdf: 'application/pdf',
 }

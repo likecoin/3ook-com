@@ -139,7 +139,7 @@ describe('validateStickerPack', () => {
 
   it('rejects an animated frame under 8 ms', () => {
     const bytes = new Uint8Array(animatedFixture)
-    const anmf = indexOfAscii(bytes, 'ANMF')
+    const anmf = indexOfASCII(bytes, 'ANMF')
     // ANMF payload starts 8 bytes after the tag; duration is at payload offset 12.
     bytes[anmf + 8 + 12] = 4
     bytes[anmf + 8 + 13] = 0
@@ -149,13 +149,13 @@ describe('validateStickerPack', () => {
 
   it('rejects an animated sticker over 10 seconds in total', () => {
     const bytes = new Uint8Array(animatedFixture)
-    let at = indexOfAscii(bytes, 'ANMF')
+    let at = indexOfASCII(bytes, 'ANMF')
     // 6000 ms per frame, two frames, 12 s total.
     while (at !== -1) {
       const d = at + 8 + 12
       bytes[d] = 6000 & 0xFF
       bytes[d + 1] = 6000 >> 8
-      at = indexOfAscii(bytes, 'ANMF', at + 1)
+      at = indexOfASCII(bytes, 'ANMF', at + 1)
     }
     expect(withAnimated(bytes)).toContain('01.webp: longer than 10s')
   })
@@ -291,7 +291,7 @@ describe('validateStickerPack against app parser', () => {
       expect(withAnimated(buildWebP(vp8x, anim, frame, emptyFrame))).toContain('01.webp: not a WebP file')
     }
     const overrun = Buffer.from(frame)
-    overrun.writeUInt32LE(overrun.length, indexOfAscii(overrun, 'VP8 ') + 4)
+    overrun.writeUInt32LE(overrun.length, indexOfASCII(overrun, 'VP8 ') + 4)
     expect(withAnimated(buildWebP(vp8x, anim, overrun))).toContain('01.webp: not a WebP file')
   })
 
@@ -347,7 +347,7 @@ describe('validateStickerPack against app parser', () => {
     ['height', 9],
   ])('rejects frames whose declared %s differs from the image', (_, offset) => {
     const bytes = Buffer.from(animatedFixture)
-    bytes.writeUIntLE(255, indexOfAscii(bytes, 'ANMF') + 8 + offset, 3)
+    bytes.writeUIntLE(255, indexOfASCII(bytes, 'ANMF') + 8 + offset, 3)
     expect(withAnimated(bytes)).toContain('01.webp: not a WebP file')
   })
 
@@ -356,7 +356,7 @@ describe('validateStickerPack against app parser', () => {
     ['y', 3],
   ])('requires frames to fit the canvas in %s', (_, offset) => {
     const bytes = Buffer.from(animatedFixture)
-    const frame = indexOfAscii(bytes, 'ANMF') + 8
+    const frame = indexOfASCII(bytes, 'ANMF') + 8
     bytes.writeUIntLE(255, frame + 6, 3)
     bytes.writeUIntLE(255, frame + 9, 3)
     setEncodedSize(bytes, 256, 256)
@@ -373,7 +373,7 @@ describe('validateStickerPack against app parser', () => {
     expect(withTray(tray.subarray(0, tray.length - 12))).toEqual(error)
     expect(withTray(tray.subarray(0, tray.length - 1))).toEqual(error)
 
-    const idat = indexOfAscii(tray, 'IDAT') - 4
+    const idat = indexOfASCII(tray, 'IDAT') - 4
     const beforeIDAT = tray.subarray(0, idat)
     const iend = tray.subarray(tray.length - 12)
     expect(withTray(Buffer.concat([beforeIDAT, iend]))).toEqual(error)
@@ -477,24 +477,24 @@ function setRIFFSize(bytes: Buffer) {
 }
 
 function setCanvasSize(bytes: Buffer, width: number, height: number) {
-  const canvas = indexOfAscii(bytes, 'VP8X') + 8 + 4
+  const canvas = indexOfASCII(bytes, 'VP8X') + 8 + 4
   bytes.writeUIntLE(width - 1, canvas, 3)
   bytes.writeUIntLE(height - 1, canvas + 3, 3)
 }
 
 function setEncodedSize(bytes: Buffer, width: number, height: number) {
-  const size = indexOfAscii(bytes, 'VP8 ') + 8 + 6
+  const size = indexOfASCII(bytes, 'VP8 ') + 8 + 6
   bytes.writeUInt16LE(width, size)
   bytes.writeUInt16LE(height, size + 2)
 }
 
 function getTopLevelChunk(bytes: Buffer, tag: string) {
-  const at = indexOfAscii(bytes, tag)
+  const at = indexOfASCII(bytes, tag)
   const size = bytes.readUInt32LE(at + 4)
   return Buffer.from(bytes.subarray(at, at + 8 + size + (size & 1)))
 }
 
-function indexOfAscii(bytes: Uint8Array, tag: string, from = 0) {
+function indexOfASCII(bytes: Uint8Array, tag: string, from = 0) {
   const codes = [...tag].map(c => c.charCodeAt(0))
   for (let i = from; i <= bytes.length - codes.length; i++) {
     if (codes.every((c, j) => bytes[i + j] === c)) return i

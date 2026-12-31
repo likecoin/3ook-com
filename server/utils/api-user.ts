@@ -98,7 +98,7 @@ export async function updateUserTTSCharacterUsage(
   const today = getTTSTrialDate()
   // Transaction (not a blind merge) because the daily counter must reset when
   // the stored date rolls over, which FieldValue.increment alone cannot express.
-  await getFirestoreDb().runTransaction(async (transaction) => {
+  await getFirestoreDB().runTransaction(async (transaction) => {
     const doc = await transaction.get(userDocRef)
     const isSameDay = doc.data()?.ttsTrialUsageDate === today
     transaction.set(userDocRef, {
@@ -267,7 +267,7 @@ export async function markPlusReadingBook(
     .get()
   if (overflow.empty) return
 
-  const batch = getFirestoreDb().batch()
+  const batch = getFirestoreDB().batch()
   overflow.forEach((doc) => {
     batch.set(doc.ref, { plusBorrowedAt: FieldValue.delete() }, { merge: true })
   })
@@ -410,7 +410,7 @@ export async function incrementBookReadingTime(
     }
   }
 
-  const batch = getFirestoreDb().batch()
+  const batch = getFirestoreDB().batch()
 
   batch.set(userDocRef, {
     totalReadingTimeMs: FieldValue.increment(activeReadingTimeMs),
@@ -438,7 +438,7 @@ export async function updateReadingStreak(
 ): Promise<void> {
   const userDocRef = getUserCollection().doc(userWallet)
 
-  await getFirestoreDb().runTransaction(async (transaction) => {
+  await getFirestoreDB().runTransaction(async (transaction) => {
     const doc = await transaction.get(userDocRef)
     const data = doc.data()
     const streak = data?.readingStreak || { currentDays: 0, longestDays: 0, lastActiveDate: '' }
@@ -481,7 +481,7 @@ export async function markBookCompleted(
     .doc(nftClassId.toLowerCase())
   const userDocRef = getUserCollection().doc(userWallet)
 
-  const isNewCompletion = await getFirestoreDb().runTransaction(async (transaction) => {
+  const isNewCompletion = await getFirestoreDB().runTransaction(async (transaction) => {
     const doc = await transaction.get(bookDocRef)
     if (doc.data()?.completedAt) return false
     transaction.set(bookDocRef, {

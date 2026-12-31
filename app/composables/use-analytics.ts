@@ -109,14 +109,14 @@ export function useAnalytics() {
     utmMedium?: string
     entry?: AnalyticsEntry
   } = {}) {
-    let resolvedUtmSource = getRouteQuery('utm_source')
-    let resolvedUtmMedium = getRouteQuery('utm_medium')
+    let resolvedUTMSource = getRouteQuery('utm_source')
+    let resolvedUTMMedium = getRouteQuery('utm_medium')
     if (getRouteQuery('srsltid')) {
-      if (!resolvedUtmSource) {
-        resolvedUtmSource = 'google'
+      if (!resolvedUTMSource) {
+        resolvedUTMSource = 'google'
       }
-      if (!resolvedUtmMedium) {
-        resolvedUtmMedium = 'organic'
+      if (!resolvedUTMMedium) {
+        resolvedUTMMedium = 'organic'
       }
     }
 
@@ -152,20 +152,20 @@ export function useAnalytics() {
     // another book's tags, and mixing the two would pair that book's surface with this one.
     const hasEntry = !!(entry?.utmSource || entry?.utmMedium || entry?.utmContent)
     const getLinkTag = (key: string) => (hasEntry ? '' : getRouteQuery(key))
-    const utmMediumResolved = withInstall(resolvedUtmMedium, 'utm_medium') || entry?.utmMedium || getLinkTag('ll_medium') || utmMedium
-    const utmSourceResolved = withInstall(resolvedUtmSource, 'utm_source') || entry?.utmSource || getLinkTag('ll_source') || utmSource
+    const utmMediumResolved = withInstall(resolvedUTMMedium, 'utm_medium') || entry?.utmMedium || getLinkTag('ll_medium') || utmMedium
+    const utmSourceResolved = withInstall(resolvedUTMSource, 'utm_source') || entry?.utmSource || getLinkTag('ll_source') || utmSource
     const utmContent = withInstall(getRouteQuery('utm_content'), 'utm_content') || entry?.utmContent || getLinkTag('ll_content')
     const utmTerm = withInstall(getRouteQuery('utm_term'), 'utm_term')
     const gadClickId = withInstall(getRouteQuery('gclid'), 'gclid', true)
     const gadSource = withInstall(getRouteQuery('gad_source'), 'gad_source', true)
     const fbClickId = withInstall(getRouteQuery('fbclid'), 'fbclid', true)
 
-    // `resolvedUtmSource`, not `utmSourceResolved` above: an internal `ll_source`
+    // `resolvedUTMSource`, not `utmSourceResolved` above: an internal `ll_source`
     // must never name the acquisition channel, and `srsltid` has already resolved
     // to a real one here.
     const { mediaSource, campaign } = getAcquisitionChannel({
       install,
-      liveSource: resolvedUtmSource,
+      liveSource: resolvedUTMSource,
       liveCampaign,
       initialSource: initialUTMSource.value,
       initialCampaign: initialUTMCampaign.value,

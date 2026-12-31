@@ -204,7 +204,7 @@
           >
 
           <div
-            v-if="mainAudio.previewUrl.value"
+            v-if="mainAudio.previewURL.value"
             class="flex items-center gap-2 rounded-lg bg-(--ui-bg-muted) p-3"
           >
             <UButton
@@ -231,7 +231,7 @@
             />
           </div>
           <p
-            v-if="mainAudio.previewUrl.value && !isAudioDurationValid"
+            v-if="mainAudio.previewURL.value && !isAudioDurationValid"
             class="text-xs text-red-500"
             v-text="$t('tts_custom_voice_error_audio_duration')"
           />
@@ -302,7 +302,7 @@
           >
 
           <div
-            v-if="promptAudio.previewUrl.value"
+            v-if="promptAudio.previewURL.value"
             class="flex items-center gap-2 rounded-lg bg-(--ui-bg-muted) p-3"
           >
             <UButton
@@ -329,7 +329,7 @@
             />
           </div>
           <p
-            v-if="promptAudio.previewUrl.value && !isPromptAudioDurationValid"
+            v-if="promptAudio.previewURL.value && !isPromptAudioDurationValid"
             class="text-xs text-red-500"
             v-text="$t('tts_custom_voice_error_prompt_audio_duration')"
           />
@@ -438,13 +438,13 @@ const previewCacheBuster = ref(Date.now())
 const showPreview = computed(() => uploadSuccess.value || (!!props.existingVoice && !showUploadForm.value))
 const previewVoiceNameInput = ref(props.existingVoice?.voiceName || '')
 const { getResizedImageURL } = useImageResize()
-const previewAvatarUrl = computed(() => {
+const previewAvatarURL = computed(() => {
   if (avatarPreview.value) return avatarPreview.value
   const raw = props.existingVoice?.avatarUrl
   return raw ? getResizedImageURL(raw, { size: 128 }) : null
 })
 
-const previewAvatarSrc = computed(() => previewAvatarUrl.value || customDefaultAvatar)
+const previewAvatarSrc = computed(() => previewAvatarURL.value || customDefaultAvatar)
 
 const hasMicrophone = ref(false)
 
@@ -461,7 +461,7 @@ const promptAudio = useAudioRecorder({ maxFileSize: 2 * 1024 * 1024, fileTooLarg
 const isAnyRecording = computed(() => mainAudio.isRecording.value || promptAudio.isRecording.value)
 const hasAnyRecordingFile = computed(() => !!mainAudio.file.value || !!promptAudio.file.value)
 
-function createPreviewPlayer(getUrl: () => string | null) {
+function createPreviewPlayer(getURL: () => string | null) {
   const el = ref<HTMLAudioElement | null>(null)
   const isPlaying = ref(false)
 
@@ -480,7 +480,7 @@ function createPreviewPlayer(getUrl: () => string | null) {
       stop()
       return
     }
-    const url = getUrl()
+    const url = getURL()
     if (!url) return
 
     stop()
@@ -501,8 +501,8 @@ function createPreviewPlayer(getUrl: () => string | null) {
   return { isPlaying, toggle, stop }
 }
 
-const mainPreview = createPreviewPlayer(() => mainAudio.previewUrl.value)
-const promptPreview = createPreviewPlayer(() => promptAudio.previewUrl.value)
+const mainPreview = createPreviewPlayer(() => mainAudio.previewURL.value)
+const promptPreview = createPreviewPlayer(() => promptAudio.previewURL.value)
 
 const MIN_AUDIO_DURATION = 10
 const MAX_AUDIO_DURATION = 300
@@ -552,7 +552,7 @@ const isPreviewAudioPlaying = ref(false)
 const previewAudioSrc = computed(() => {
   const text = previewText.value.trim()
   if (!text) return ''
-  return getTTSPreviewUrl(voiceLanguage.value, text)
+  return getTTSPreviewURL(voiceLanguage.value, text)
 })
 
 // Editing the text swaps or unmounts the audio element without a pause event,
@@ -726,7 +726,7 @@ async function handleDelete() {
   }
 }
 
-function getTTSPreviewUrl(language: string, text: string): string {
+function getTTSPreviewURL(language: string, text: string): string {
   const ttsKey = sessionUser.value?.ttsKey || ''
   const params = new URLSearchParams({
     text,

@@ -1,7 +1,7 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AppDownloadButtons from '~/components/AppDownloadButtons.vue'
-import { useAppDownloadUrls } from '~/composables/use-app-download-urls'
+import { useAppDownloadURLs } from '~/composables/use-app-download-urls'
 
 const { mockQuery, mockLogEvent } = vi.hoisted(() => ({
   mockQuery: { value: {} as Record<string, string> },
@@ -26,21 +26,21 @@ beforeEach(() => {
   mockLogEvent.mockClear()
 })
 
-describe('useAppDownloadUrls', () => {
+describe('useAppDownloadURLs', () => {
   it('carries the book fair campaign into both store links', () => {
     mockQuery.value = BOOKFAIR_QUERY
-    const { appStoreUrl, googlePlayUrl, params } = useAppDownloadUrls('app_page_hero')
+    const { appStoreURL, googlePlayURL, params } = useAppDownloadURLs('app_page_hero')
 
     expect(params).toEqual(LINK_PARAMS)
-    const referrer = new URLSearchParams(new URL(googlePlayUrl).searchParams.get('referrer')!)
+    const referrer = new URLSearchParams(new URL(googlePlayURL).searchParams.get('referrer')!)
     expect(Object.fromEntries(referrer)).toEqual(LINK_PARAMS)
-    const appStoreParams = new URL(appStoreUrl).searchParams
+    const appStoreParams = new URL(appStoreURL).searchParams
     expect(appStoreParams.get('ct')).toBe('ukhkbookfair-2026')
     expect(appStoreParams.get('pt')).toBe('128517088')
   })
 
   it('falls back to the placement when the session has no UTM', () => {
-    const { params } = useAppDownloadUrls('about')
+    const { params } = useAppDownloadURLs('about')
     expect(params).toEqual({
       utm_source: '3ookcom',
       utm_medium: 'app_download',

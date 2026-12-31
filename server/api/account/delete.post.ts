@@ -76,7 +76,7 @@ export default defineEventHandler(async (event) => {
 
   // Delete user document and all subcollections from Firestore
   try {
-    const firestore = getFirestoreDb()
+    const firestore = getFirestoreDB()
     await firestore.recursiveDelete(getUserCollection().doc(evmWallet))
   }
   catch (error) {

@@ -15,7 +15,7 @@
         <div class="flex items-start gap-3">
           <div
             class="w-3 h-3 rounded-full flex-shrink-0 mt-1.5"
-            :style="{ backgroundColor: getColorRgba(item.color) }"
+            :style="{ backgroundColor: getColorRGBA(item.color) }"
           />
           <div class="flex-1 min-w-0">
             <p
@@ -56,7 +56,7 @@ const sortedItems = computed(() => {
   return [...props.items].sort((a, b) => a.createdAt - b.createdAt)
 })
 
-function getColorRgba(color: AnnotationColor | undefined): string {
+function getColorRGBA(color: AnnotationColor | undefined): string {
   return (color && ANNOTATION_INDICATOR_COLORS_MAP[color]) || ANNOTATION_INDICATOR_COLORS_MAP.yellow
 }
 

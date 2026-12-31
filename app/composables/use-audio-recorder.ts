@@ -17,7 +17,7 @@ const MIME_EXT: Record<string, string> = {
   'audio/x-m4a': 'm4a',
 }
 
-function getRecorderMimeType(): string | undefined {
+function getRecorderMIMEType(): string | undefined {
   return PREFERRED_MIME_TYPES.find(t => MediaRecorder.isTypeSupported(t))
 }
 
@@ -31,7 +31,7 @@ export function useAudioRecorder(options: {
   const fileTooLargeErrorKey = options.fileTooLargeErrorKey ?? 'tts_custom_voice_error_audio_too_large'
 
   const file = ref<File | null>(null)
-  const previewUrl = ref<string | null>(null)
+  const previewURL = ref<string | null>(null)
   const duration = ref(0)
 
   const isRecording = ref(false)
@@ -52,9 +52,9 @@ export function useAudioRecorder(options: {
     options.onClearError?.()
     file.value = newFile
 
-    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+    if (previewURL.value) URL.revokeObjectURL(previewURL.value)
     const url = URL.createObjectURL(newFile)
-    previewUrl.value = url
+    previewURL.value = url
 
     const audio = new Audio(url)
     audio.onloadedmetadata = () => {
@@ -63,9 +63,9 @@ export function useAudioRecorder(options: {
   }
 
   function clear() {
-    if (previewUrl.value) {
-      URL.revokeObjectURL(previewUrl.value)
-      previewUrl.value = null
+    if (previewURL.value) {
+      URL.revokeObjectURL(previewURL.value)
+      previewURL.value = null
     }
     file.value = null
     duration.value = 0
@@ -75,7 +75,7 @@ export function useAudioRecorder(options: {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
 
-      const mimeType = getRecorderMimeType()
+      const mimeType = getRecorderMIMEType()
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
       const recordingChunks: Blob[] = []
       recordingDuration.value = 0
@@ -88,13 +88,13 @@ export function useAudioRecorder(options: {
         stream.getTracks().forEach(t => t.stop())
         pauseTimer()
 
-        const rawMime = recorder.mimeType.split(';')[0]!
-        const rawBlob = new Blob(recordingChunks, { type: rawMime })
+        const rawMIME = recorder.mimeType.split(';')[0]!
+        const rawBlob = new Blob(recordingChunks, { type: rawMIME })
 
         try {
-          if (PASSTHROUGH_TYPES.has(rawMime)) {
-            const ext = MIME_EXT[rawMime] || 'mp3'
-            setFile(new File([rawBlob], `recording.${ext}`, { type: rawMime }))
+          if (PASSTHROUGH_TYPES.has(rawMIME)) {
+            const ext = MIME_EXT[rawMIME] || 'mp3'
+            setFile(new File([rawBlob], `recording.${ext}`, { type: rawMIME }))
           }
           else {
             const mp3Blob = await convertBlobToMp3(rawBlob)
@@ -140,7 +140,7 @@ export function useAudioRecorder(options: {
 
   return {
     file,
-    previewUrl,
+    previewURL,
     duration,
     isRecording,
     recordingDuration,
