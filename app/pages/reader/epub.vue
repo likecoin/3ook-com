@@ -403,7 +403,7 @@ definePageMeta({
   key: route => `reader-epub-${route.query.source === 'upload' ? 'upload' : 'nft'}${route.query.preview === '1' ? '-preview' : ''}${route.query.standalone === '1' ? '-standalone' : ''}`,
 })
 
-declare interface EpubView {
+declare interface EPUBView {
   window: Window
   settings: {
     direction?: string
@@ -841,27 +841,27 @@ const EPUB_WRITING_MODES = {
   horizontal: 'horizontal-tb',
   vertical: 'vertical-rl',
 } as const
-type EpubWritingMode = typeof EPUB_WRITING_MODES[keyof typeof EPUB_WRITING_MODES]
+type EPUBWritingMode = typeof EPUB_WRITING_MODES[keyof typeof EPUB_WRITING_MODES]
 
 const EPUB_TEXT_DIRECTIONS = {
   ltr: 'ltr',
   rtl: 'rtl',
 } as const
-type EpubTextDirection = typeof EPUB_TEXT_DIRECTIONS[keyof typeof EPUB_TEXT_DIRECTIONS]
+type EPUBTextDirection = typeof EPUB_TEXT_DIRECTIONS[keyof typeof EPUB_TEXT_DIRECTIONS]
 
 const FALLBACK_WRITING_MODE = EPUB_WRITING_MODES.horizontal
 const WRITING_MODE_SETTING_KEY = 'writingMode'
 const EPUB_SETTING_NAMESPACE = 'epub'
-const WRITING_MODE_DB_KEY = getBookSettingDbKey({
+const WRITING_MODE_DB_KEY = getBookSettingDBKey({
   key: WRITING_MODE_SETTING_KEY,
   namespace: EPUB_SETTING_NAMESPACE,
 })
 // The book's own writing mode, detected from the first un-overridden render;
 // stays `undefined` until then so a forced mode is never mistaken for the
 // book's natural layout when deriving page-progression direction.
-const detectedNaturalWritingMode = ref<EpubWritingMode>()
+const detectedNaturalWritingMode = ref<EPUBWritingMode>()
 const originalWritingMode = computed(() => detectedNaturalWritingMode.value ?? FALLBACK_WRITING_MODE)
-const writingModeSetting = useSyncedBookSettings<EpubWritingMode>({
+const writingModeSetting = useSyncedBookSettings<EPUBWritingMode>({
   nftClassId: nftClassId.value,
   isLocalOnly: isStandaloneMode.value,
   key: WRITING_MODE_SETTING_KEY,
@@ -898,7 +898,7 @@ const isBookHorizontalRTL = computed(() =>
   bookProgressionIsRTL.value && detectedNaturalWritingMode.value === EPUB_WRITING_MODES.horizontal,
 )
 
-function getDirectionForWritingMode(mode: EpubWritingMode): EpubTextDirection {
+function getDirectionForWritingMode(mode: EPUBWritingMode): EPUBTextDirection {
   if (mode === EPUB_WRITING_MODES.vertical) return EPUB_TEXT_DIRECTIONS.rtl
   return isBookHorizontalRTL.value ? EPUB_TEXT_DIRECTIONS.rtl : EPUB_TEXT_DIRECTIONS.ltr
 }
@@ -908,7 +908,7 @@ const shouldFlipFromRightToLeft = computed(() =>
   getDirectionForWritingMode(writingMode.value) === EPUB_TEXT_DIRECTIONS.rtl,
 )
 
-function detectElementWritingMode(doc: Document, element: Element | null): EpubWritingMode {
+function detectElementWritingMode(doc: Document, element: Element | null): EPUBWritingMode {
   const computedMode = element ? doc.defaultView?.getComputedStyle(element).writingMode : undefined
   return computedMode?.startsWith('vertical-')
     ? EPUB_WRITING_MODES.vertical
@@ -1084,7 +1084,7 @@ const renditionElement = useTemplateRef<HTMLDivElement>('reader')
 const renditionViewWindow = ref<Window | undefined>(undefined)
 // Every iframe in epub.js's paging buffer, so the shortcuts follow whichever one is on screen.
 // Keyed by view, since a destroyed view has already dropped its window by `removed`.
-const renditionViewWindows = shallowRef(new Map<EpubView, Window>())
+const renditionViewWindows = shallowRef(new Map<EPUBView, Window>())
 
 let isTouchGestureActive = false
 let selectionCommitTimer: ReturnType<typeof setTimeout> | undefined
@@ -1598,7 +1598,7 @@ async function loadEPub() {
   // `rendered` is emitted from the display's own promise chain, so registering
   // after the awaited chain below misses the first page entirely: its window
   // stays unbound, its listeners unwired and the spinner up over a painted page.
-  currentRendition.on('rendered', (_section: Section, view: EpubView) => {
+  currentRendition.on('rendered', (_section: Section, view: EPUBView) => {
     // The deferred destroy lets the in-flight display emit this after unmount,
     // which would re-register listeners nothing will ever clean up. A reload
     // swaps the rendition mid-flight, so ignore the superseded one's events too.
@@ -1843,7 +1843,7 @@ async function loadEPub() {
     renderAnnotations()
   })
 
-  currentRendition.on('removed', (_section: Section, view: EpubView) => {
+  currentRendition.on('removed', (_section: Section, view: EPUBView) => {
     if (rendition.value !== currentRendition) return
     const windows = new Map(renditionViewWindows.value)
     windows.delete(view)
@@ -2238,7 +2238,7 @@ function decreaseLineHeight() {
   adjustLineHeight(-0.1)
 }
 
-async function setWritingMode(mode: EpubWritingMode) {
+async function setWritingMode(mode: EPUBWritingMode) {
   if (mode === writingMode.value && hasSavedWritingMode.value) return
 
   writingModeSetting.value = mode

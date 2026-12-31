@@ -1,4 +1,4 @@
-import type { UploadedBookMimeType } from '~~/shared/utils/uploaded-book'
+import type { UploadedBookMIMEType } from '~~/shared/utils/uploaded-book'
 
 export interface UploadedBookMeta {
   id: string
@@ -18,7 +18,7 @@ export interface UploadedBooksQuota {
 export interface InitUploadedBookResponse {
   bookId: string
   uploadURL: string
-  mimeType: UploadedBookMimeType
+  mimeType: UploadedBookMIMEType
   contentType: 'epub' | 'pdf'
   expiresAt: number
   coverUploadURL?: string

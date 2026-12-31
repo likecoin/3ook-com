@@ -80,7 +80,7 @@ export async function createUploadedBook(
     ...(data.coverStoragePath && { coverStoragePath: data.coverStoragePath }),
   }
 
-  await getFirestoreDb().runTransaction(async (tx) => {
+  await getFirestoreDB().runTransaction(async (tx) => {
     const [userDoc, bookDoc] = await Promise.all([
       tx.get(userDocRef),
       tx.get(bookDocRef),
@@ -109,7 +109,7 @@ export async function deleteUploadedBook(wallet: string, bookId: string): Promis
   const userDocRef = getUserCollection().doc(wallet)
   const bookDocRef = getUploadedBooksCollection(wallet).doc(bookId)
 
-  const batch = getFirestoreDb().batch()
+  const batch = getFirestoreDB().batch()
   batch.delete(bookDocRef)
   batch.set(userDocRef, {
     uploadedBooksCount: FieldValue.increment(-1),

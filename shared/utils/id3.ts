@@ -55,6 +55,7 @@ function encodeCommentFrame(text: string, language = 'eng'): Uint8Array {
   return concatBytes([header, payload])
 }
 
+// eslint-disable-next-line acrocase/acrocase -- ID3 is the name of the tag format
 export function buildID3v2Tag(fields: {
   title?: string
   artist?: string
@@ -80,6 +81,7 @@ export function buildID3v2Tag(fields: {
  * Drop a leading ID3v2 tag. Segments are cached tagged, so concatenating them
  * raw would splice ID3 headers through the middle of the chapter MP3.
  */
+// eslint-disable-next-line acrocase/acrocase -- ID3 is the name of the tag format
 export function stripID3v2Tag(audio: Uint8Array): Uint8Array {
   const hasTag = audio.length >= 10
     && audio[0] === 0x49 && audio[1] === 0x44 && audio[2] === 0x33 // 'ID3'

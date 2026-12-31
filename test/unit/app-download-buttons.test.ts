@@ -29,12 +29,12 @@ beforeEach(() => {
 describe('useAppDownloadUrls', () => {
   it('carries the book fair campaign into both store links', () => {
     mockQuery.value = BOOKFAIR_QUERY
-    const { appStoreUrl, googlePlayUrl, params } = useAppDownloadUrls('app_page_hero')
+    const { appStoreURL, googlePlayURL, params } = useAppDownloadUrls('app_page_hero')
 
     expect(params).toEqual(LINK_PARAMS)
-    const referrer = new URLSearchParams(new URL(googlePlayUrl).searchParams.get('referrer')!)
+    const referrer = new URLSearchParams(new URL(googlePlayURL).searchParams.get('referrer')!)
     expect(Object.fromEntries(referrer)).toEqual(LINK_PARAMS)
-    const appStoreParams = new URL(appStoreUrl).searchParams
+    const appStoreParams = new URL(appStoreURL).searchParams
     expect(appStoreParams.get('ct')).toBe('ukhkbookfair-2026')
     expect(appStoreParams.get('pt')).toBe('128517088')
   })

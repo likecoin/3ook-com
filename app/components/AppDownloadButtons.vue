@@ -3,7 +3,7 @@
     <UButton
       :label="$t('app_download_buttons_app_store')"
       icon="i-simple-icons-apple"
-      :to="appStoreUrl"
+      :to="appStoreURL"
       target="_blank"
       rel="noopener noreferrer"
       color="neutral"
@@ -15,7 +15,7 @@
     <UButton
       :label="$t('app_download_buttons_google_play')"
       icon="i-simple-icons-googleplay"
-      :to="googlePlayUrl"
+      :to="googlePlayURL"
       target="_blank"
       rel="noopener noreferrer"
       color="neutral"
@@ -51,7 +51,7 @@ const emit = defineEmits<{
   clickGooglePlay: []
 }>()
 
-const { appStoreUrl, googlePlayUrl, params } = useAppDownloadUrls(props.placement)
+const { appStoreURL, googlePlayURL, params } = useAppDownloadUrls(props.placement)
 
 // One event for every download CTA so placements and stores compare side by
 // side; the per-page events the parents log on emit stay until reports move.

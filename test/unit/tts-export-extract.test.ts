@@ -9,7 +9,7 @@ function buildChapter(title: string, body: string) {
 <head><title>${title}</title></head><body>${body}</body></html>`
 }
 
-async function buildEpub(chapters: string[]): Promise<Buffer> {
+async function buildEPUB(chapters: string[]): Promise<Buffer> {
   const zip = new JSZip()
   zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' })
   zip.file('META-INF/container.xml', `<?xml version="1.0"?>
@@ -30,7 +30,7 @@ async function buildEpub(chapters: string[]): Promise<Buffer> {
 
 describe('tts-export extract', () => {
   it('extracts segments per section and element', async () => {
-    const epub = await buildEpub([
+    const epub = await buildEPUB([
       buildChapter('第一章', '<h1>第一章</h1><p>今日天氣好好。</p>'),
       buildChapter('第二章', '<h1>第二章</h1><p>第二章內容。</p>'),
     ])
@@ -43,7 +43,7 @@ describe('tts-export extract', () => {
   })
 
   it('excludes footnote blocks and footnote-classed elements', async () => {
-    const epub = await buildEpub([buildChapter('章', `
+    const epub = await buildEPUB([buildChapter('章', `
       <p>正文內容。</p>
       <p class="footnote">類別註腳。</p>
       <aside epub:type="footnote"><p>區塊註腳。</p></aside>
@@ -55,7 +55,7 @@ describe('tts-export extract', () => {
   })
 
   it('reads body text written in divs and other non-p blocks', async () => {
-    const epub = await buildEpub([buildChapter('章', `
+    const epub = await buildEPUB([buildChapter('章', `
       <h2>Case 1 祭品</h2>
       <div>第一段正文。</div>
       <div><span>第二段</span>正文。<br/>同段第二行。</div>
@@ -74,7 +74,7 @@ describe('tts-export extract', () => {
   })
 
   it('reads text in nested blocks only once', async () => {
-    const epub = await buildEpub([buildChapter('章', `
+    const epub = await buildEPUB([buildChapter('章', `
       <div class="chapter"><p>第一段。</p><p>第二段。</p></div>
       <div>外層文字。<div>內層文字。</div></div>
       <ul><li><p>列表段落。</p></li></ul>
@@ -95,7 +95,7 @@ describe('tts-export extract', () => {
   })
 
   it('excludes div footnotes', async () => {
-    const epub = await buildEpub([buildChapter('章', `
+    const epub = await buildEPUB([buildChapter('章', `
       <div>正文內容。</div>
       <div class="footnote">類別註腳。</div>
       <div class="footnote"><div>巢狀註腳。</div><p>巢狀段落註腳。</p></div>
@@ -107,7 +107,7 @@ describe('tts-export extract', () => {
   })
 
   it('skips script, style and other non-content tags', async () => {
-    const epub = await buildEpub([buildChapter('章', `
+    const epub = await buildEPUB([buildChapter('章', `
       <style>.foo{color:red}</style>
       <div>正文內容。<script>var a = 1;</script></div>
       <noscript>無腳本。</noscript>
@@ -119,7 +119,7 @@ describe('tts-export extract', () => {
   })
 
   it('strips inline noteref markers so footnote numbers are not spoken', async () => {
-    const epub = await buildEpub([buildChapter('章', `
+    const epub = await buildEPUB([buildChapter('章', `
       <p>買啲餸<a epub:type="noteref" href="#n1"><sup>1</sup></a>返屋企。</p>
       <p>再去<a href="#n2"><sup>2</sup></a>公園。</p>
       <p>然後<span epub:type="noteref">3</span>食飯。</p>
@@ -132,7 +132,7 @@ describe('tts-export extract', () => {
 
   it('splits long text through the shared segmenter', async () => {
     const long = '這是一段好長嘅文字，'.repeat(12) + '完結。'
-    const epub = await buildEpub([buildChapter('章', `<p>${long}</p>`)])
+    const epub = await buildEPUB([buildChapter('章', `<p>${long}</p>`)])
     const { segments } = await extractTTSSegments(epub)
 
     expect(segments.length).toBeGreaterThan(1)
@@ -141,7 +141,7 @@ describe('tts-export extract', () => {
   })
 
   it('merges short adjacent segments within one element', async () => {
-    const epub = await buildEpub([buildChapter('章', '<p>短。句。仔。</p>')])
+    const epub = await buildEPUB([buildChapter('章', '<p>短。句。仔。</p>')])
     const { segments } = await extractTTSSegments(epub)
 
     expect(segments.map(s => s.text)).toEqual(['短。句。仔。'])

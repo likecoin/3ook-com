@@ -30,7 +30,7 @@
         />
         <UButton
           :label="$t('sticker_pack_cta_download_app')"
-          :to="appStoreUrl"
+          :to="appStoreURL"
           target="_blank"
           rel="noopener noreferrer"
           color="neutral"
@@ -53,7 +53,7 @@
     <template v-else-if="mode === 'android'">
       <UButton
         :label="$t('sticker_pack_cta_open_app')"
-        :to="getStickerPackAndroidIntentURL(packId, googlePlayUrl)"
+        :to="getStickerPackAndroidIntentURL(packId, googlePlayURL)"
         size="xl"
         external
         block
@@ -130,7 +130,7 @@ const { appPlatform } = useAppDetection()
 const mode = useStickerPackCTAMode()
 const { isPending, addPack } = useWhatsAppStickers()
 const getStickerPackResultToast = useStickerPackResultToast()
-const { appStoreUrl, googlePlayUrl, params: downloadParams } = useAppDownloadUrls('sticker_pack')
+const { appStoreURL, googlePlayURL, params: downloadParams } = useAppDownloadUrls('sticker_pack')
 
 const packId = computed(() => props.pack.manifest.identifier)
 const pageURL = computed(() => (

@@ -1,3 +1,4 @@
+import acrocase from '@nwingt/acrocase'
 import { createConfigForNuxt } from '@nuxt/eslint-config'
 
 export default createConfigForNuxt({
@@ -10,5 +11,15 @@ export default createConfigForNuxt({
   files: ['app/assets/js/**/*.js'],
   rules: {
     'no-unused-vars': ['error', { caughtErrors: 'none' }],
+  },
+}, {
+  plugins: { acrocase },
+  rules: {
+    // Property names are skipped: many are API and Firestore fields
+    // that cannot change.
+    'acrocase/acrocase': ['error', {
+      acronyms: ['EPUB', 'EVM', 'ISCN', 'NFT', 'TTS', 'UTM'],
+      properties: 'never',
+    }],
   },
 })

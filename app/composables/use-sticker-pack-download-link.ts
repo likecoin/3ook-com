@@ -17,7 +17,7 @@ export function useStickerPackDownloadLink() {
   const getStickerPackResultToast = useStickerPackResultToast({
     whatsapp_not_installed: 'sticker_pack_download_link_error_whatsapp_not_installed',
   })
-  const { appStoreUrl, googlePlayUrl, params: downloadParams } = useAppDownloadUrls('sticker_pack')
+  const { appStoreURL, googlePlayURL, params: downloadParams } = useAppDownloadUrls('sticker_pack')
 
   let isUnmounted = false
   onBeforeUnmount(() => {
@@ -59,7 +59,7 @@ export function useStickerPackDownloadLink() {
           duration: 0,
           actions: [{
             label: $t('sticker_pack_cta_update_app'),
-            to: appPlatform.value === 'android' ? googlePlayUrl : appStoreUrl,
+            to: appPlatform.value === 'android' ? googlePlayURL : appStoreURL,
             target: '_blank',
             rel: 'noopener noreferrer',
           }],
@@ -70,8 +70,8 @@ export function useStickerPackDownloadLink() {
       case 'ios':
       case 'android': {
         const [store, url] = currentMode === 'ios'
-          ? ['app_store', appStoreUrl]
-          : ['google_play', googlePlayUrl]
+          ? ['app_store', appStoreURL]
+          : ['google_play', googlePlayURL]
         useLogEvent('app_download_click', { store, placement: 'sticker_pack', ...downloadParams })
         await navigateTo(url, { external: true })
         break

@@ -32,7 +32,7 @@ export default defineEventHandler(async (event): Promise<UploadedBookMeta> => {
     throw createError({ statusCode: 500, message: 'STORAGE_NOT_CONFIGURED' })
   }
 
-  const expectedMime = UPLOADED_BOOK_CONTENT_TYPE_TO_MIME[contentType]
+  const expectedMIME = UPLOADED_BOOK_CONTENT_TYPE_TO_MIME[contentType]
   const storagePath = getUploadedBookStoragePath(wallet, bookId, contentType)
   const file = bucket.file(storagePath)
 
@@ -84,7 +84,7 @@ export default defineEventHandler(async (event): Promise<UploadedBookMeta> => {
     await safeDelete(file)
     throw createError({ statusCode: 400, message: 'FILE_TOO_LARGE' })
   }
-  if (metadataContentType !== expectedMime) {
+  if (metadataContentType !== expectedMIME) {
     await safeDelete(file)
     throw createError({ statusCode: 400, message: 'INVALID_FILE_FORMAT' })
   }
@@ -118,10 +118,10 @@ export default defineEventHandler(async (event): Promise<UploadedBookMeta> => {
         })(),
       ])
       const coverSize = typeof coverMeta.size === 'string' ? Number(coverMeta.size) : (coverMeta.size ?? 0)
-      const coverMimeOk = coverMeta.contentType === UPLOADED_BOOK_COVER_MIME_TYPE
+      const coverMIMEOk = coverMeta.contentType === UPLOADED_BOOK_COVER_MIME_TYPE
       const coverSizeOk = Number.isFinite(coverSize) && coverSize > 0 && coverSize <= UPLOADED_BOOK_MAX_COVER_SIZE
       const coverMagicOk = coverHead.subarray(0, JPEG_MAGIC.length).equals(JPEG_MAGIC)
-      if (coverMimeOk && coverSizeOk && coverMagicOk) {
+      if (coverMIMEOk && coverSizeOk && coverMagicOk) {
         const token = generateFirebaseDownloadToken()
         await coverFile.setMetadata({
           metadata: { firebaseStorageDownloadTokens: token },

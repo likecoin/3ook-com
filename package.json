@@ -76,6 +76,7 @@
     "@iconify-json/simple-icons": "^1.2.29",
     "@nuxt/eslint": "^1.2.0",
     "@nuxt/test-utils": "^4.0.3",
+    "@nwingt/acrocase": "^0.2.0",
     "@types/markdown-it": "^14.1.2",
     "@vite-pwa/assets-generator": "^1.0.1",
     "@vue/test-utils": "^2.4.6",

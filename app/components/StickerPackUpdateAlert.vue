@@ -17,12 +17,12 @@ const props = defineProps<{ pack: StickerPack }>()
 
 const { t: $t } = useI18n()
 const { isAndroid, appPlatform } = useAppDetection()
-const { appStoreUrl, googlePlayUrl } = useAppDownloadUrls('sticker_pack')
+const { appStoreURL, googlePlayURL } = useAppDownloadUrls('sticker_pack')
 const mode = useStickerPackCTAMode()
 
 const actions = computed(() => [{
   label: $t('sticker_pack_cta_update_app'),
-  to: isAndroid.value ? googlePlayUrl : appStoreUrl,
+  to: isAndroid.value ? googlePlayURL : appStoreURL,
   target: '_blank' as const,
   rel: 'noopener noreferrer',
   onClick: handleClick,

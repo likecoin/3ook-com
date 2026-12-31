@@ -9,7 +9,7 @@ interface UseSyncedBookSettingsOptions<T> {
   isLocalOnly?: boolean
 }
 
-export function getBookSettingDbKey<
+export function getBookSettingDBKey<
   K extends BookSettingKey,
   N extends string | undefined = undefined,
 >({
@@ -35,7 +35,7 @@ export function useSyncedBookSettings<T>({
   const { loggedIn: hasLoggedIn } = useUserSession()
   const bookSettingsStore = useBookSettingsStore()
 
-  const dbKey = getBookSettingDbKey({ key, namespace })
+  const dbKey = getBookSettingDBKey({ key, namespace })
 
   const localState = ref<T>(defaultValue)
 

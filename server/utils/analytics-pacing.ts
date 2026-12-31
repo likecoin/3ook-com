@@ -11,7 +11,7 @@ export async function applyWallClockPacing(
     .collection('pacing')
     .doc(nftClassId.toLowerCase())
 
-  return getFirestoreDb().runTransaction(async (transaction) => {
+  return getFirestoreDB().runTransaction(async (transaction) => {
     const doc = await transaction.get(pacingRef)
     const data = doc.data()
     const now = Date.now()
