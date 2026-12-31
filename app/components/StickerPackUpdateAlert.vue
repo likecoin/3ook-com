@@ -17,7 +17,7 @@ const props = defineProps<{ pack: StickerPack }>()
 
 const { t: $t } = useI18n()
 const { isAndroid, appPlatform } = useAppDetection()
-const { appStoreURL, googlePlayURL } = useAppDownloadUrls('sticker_pack')
+const { appStoreURL, googlePlayURL } = useAppDownloadURLs('sticker_pack')
 const mode = useStickerPackCTAMode()
 
 const actions = computed(() => [{

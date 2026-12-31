@@ -19,7 +19,7 @@ export type AppDownloadStore = 'app_store' | 'google_play'
 const STATIC_SOURCE = '3ookcom'
 const STATIC_MEDIUM = 'app_download'
 
-export function useAppDownloadUrls(placement: AppDownloadPlacement) {
+export function useAppDownloadURLs(placement: AppDownloadPlacement) {
   const { lastTouch: attribution } = usePostHogAttribution()
   const getRouteQuery = useRouteQuery()
 

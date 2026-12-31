@@ -1,5 +1,5 @@
 // Canonical 3ook.com Library store identifiers and listing URLs, shared by the
-// download CTAs (useAppDownloadUrls) and the structured-data / SEO meta.
+// download CTAs (useAppDownloadURLs) and the structured-data / SEO meta.
 export const APP_STORE_APP_ID = '6757783481'
 // Provider token (pt), fixed per developer account; App Store Connect only
 // reports campaign (ct) installs on links that carry it.

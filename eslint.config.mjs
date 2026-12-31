@@ -18,7 +18,7 @@ export default createConfigForNuxt({
     // Property names are skipped: many are API and Firestore fields
     // that cannot change.
     'acrocase/acrocase': ['error', {
-      acronyms: ['EPUB', 'EVM', 'ISCN', 'NFT', 'TTS', 'UTM'],
+      acronyms: ['EPUB', 'EVM', 'GCS', 'ISCN', 'NFT', 'TTS', 'UTM'],
       properties: 'never',
     }],
   },

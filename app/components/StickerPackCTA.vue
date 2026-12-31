@@ -130,7 +130,7 @@ const { appPlatform } = useAppDetection()
 const mode = useStickerPackCTAMode()
 const { isPending, addPack } = useWhatsAppStickers()
 const getStickerPackResultToast = useStickerPackResultToast()
-const { appStoreURL, googlePlayURL, params: downloadParams } = useAppDownloadUrls('sticker_pack')
+const { appStoreURL, googlePlayURL, params: downloadParams } = useAppDownloadURLs('sticker_pack')
 
 const packId = computed(() => props.pack.manifest.identifier)
 const pageURL = computed(() => (
